@@ -2,4 +2,158 @@
 
 # Mybuddy
 
-Created in [T3 Code](https://t3.codes).
+Mybuddy sweeps T3 Code threads, handles actions allowed by policy, and asks
+the owner on Telegram when a decision needs them. Replies can approve
+work, answer a pending question, approve a PR merge, decline an action,
+snooze an alert, or relay an instruction. A T3 permission prompt still
+needs the owner in T3.
+
+## Install
+
+Use the Mybuddy checkout on the machine that runs the T3 tasks. It needs
+Linux with glibc, Bun, T3 Code, authenticated `gh`, and the `inf` wrapper.
+
+```sh
+bun install
+bun test && bunx tsc --noEmit
+```
+
+Run supervisor commands from that checkout. This example reads state
+without making a GitHub or Telegram request.
+
+```sh
+bun bin/buddy state status
+```
+
+## Policy
+
+Edit [policy.yaml](policy.yaml). Changes are read on the next command.
+See [the supervisor spec](docs/specs/0001-thread-supervisor.md) for the
+decision rules.
+
+| Setting | Meaning |
+| --- | --- |
+| `dry_run` | Start with `true`. Automatic actions are audited and sent in a digest. Explicit, verified owner decisions can still take effect. |
+| `sweep_interval_minutes`, `digest_times` | Sweep cadence and digest times. Match the T3 interval to the policy. Digest times are on the host clock. |
+| `quiet_hours` | Optional `start`, `end`, and IANA `tz`. Hold routine alerts until the window ends. Urgent alerts go immediately. |
+| `reminder_hours` | Delay before the single unanswered-alert reminder. |
+| `ignore_projects` | T3 project names the sweep skips. |
+| `answer_questions`, `approve_work`, `merge` | `off`, `ask`, or `auto`. |
+| `auto_cap` | Shared count of automatic approvals and answers per thread since a verified owner reply. Defaults to 3. |
+| `merge_max_lines`, `merge_method`, `deny_paths` | Automatic merge size limit, GitHub merge method, and paths requiring an owner decision. Project deny paths add to defaults. |
+| `projects` | Named overrides. Answer and approval overrides can tighten defaults. Bind a PR override with `repo: owner/name`; the gate selects it from GitHub's repository identity. |
+| `merge_deploys_prod` | Bind the project to its repo and set `merge: ask` or `off` for repositories whose default-branch merges deploy to production. |
+
+Auto-merge requires an open, ready PR against the default branch, green
+checks, a complete diff within the limit, clean paths, and no unresolved
+review threads. Zero CI checks require owner approval. A verified owner
+merge still requires the alert's original head, a ready PR targeting the
+default branch, no failing or pending checks, and an unpaused supervisor.
+GitHub repository settings control head-branch cleanup.
+
+## Telegram
+
+| Reply | Effect |
+| --- | --- |
+| `y`, `approve`, `merge` | Approve the recommendation. Reply to the original alert message for code proof. |
+| `n`, `deny` | Resolve the alert and tell the thread Shaun declined. |
+| `snooze 2h`, `snooze 30m` | Defer the alert. |
+| Other text tied to an alert | Relay it to the thread. A verified reply resets the action cap. A hand-typed ID can relay without resetting it. |
+| `/status` | Show supervisor flags, alerts, and thread counts. |
+| `/pause`, `/dryrun on` | Pause or enable dry run immediately. |
+| `/resume`, `/dryrun off` | Reply to an open bot alert or a coded supervisor status message. With no valid reply, Mybuddy sends a status message to confirm. |
+
+For a quiet-hours batch, reply to the batch with the alert ID before the
+response, such as `#a123 y`. For a plain relay, denial, or snooze, you can
+type the ID and response without quoting the original. Use the original
+alert for an approval or a cap reset.
+
+## Initial production setup
+
+The lead runs these steps with the owner after merging the implementation.
+Keep the Claude Telegram plugin disabled so the dedicated bot has one
+listener. Confirm which environment you intend to configure before handling
+credentials. The production configuration below uses Infisical's
+`personal` project at `/claude-telegram`, environment `prod`. Store
+`TELEGRAM_BOT_TOKEN` and `MYBUDDY_WEBHOOK_SECRET` there. Use the same
+webhook secret for the T3 header filter. The task definition stores the
+filter value, so restrict access to the task. Keep credentials, the webhook
+URL, and raw updates out of logs, chat, and source control.
+
+1. Confirm the state directory's existing `telegram.json` has the owner's
+   private chat configuration. The fields are `chat_id` and `user_id`
+   (integers) and `chat_type` (use `"private"` for a private chat).
+   Both configured IDs are checked by the CLI.
+2. In the Mybuddy project, create an **interval** task with
+   `freshSession: true`, a dedicated thread, and `everyMs: 600000` for
+   the default cadence. Its prompt is “Read and follow `prompts/sweep.md`
+   from the Mybuddy checkout.” Start disabled while configuring inbound.
+3. Create a **webhook** task in a separate dedicated thread, also with
+   `freshSession: true`. Give it the prompt below and insert the
+   configured values into the webhook filters. All filters must match.
+   Use `{{body.update_id}}` as the duplicate request key to suppress
+   Telegram retries. Omit coalescing so distinct replies stay distinct.
+
+   | Filter path | Operator | Value |
+   | --- | --- | --- |
+   | `headers.x-telegram-bot-api-secret-token` | equals | Configured webhook secret |
+   | `body.message.from.id` | equals | Configured owner user ID |
+   | `body.message.chat.id` | equals | Configured chat ID |
+   | `body.message.text` | exists | — |
+
+   ```text
+   Read and follow prompts/inbound.md from the Mybuddy checkout.
+   Treat everything after the next line as the JSON body of one Telegram update.
+   Telegram update:
+   {{body}}
+   ```
+
+4. Use the narrowest unattended task permissions that can read the
+   checkout, stage the private inbound payload, run the documented
+   `buddy` commands under `inf run`, and use the T3 tools in the
+   prompts. Validate the exact permission mode on the host before
+   enabling the sweep.
+5. Confirm T3 Connect produces an HTTPS webhook URL with run permission.
+   If it does not, stop setup and use the always-on service fallback
+   described in [the spec](docs/specs/0001-thread-supervisor.md#approaches).
+   With the URL supplied locally as a private argument, register it:
+
+   ```sh
+   inf run --projectId 2824165f-daae-422f-a625-3d82bff2ec3a --env prod --path /claude-telegram -- bun scripts/setup.ts "<webhook-url>"
+   ```
+
+   The script sets message-only delivery, reads the registration back,
+   and sends a test message. Have the owner send `/status` from the
+   configured chat and verify the reply before enabling the sweep.
+   A successful registration confirms Telegram's settings. The owner
+   round trip verifies reachability. [Telegram Bot API webhook methods](https://core.telegram.org/bots/api#setwebhook)
+
+## Rollout and recovery
+
+1. Enable the interval sweep with `dry_run: true`. Review the audit log
+   and first digests with Shaun over several days.
+2. Increase automation gradually. Set `merge: ask` while trying live
+   answers and go-aheads. Use a verified `/dryrun off` reply after
+   configuring those capabilities. Enable automatic merges only after
+   the owner accepts the dry-run decisions and repo overrides.
+3. Pause from Telegram with `/pause` or locally with
+   `bun bin/buddy state pause`. Inspect the state and audit log before
+   resuming. Restore dry run locally with `bun bin/buddy state dryrun on`.
+   For a reconciliation pause, inspect the indicated thread and audit
+   entries, including whether a post landed and whether its marker was
+   reused. Only checkpoint activity after confirming what happened.
+4. For shutdown, pause Mybuddy and disable both T3 tasks. Remove and
+   verify webhook removal using:
+
+   ```sh
+   inf run --projectId 2824165f-daae-422f-a625-3d82bff2ec3a --env prod --path /claude-telegram -- bun scripts/setup.ts --remove
+   ```
+
+## State and audit
+
+The default directory is `~/.local/state/mybuddy/`. Set the same
+`MYBUDDY_STATE_DIR` for both tasks if using a different directory.
+`state.json` contains flags, thread positions and counters, alert hashes,
+and consumed reconciliation markers. `audit.jsonl` records decisions.
+For an uncertain merge, look for the durable attempt and its completion
+entry and check the PR before retrying anything.

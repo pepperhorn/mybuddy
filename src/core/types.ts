@@ -48,6 +48,7 @@ export interface ThreadState {
   lastPosition: number;
   autoCount: number;
   lastHumanAt?: string;
+  reconciledMarkers?: string[];
 }
 
 export interface State {

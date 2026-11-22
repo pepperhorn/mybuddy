@@ -33,8 +33,8 @@ const repliedMessage = z.object({
   text: z.string(),
   message_id: z.int().positive(),
 });
-const typedId = /^#?(a[0-9a-z]{3})(?=\s|$)\s*/i;
-const commandPrefix = /^#?a[0-9a-z]{2,3}\s+(?=\/)/i;
+const typedId = /^#(a[0-9a-z]{3})(?=\s|$)\s*/i;
+const commandPrefix = /^#(a[0-9a-z]{2,3})\s+(?=\/)/i;
 const headerId = /^#(a[0-9a-z]{3})(?=\s|$)/;
 const reference = /(?:^|\n)ref: ([a-f0-9]{32})$/;
 
@@ -62,45 +62,22 @@ export function parseUpdate(update: unknown, s: State): Parsed {
   if (Object.keys(message).some((key) => key.startsWith("forward_from") ||
       key === "forward_origin" || key === "forward_date" || key === "via_bot")) return unknown;
 
-  const commandText = text.replace(commandPrefix, "");
-  if (commandText.startsWith("/")) {
-    const verb = command(commandText);
-    return verb === "unknown" ? unknown : { fromUserId: from.id, text: commandText, verb };
-  }
-
   const prefix = typedId.exec(text);
-  const instruction = prefix ? text.slice(prefix[0].length) : text;
-  if (!instruction) return unknown;
-
-  const explicitId = prefix?.[1].toLowerCase();
-  let alertId = explicitId;
-  let repliedText: string | undefined;
-  let repliedId: number | undefined;
-
-  if (reply_to_message !== undefined) {
-    const original = repliedMessage.safeParse(reply_to_message);
-    if (!original.success) return unknown;
-    const { text: body, message_id } = original.data;
-    repliedId = message_id;
-    if (body.startsWith(batchHeading + "\n\n")) {
-      if (!explicitId) return unknown;
-      const block = body.split("\n\n").slice(1).find((part) => headerId.exec(part)?.[1] === explicitId);
-      if (!block) return unknown;
-      repliedText = block;
-    } else {
-      alertId = headerId.exec(body)?.[1];
-      if (explicitId && alertId !== explicitId) return unknown;
-      repliedText = body;
-    }
+  const commandId = commandPrefix.exec(text);
+  const instruction = text.slice((commandId ?? prefix)?.[0].length ?? 0);
+  const explicitId = (commandId ?? prefix)?.[1].toLowerCase();
+  if (instruction.startsWith("/")) {
+    const verb = command(instruction);
+    if (verb === "unknown") return unknown;
+    const proof = reply_to_message === undefined ? undefined : alertContext(s, reply_to_message, explicitId);
+    return { fromUserId: from.id, text: instruction, verb, ...proof };
   }
-  if (!alertId) return unknown;
-  const alert = s.alerts[alertId];
-  if (!alert || alert.status === "resolved" || s.heldAlerts.includes(alertId)) return unknown;
-  if (repliedId !== undefined && alert.telegramMessageId !== repliedId) return unknown;
+  if (!instruction) return unknown;
+  const context = alertContext(s, reply_to_message, explicitId);
+  if (!context) return unknown;
 
-  const code = repliedText === undefined ? undefined : reference.exec(repliedText)?.[1];
   const action = instruction.toLowerCase();
-  const result = { fromUserId: from.id, text: instruction, alertId, ...(code === undefined ? {} : { code }) };
+  const result = { fromUserId: from.id, text: instruction, ...context };
   if (/^(y|yes|approve|merge|ok)$/.test(action)) return { ...result, verb: "yes" };
   if (/^(n|no|deny)$/.test(action)) return { ...result, verb: "no" };
   const duration = /^snooze\s+(\d+)([hm])$/.exec(action);
@@ -111,4 +88,34 @@ export function parseUpdate(update: unknown, s: State): Parsed {
     }
   }
   return { ...result, verb: "relay" };
+}
+
+function alertContext(s: State, reply_to_message: unknown, explicitId: string | undefined) {
+  let alertId = explicitId;
+  let repliedText: string | undefined;
+  let repliedId: number | undefined;
+
+  if (reply_to_message !== undefined) {
+    const original = repliedMessage.safeParse(reply_to_message);
+    if (!original.success) return undefined;
+    const { text: body, message_id } = original.data;
+    repliedId = message_id;
+    if (body.startsWith(batchHeading + "\n\n")) {
+      if (!explicitId) return undefined;
+      const block = body.split("\n\n").slice(1).find((part) => headerId.exec(part)?.[1] === explicitId);
+      if (!block) return undefined;
+      repliedText = block;
+    } else {
+      alertId = headerId.exec(body)?.[1];
+      if (explicitId && alertId !== explicitId) return undefined;
+      repliedText = body;
+    }
+  }
+  if (!alertId) return undefined;
+  const alert = s.alerts[alertId];
+  if (!alert || alert.status === "resolved" || s.heldAlerts.includes(alertId)) return undefined;
+  if (repliedId !== undefined && alert.telegramMessageId !== repliedId) return undefined;
+
+  const code = repliedText === undefined ? undefined : reference.exec(repliedText)?.[1];
+  return { alertId, ...(code === undefined ? {} : { code }) };
 }

@@ -360,17 +360,22 @@ describe("CLI", () => {
     const status = async () => (await cli("state", "status")).out;
     expect((await status()).paused).toBe(false);
     expect((await cli("state", "pause")).exit).toBe(0);
-    expect((await cli("state", "dryrun", "off")).exit).toBe(0);
+    expect((await cli("state", "dryrun", "on")).exit).toBe(0);
     expect((await cli("state", "set-position", "test", "12")).exit).toBe(0);
     await withState((s) => { bumpAuto(s, "test", 3); });
-    expect((await cli("state", "human-spoke", "test")).exit).toBe(0);
     expect(await status()).toMatchObject({
-      paused: true, dryRunOverride: false,
-      threads: { test: { lastPosition: 12, autoCount: 0, lastHumanAt: expect.any(String) } },
+      paused: true, dryRunOverride: true,
+      threads: { test: { lastPosition: 12, autoCount: 1 } },
     });
-    expect((await cli("state", "resume")).exit).toBe(0);
-    expect((await cli("state", "dryrun", "on")).exit).toBe(0);
-    expect(await status()).toMatchObject({ paused: false, dryRunOverride: true });
+  });
+
+  test("the state CLI cannot loosen safeguards or reset a cap", async () => {
+    await withState((s) => { s.paused = true; s.dryRunOverride = true; bumpAuto(s, "test", 3); });
+    const before = await readState();
+    for (const action of [["resume"], ["dryrun", "off"], ["human-spoke", "test"]]) {
+      expect((await cli("state", ...action)).exit).toBe(1);
+    }
+    expect(await readState()).toEqual(before);
   });
 
   test("log accepts all named options and appends one decision", async () => {
