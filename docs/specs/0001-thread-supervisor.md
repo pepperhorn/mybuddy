@@ -125,11 +125,13 @@ merges always go to Shaun, and a `y` merges them. (My call.)
 A repo with no CI checks at all is never auto-merged; it is treated as `ask`.
 (My call.)
 
-Merge mechanics: squash, delete the PR's branch, per-project override of the
-method. (My call.)
+Merge mechanics: squash, per-project override of the method. The supervisor
+never deletes a branch; head-branch cleanup is left to GitHub's "Automatically
+delete head branches" repository setting, which is safe when a branch has
+moved. (Lead's call after the review of PR #2, 2026-11-22.)
 
-The gate itself only ever merges a PR and deletes that PR's branch. It has no
-code path for force pushes, other branch deletions, deploys or secrets, so
+The gate itself only ever merges a PR. It has no code path for force pushes,
+branch deletions, deploys or secrets, so
 those are impossible for the supervisor rather than forbidden by a list. Free
 text Shaun relays to a thread is his own instruction and is passed on
 unfiltered. (My call; replaces the earlier "never-list".)

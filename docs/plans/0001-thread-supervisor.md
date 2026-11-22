@@ -189,7 +189,8 @@ humanSpoke(s: State, threadId: string, at: string): void  // autoCount = 0
     `gh pr view --json` and `gh pr checks --json`, where
     `PrFacts = { repo: string; number: number; headSha: string; isDraft: boolean; baseRef: string; defaultBranch: string; additions: number; deletions: number; files: string[]; checks: { total: number; passed: number; failed: number; pending: number }; unresolvedThreads: number; state: 'OPEN' | 'MERGED' | 'CLOSED' }`.
     `mergePr(facts, method)` runs
-    `gh pr merge <n> --<method> --match-head-commit <headSha> --delete-branch`.
+    `gh pr merge <n> --<method> --match-head-commit <headSha>` (no branch
+    deletion; see the spec).
   - `src/gate/merge.ts`:
     `decideMerge(facts: PrFacts, pp: ProjectPolicy, ctx: { paused: boolean; dryRun: boolean; human?: { alert: Alert } }): { allowed: boolean; reasons: string[]; mode: 'auto' | 'human' }`.
     Always required: `state` OPEN, not paused, not draft, base equals default
