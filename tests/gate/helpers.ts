@@ -53,6 +53,14 @@ export interface FakeOptions {
   /** Default branch reported by the metadata query; one per call, the last repeats. */
   defaultBranch?: string | string[];
   mergeCode?: number;
+  /** Whether a `gh pr merge` call actually merges the PR on GitHub (default: when it exits 0). */
+  mergeLands?: boolean;
+  /** Exit code of the branch-deletion call. */
+  deleteCode?: number;
+  /** Per-call check runs for the head commit (0 = first read); the last repeats. Overrides `runs`. */
+  runsAt?: Record<string, unknown>[][];
+  /** Per-call review threads (0 = first read); the last repeats. Overrides `threadPages`. */
+  threadsAt?: { resolved: boolean }[][][];
   /** Return a result to take over a call. `n` counts calls so far (0-based). */
   intercept?: (args: string[], n: number) => GhResult | undefined;
 }
@@ -64,17 +72,22 @@ export const isThreads = (a: string[]) => a.some((x) => x.startsWith("query=") &
 export const isMeta = (a: string[]) => a.includes("graphql") && !isThreads(a);
 
 /** A fake `gh`. Records every call; nothing touches the network. */
-export function fakeGh(o: FakeOptions = {}): { gh: GhRunner; calls: string[][]; merges: string[][] } {
+export function fakeGh(o: FakeOptions = {}): { gh: GhRunner; calls: string[][]; merges: string[][]; deletes: string[][] } {
   const calls: string[][] = [];
   const merges: string[][] = [];
+  const deletes: string[][] = [];
+  let landed = false;
+  let runReads = 0;
+  let threadReads = 0;
   const filePages = o.filePages ?? [[row]];
   const rows = filePages.flat() as { additions?: number; deletions?: number }[];
   let metas = 0;
   const viewAt = (i: number) => ({
-    number: 7, url: PR_URL, headRefOid: SHA, baseRefOid: BASE_SHA, baseRefName: "main", isDraft: false, state: "OPEN",
+    number: 7, url: PR_URL, headRefOid: SHA, baseRefOid: BASE_SHA, baseRefName: "main", headRefName: "feature/x", isCrossRepository: false, isDraft: false, state: "OPEN",
     additions: rows.reduce((n, r) => n + (r.additions ?? 0), 0),
     deletions: rows.reduce((n, r) => n + (r.deletions ?? 0), 0),
     changedFiles: rows.length,
+    ...(landed ? { state: "MERGED" } : {}),
     ...(o.views ? o.views[Math.min(i, o.views.length - 1)] : {}),
     ...o.view,
   });
@@ -86,13 +99,15 @@ export function fakeGh(o: FakeOptions = {}): { gh: GhRunner; calls: string[][]; 
     const [a, b] = args;
     if (a === "pr" && b === "merge") {
       merges.push(args);
+      landed = o.mergeLands ?? (o.mergeCode ?? 0) === 0;
       return { code: o.mergeCode ?? 0, stdout: "", stderr: "" };
     }
     if (a === "api" && args.includes("graphql")) {
       if (isThreads(args)) {
-        const pages = o.threadPages ?? [[]];
+        const pages = o.threadsAt ? o.threadsAt[Math.min(threadReads, o.threadsAt.length - 1)] : (o.threadPages ?? [[]]);
         const cursor = args.find((x) => x.startsWith("cursor="));
         const index = cursor ? Number(cursor.slice(7)) : 0;
+        if (!cursor) threadReads++;
         const v = viewAt(0);
         return ok(JSON.stringify({ data: { repository: { pullRequest: o.threadsPullRequest ?? {
           headRefOid: v.headRefOid, baseRefOid: v.baseRefOid, baseRefName: v.baseRefName, reviewThreads: {
@@ -108,9 +123,14 @@ export function fakeGh(o: FakeOptions = {}): { gh: GhRunner; calls: string[][]; 
       } } }));
     }
     const path = args[args.length - 1];
+    if (a === "api" && args.includes("DELETE")) {
+      deletes.push(args);
+      return { code: o.deleteCode ?? 0, stdout: "", stderr: "" };
+    }
     let m: RegExpExecArray | null;
     if (a === "api" && (m = /\/commits\/([^/]+)\/check-runs/.exec(path))) {
-      const runs = (o.runs ?? [PASS]).map((r) => ({ head_sha: o.runsHeadSha ?? m![1], ...r }));
+      const set = o.runsAt ? o.runsAt[Math.min(runReads++, o.runsAt.length - 1)] : (o.runs ?? [PASS]);
+      const runs = set.map((r) => ({ head_sha: o.runsHeadSha ?? m![1], ...r }));
       return ok(JSON.stringify([{ total_count: runs.length, check_runs: runs }]));
     }
     if (a === "api" && (m = /\/commits\/([^/]+)\/status/.exec(path))) {
@@ -120,5 +140,5 @@ export function fakeGh(o: FakeOptions = {}): { gh: GhRunner; calls: string[][]; 
     if (a === "api" && /\/compare\//.test(path)) return ok(JSON.stringify(filePages.map((files) => ({ files }))));
     throw new Error(`unexpected gh call: ${args.join(" ")}`);
   };
-  return { gh, calls, merges };
+  return { gh, calls, merges, deletes };
 }

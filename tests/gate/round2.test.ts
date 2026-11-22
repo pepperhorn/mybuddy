@@ -105,7 +105,8 @@ describe("finding 2: diff evidence by commit, and a final single-request check",
   test("a failed post-merge read is an alarm, not a silent success", async () => {
     let metas = 0;
     const fake = fakeGh({ intercept: (a) => (isMeta(a) && ++metas === 3 ? { code: 1, stdout: "", stderr: "x" } : undefined) });
-    expect(await merge(fake)).toMatchObject({ exit: 1, out: { merged: true, alarm: "merge target not verified" } });
+    expect(await merge(fake)).toMatchObject({ exit: 1, out: { merged: "unknown", alarm: "merge outcome unconfirmed" } });
+    expect(fake.deletes).toHaveLength(0);
   });
 });
 

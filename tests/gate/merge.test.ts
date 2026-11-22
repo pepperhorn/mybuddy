@@ -117,8 +117,8 @@ describe("buddy gate merge", () => {
     const fake = fakeGh();
     const r = await runGate(["merge", "--pr", PR_URL, "--project", "app"], { gh: fake.gh, policyPath: await policyFile() });
     expect(r.exit).toBe(0);
-    expect(r.out).toMatchObject({ allowed: true, merged: true, mode: "auto" });
-    expect(fake.merges).toEqual([["pr", "merge", "7", "--repo", "github.com/acme/app", "--squash", "--match-head-commit", SHA, "--delete-branch"]]);
+    expect(r.out).toMatchObject({ allowed: true, merged: true, mode: "auto", cleanup: "deleted" });
+    expect(fake.merges).toEqual([["pr", "merge", "7", "--repo", "github.com/acme/app", "--squash", "--match-head-commit", SHA]]);
     const log = await readAudit();
     expect(log.map((e) => e.outcome)).toEqual(["asked", "done"]);
     expect(log[0].did).toBe("merge attempt");
@@ -271,11 +271,15 @@ describe("buddy gate merge", () => {
     expect(other.merges[0]).toContain("github.com/zed/new");
   });
 
-  test("a failed merge is audited as an error and thrown", async () => {
+  test("a failed merge that did not land is reported, audited against the attempt, and not cleaned up", async () => {
     const fake = fakeGh({ mergeCode: 1 });
-    await expect(runGate(["merge", "--pr", PR_URL, "--project", "app"], { gh: fake.gh, policyPath: await policyFile() })).rejects.toThrow();
-    expect((await readAudit()).map((e) => e.outcome)).toEqual(["asked", "error"]);
+    const r = await runGate(["merge", "--pr", PR_URL, "--project", "app"], { gh: fake.gh, policyPath: await policyFile() });
+    expect(r).toMatchObject({ exit: 1, out: { merged: false } });
+    const log = await readAudit();
+    expect(log.map((e) => e.outcome)).toEqual(["asked", "error"]);
+    expect(log[1].did).toContain(`attempt ${log[0].id}`);
     expect(fake.merges).toHaveLength(1);
+    expect(fake.deletes).toHaveLength(0);
   });
 
   test("bad input never reaches gh", async () => {

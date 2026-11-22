@@ -43,10 +43,12 @@ describe("mergePr", () => {
     const fake = fakeGh();
     const facts = await getPr(PR_URL, fake.gh);
     await mergePr(facts, "merge", fake.gh);
-    expect(fake.merges).toEqual([["pr", "merge", "7", "--repo", "github.com/acme/app", "--merge", "--match-head-commit", SHA, "--delete-branch"]]);
+    expect(fake.merges).toEqual([["pr", "merge", "7", "--repo", "github.com/acme/app", "--merge", "--match-head-commit", SHA]]);
   });
-  test("throws when gh fails", async () => {
+  test("reports a failed run instead of throwing: the caller reads the PR back", async () => {
     const fake = fakeGh({ mergeCode: 1 });
-    await expect(mergePr(await getPr(PR_URL, fake.gh), "squash", fake.gh)).rejects.toThrow();
+    expect(await mergePr(await getPr(PR_URL, fake.gh), "squash", fake.gh)).toEqual({ exitOk: false });
+    const throwing = async () => { throw new Error("spawn failed"); };
+    expect(await mergePr(await getPr(PR_URL, fakeGh().gh), "squash", throwing)).toEqual({ exitOk: false });
   });
 });

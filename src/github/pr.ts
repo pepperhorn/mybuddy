@@ -109,6 +109,8 @@ interface Meta {
   headSha: string;
   baseSha: string;
   baseRef: string;
+  headRef: string;
+  isFork: boolean;
   defaultBranch: string;
   isDraft: boolean;
   state: "OPEN" | "MERGED" | "CLOSED";
@@ -120,7 +122,7 @@ interface Meta {
 const META_QUERY = `query($owner:String!,$name:String!,$number:Int!){
   repository(owner:$owner,name:$name){
     defaultBranchRef{name}
-    pullRequest(number:$number){number url state isDraft headRefOid baseRefOid baseRefName additions deletions changedFiles}
+    pullRequest(number:$number){number url state isDraft headRefOid baseRefOid baseRefName headRefName isCrossRepository additions deletions changedFiles}
   }
 }`;
 
@@ -148,6 +150,8 @@ async function fetchMeta(repo: string, number: number, gh: GhRunner): Promise<Me
     headSha: str(pr.headRefOid, "graphql"),
     baseSha: str(pr.baseRefOid, "graphql"),
     baseRef: str(pr.baseRefName, "graphql"),
+    headRef: str(pr.headRefName, "graphql"),
+    isFork: bool(pr.isCrossRepository, "graphql"),
     defaultBranch: str(obj(repository.defaultBranchRef, "graphql").name, "graphql"),
     isDraft: bool(pr.isDraft, "graphql"),
     state,
@@ -266,7 +270,7 @@ const REVIEW_QUERY = `query($owner:String!,$name:String!,$number:Int!,$cursor:St
 }`;
 
 /** Unresolved threads. Each page is tagged with the head and base it was read at. */
-async function getUnresolved(meta: Meta, gh: GhRunner): Promise<number> {
+async function getUnresolved(meta: Pick<Meta, "repo" | "number" | "headSha" | "baseSha" | "baseRef">, gh: GhRunner): Promise<number> {
   const [owner, name] = meta.repo.split("/");
   let cursor: string | undefined;
   let unresolved = 0;
@@ -340,30 +344,76 @@ export async function revalidatePr(facts: PrFacts, gh: GhRunner = defaultGh): Pr
   return changed;
 }
 
-/** The base branch the PR now targets. Used after a merge to confirm where it landed. */
-export async function readBaseRef(facts: PrFacts, gh: GhRunner = defaultGh): Promise<string> {
-  return (await fetchMeta(facts.repo, facts.number, gh)).baseRef;
+/**
+ * Re-reads what can change without moving the head: check runs and statuses for
+ * the same head commit and, when `threads` is set, unresolved review threads.
+ * Called inside the state lock, right before the merge.
+ */
+export async function refreshMutable(
+  facts: PrFacts, opts: { threads: boolean }, gh: GhRunner = defaultGh,
+): Promise<{ checks: PrFacts["checks"]; unresolvedThreads: number }> {
+  const checks = await getChecks(facts.repo, facts.headSha, gh);
+  const unresolvedThreads = opts.threads
+    ? await getUnresolved({ repo: facts.repo, number: facts.number, headSha: facts.headSha, baseSha: facts.baseSha, baseRef: facts.baseRef }, gh)
+    : facts.unresolvedThreads;
+  return { checks, unresolvedThreads };
+}
+
+export interface MergeReadback {
+  state: "OPEN" | "MERGED" | "CLOSED";
+  baseRef: string;
+  headRef: string;
+  isFork: boolean;
+}
+
+/** What GitHub says about the PR now. Read after every merge attempt, whatever the CLI's exit code. */
+export async function readOutcome(facts: PrFacts, gh: GhRunner = defaultGh): Promise<MergeReadback> {
+  const m = await fetchMeta(facts.repo, facts.number, gh);
+  if (!samePr(m, facts)) throw new PrFactsError("gh returned a different pull request");
+  return { state: m.state, baseRef: m.baseRef, headRef: m.headRef, isFork: m.isFork };
 }
 
 /**
  * The only code path that merges. Pinned to the head SHA that was judged, on github.com.
+ * It does only the merge (no branch deletion), and never throws on a failed run: the
+ * caller must read the PR back, because the CLI's exit code does not say what happened.
  *
  * Residual race, accepted: GitHub's merge pins only the head. A retarget of the
  * PR in the instant between the final revalidation and this call cannot be
- * excluded. The caller reads the PR again after a merge and raises an alarm if
- * it landed on a base other than the default branch it decided on.
+ * excluded. The read-back after the call raises an alarm if the PR landed on a
+ * base other than the default branch it decided on.
  */
 export async function mergePr(
   facts: PrFacts,
   method: ProjectPolicy["merge_method"],
   gh: GhRunner = defaultGh,
-): Promise<void> {
-  const r = await gh([
-    "pr", "merge", String(facts.number),
-    "--repo", `${HOST}/${facts.repo}`,
-    `--${method}`,
-    "--match-head-commit", facts.headSha,
-    "--delete-branch",
-  ]);
-  if (r.code !== 0) throw new Error("gh pr merge failed");
+): Promise<{ exitOk: boolean }> {
+  try {
+    const r = await gh([
+      "pr", "merge", String(facts.number),
+      "--repo", `${HOST}/${facts.repo}`,
+      `--${method}`,
+      "--match-head-commit", facts.headSha,
+    ]);
+    return { exitOk: r.code === 0 };
+  } catch {
+    return { exitOk: false };
+  }
+}
+
+/**
+ * Best-effort deletion of the merged PR's head branch, as its own step after a
+ * confirmed merge. Same-repository branches only, and never the default branch.
+ */
+export async function deleteHeadBranch(
+  facts: PrFacts, readback: MergeReadback, gh: GhRunner = defaultGh,
+): Promise<"deleted" | "failed" | "skipped"> {
+  if (readback.isFork || readback.headRef === facts.defaultBranch || readback.headRef === readback.baseRef) return "skipped";
+  const ref = readback.headRef.split("/").map(encodeURIComponent).join("/");
+  try {
+    const r = await gh(["api", "--hostname", HOST, "-X", "DELETE", `repos/${facts.repo}/git/refs/heads/${ref}`]);
+    return r.code === 0 ? "deleted" : "failed";
+  } catch {
+    return "failed";
+  }
 }

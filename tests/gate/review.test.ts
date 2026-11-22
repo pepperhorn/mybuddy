@@ -286,9 +286,9 @@ describe("finding 7: every failed attempt is audited with a safe label", () => {
     expect(JSON.stringify(log)).not.toContain(join(ctx.dir, "missing"));
   });
 
-  test("a PR that moves while read and a failed merge are audited as errors", async () => {
+  test("a PR that moves while read and a merge that did not land are audited as errors", async () => {
     await expect(merge(fakeGh({ threadsPullRequest: { headRefOid: "e".repeat(40), baseRefOid: "x", baseRefName: "main", reviewThreads: { nodes: [], pageInfo: { hasNextPage: false } } } }))).rejects.toThrow();
-    await expect(merge(fakeGh({ mergeCode: 1 }))).rejects.toThrow();
+    expect((await merge(fakeGh({ mergeCode: 1 }))).exit).toBe(1);
     const log = await readAudit();
     expect(log.map((e) => e.outcome)).toEqual(["error", "asked", "error"]);
     expect(log[0].did).toContain("changed while its facts were being read");

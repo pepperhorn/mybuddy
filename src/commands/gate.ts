@@ -8,7 +8,7 @@ import type { Alert, AuditEntry, Policy } from "../core/types";
 import { gateAction } from "../gate/action";
 import { parseFlags, required } from "../gate/args";
 import { decideMerge, DRY_RUN_REASON } from "../gate/merge";
-import { defaultGh, getPr, mergePr, parsePrUrl, PrFactsError, readBaseRef, revalidatePr, type GhRunner } from "../github/pr";
+import { defaultGh, deleteHeadBranch, getPr, mergePr, parsePrUrl, PrFactsError, readOutcome, refreshMutable, revalidatePr, type GhRunner, type MergeReadback } from "../github/pr";
 
 export interface GateDeps {
   gh?: GhRunner;
@@ -145,10 +145,15 @@ async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult>
     const result = { mode: decision.mode, pr: { repo: facts.repo, number: facts.number, headSha: facts.headSha }, ...(note ? { note } : {}) };
 
     if (decision.allowed) {
-      // Last look, inside the lock: the merge goes ahead only if nothing it was judged on moved.
+      // Last look, inside the lock, for the same head: re-read what can change without moving it
+      // (check runs and statuses for both modes, review threads for auto), then the PR metadata
+      // and default branch in one request. Anything that no longer holds is a refusal.
       let moved: string[];
       try {
-        moved = await revalidatePr(facts, gh);
+        const fresh = await refreshMutable(facts, { threads: !human }, gh);
+        const again = decideMerge({ ...facts, ...fresh }, pp, { paused: s.paused, dryRun: isDryRun(policy, s), human });
+        moved = again.reasons.map((r) => `changed before merge: ${r}`);
+        moved.push(...(await revalidatePr(facts, gh)));
       } catch (error) {
         const reason = safeLabel(error);
         await auditError({ project: label, saw, rule }, `revalidation failed: ${reason}`);
@@ -167,34 +172,45 @@ async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult>
       } catch {
         throw new Error("Could not record the merge attempt; nothing was merged");
       }
+      const { exitOk } = await mergePr(facts, pp.merge_method, gh);
+
+      // The CLI's exit code does not say what happened (it can fail after merging), so read the PR back.
+      let readback: MergeReadback | undefined;
       try {
-        await mergePr(facts, pp.merge_method, gh);
-      } catch (error) {
-        await auditError({ project: label, saw, rule }, `merge failed (attempt ${attempt.id})`);
-        throw error;
+        readback = await readOutcome(facts, gh);
+      } catch {
+        readback = undefined;
+      }
+      const link = `(attempt ${attempt.id})`;
+      const finish = async (outcome: AuditEntry["outcome"], did: string): Promise<AuditEntry | undefined> => {
+        try {
+          return await audit({ project: label, saw, rule, did: `${did} ${link}`, outcome });
+        } catch {
+          return undefined;
+        }
+      };
+      const base = { allowed: true, reasons: [] as string[], attemptId: attempt.id, ...result };
+
+      if (!readback) {
+        const entry = await finish("error", "merge outcome unconfirmed");
+        return { exit: 1, out: { ...base, merged: "unknown", alarm: "merge outcome unconfirmed", ...(entry ? { auditId: entry.id } : {}) } };
+      }
+      if (readback.state !== "MERGED") {
+        const entry = await finish("error", exitOk ? "merge reported success but the pull request is not merged" : "merge failed");
+        return { exit: 1, out: { ...base, allowed: false, merged: false, cliExit: exitOk ? "ok" : "nonzero", ...(entry ? { auditId: entry.id } : {}) } };
       }
       if (human) human.alert.status = "resolved";
-
-      // GitHub pinned only the head. Confirm the merge landed on the base that was decided on.
-      let alarm: string | undefined;
-      try {
-        if ((await readBaseRef(facts, gh)) !== facts.defaultBranch) alarm = "merged into unexpected base";
-      } catch {
-        alarm = "merge target not verified";
+      if (readback.baseRef !== facts.defaultBranch) {
+        const entry = await finish("error", "merged but merged into unexpected base");
+        return { exit: 1, out: { ...base, merged: true, alarm: "merged into unexpected base", ...(entry ? { auditId: entry.id } : {}) } };
       }
-      let completion: AuditEntry | undefined;
-      try {
-        completion = await audit({
-          project: label, saw, rule,
-          did: alarm ? `merged but ${alarm} (attempt ${attempt.id})` : `merged (${pp.merge_method}, branch deleted) (attempt ${attempt.id})`,
-          outcome: alarm ? "error" : "done",
-        });
-      } catch {
-        alarm ??= "completion not recorded";
-      }
+      const entry = await finish("done", `merged (${pp.merge_method})${exitOk ? "" : "; gh exited non-zero"}`);
+      // Confirmed merge into the expected base. Branch cleanup is a separate best-effort step.
+      const cleanup = await deleteHeadBranch(facts, readback, gh);
+      if (cleanup === "failed") await finish("error", "branch cleanup failed after a confirmed merge");
       return {
-        exit: alarm ? 1 : 0,
-        out: { allowed: true, merged: true, reasons: [], attemptId: attempt.id, ...(completion ? { auditId: completion.id } : {}), ...(alarm ? { alarm } : {}), ...result },
+        exit: entry ? 0 : 1,
+        out: { ...base, merged: true, cleanup, ...(entry ? { auditId: entry.id } : { alarm: "completion not recorded" }) },
       };
     }
 
