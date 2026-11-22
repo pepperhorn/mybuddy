@@ -6,7 +6,7 @@
 - **Branch:** orch/0001-t3-gates · **Worktree:** created by T3 (`git rev-parse --show-toplevel` in the PR comment)
 - **PR:** see PR body
 - **Base commit:** d13b955
-- **Status:** open (review rounds 1 and 2 addressed)
+- **Status:** open (review rounds 1, 2 and 3 addressed)
 
 ## Return
 - **Outcome:** done (spec AC4, AC5, AC7, AC9; every named T3 test)
@@ -58,3 +58,15 @@ Probe tests are in `tests/gate/round2.test.ts` (15 of 17 fail on the round-1 hea
 5. **Usage audits.** For `merge`, `approve` and `answer`, option errors (missing flags, duplicates, incomplete `--alert`/`--code-file`, `--human` without proof, proof without `--human`) write an `error` entry `usage error: invalid or missing options`, with no raw arguments, codes or paths. Unknown actions are not audited.
 
 Notes for T4/lead: `gate merge` exit codes are now 0 merged or dry-run `would`, 2 refused, 1 errors or alarms (alarm outputs have `merged: true`, so the caller must check `alarm` before reporting success). Suggestions from round 2 and round 1 (restrict `state resume/dryrun/human-spoke`; per-thread reconcile) still stand for T4.
+
+## Review round 3 (changes-requested, two findings, both addressed)
+Probe tests are in `tests/gate/round3.test.ts` (14 of 15 fail on the round-2 head `9e72385`). The fake `gh` now models GitHub state: after a `pr merge` call the PR reads back as `MERGED` only if the call is set to land, so exit code and outcome are independent.
+
+1. **Mutable facts re-read inside the lock.** After the decision and before the pre-merge metadata check, `refreshMutable` re-reads the exact-head check runs and statuses (both modes) and, for auto only, the unresolved review threads (tagged with head/base as before). The refreshed facts go back through `decideMerge`; any reason it returns is a refusal prefixed `changed before merge:` (exit 2, audited `refused`, merge not called, human alert stays open). Then the combined metadata/default-branch check, the attempt entry, and the head-pinned merge. A failed refresh read is an audited `error` (`revalidation failed: ...`) and nothing merges.
+2. **Outcome verified after every attempt.**
+   - `mergePr` no longer passes `--delete-branch` and no longer throws on a non-zero exit; it returns `{ exitOk }`. The command then always reads the PR back (`readOutcome`, same GraphQL metadata request, which now also returns `headRefName` and `isCrossRepository`).
+   - State `MERGED` into the expected base (the default branch decided on) is `done` (also when the CLI exited non-zero; `did` says so), linked to the attempt id. State `MERGED` into another base is `{merged: true, alarm: "merged into unexpected base"}`, exit 1, linked `error` entry. Not `MERGED` (including a zero exit) is `{merged: false}`, exit 1, linked `error` entry (`cliExit` says `ok` or `nonzero`). A failed read-back is `{merged: "unknown", alarm: "merge outcome unconfirmed"}`, exit 1, linked `error`.
+   - Only after a confirmed merge into the expected base, `deleteHeadBranch` runs `gh api --hostname github.com -X DELETE repos/<o>/<r>/git/refs/heads/<branch>` (path segments URL-encoded), and never for a fork (`isCrossRepository`), the default branch, or a head named like the base (`cleanup: "skipped"`). Failure gives `cleanup: "failed"` in the output plus a linked `error` audit entry; exit code and the `done` entry are unchanged. Success is `cleanup: "deleted"`.
+   - The human alert is resolved once the PR is confirmed `MERGED` (including the unexpected-base alarm case, because the merge happened), not before.
+
+Decisions to note: a merge that did not land returns exit 1 with `merged: false` instead of throwing, so callers must read `merged`/`alarm` rather than rely on exceptions. The branch is deleted by name, so a branch re-pushed after the merge would be deleted too (the lead's spec has no tip check); adding a "tip still equals the merged head" check is a cheap follow-up if wanted. The non-blocking suggestion to fsync the state directory when `audit.jsonl` is first created is in `src/core/audit.ts`, which this task does not own.
