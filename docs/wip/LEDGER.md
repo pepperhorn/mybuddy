@@ -11,12 +11,12 @@ Next ID: 0002
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0001-t4 | Supervisor inbound, prompts, setup, runbook | in-review | review 0001-t4-review-r3 | codex/gpt-6.2-sol | orch/0001-t4-prompts | [#4](https://github.com/pepperhorn/mybuddy/pull/4) | /home/shaun/.t3/worktrees/mybuddy/t3-533d3e47-2a2b50da71fa5a6d (head e0a1f6c) | task `node:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t4-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t4-impl-r1` | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | return handoff at 3e156a0: docs/handoffs/2026-11-22-0001-t4-prompts--codex-to-lead.md | 2026-11-22 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0001-t4 | Supervisor inbound, prompts, setup, runbook | [#4](https://github.com/pepperhorn/mybuddy/pull/4) | 2026-11-22 (c173081) | 3 review rounds; includes S6, S7, S8; verify passes on main (234 tests). Go-live setup not done: needs Shaun |
 | 0001-t3 | Supervisor gates and reconciliation | [#2](https://github.com/pepperhorn/mybuddy/pull/2) | 2026-11-22 (ab2d7e5) | 5 review rounds; branch deletion removed from scope; verify passes on main (172 tests) |
 | 0001-t2 | Supervisor Telegram: send, alerts, parsing | [#3](https://github.com/pepperhorn/mybuddy/pull/3) | 2026-11-22 (5fa4ee7) | 3 review rounds; verify passes on main (56 tests) |
 | 0001-t1 | Supervisor core: policy, state, audit, CLI | [#1](https://github.com/pepperhorn/mybuddy/pull/1) | 2026-11-22 (fa19e7a) | 2 review rounds; verify passes on main (22 tests) |
@@ -27,10 +27,13 @@ Next ID: 0002
 
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Status |
 |---|---|---|---|---|---|---|---|
+| S10 | risk | Sweep prompt has no rule for a thread whose latest position is missing or lower than `lastPosition`; such a thread is silently ignored. Alert instead | PR #4 review r3 (pullrequestreview-6009991899); prompts/sweep.md | S | high | reviewer | new |
+| S11 | risk | A new thread row starts at `lastPosition: 0`, which reads as a checkpoint; after an interrupted first sweep the first item can be missed. Use "no checkpoint" for new threads | PR #4 review r3; src/core/types.ts, src/commands/state.ts | S | medium | reviewer | new |
+| S12 | risk | `reconcile --skip-to` drops valid markers in the skipped range from the seen list and accepts an unknown thread or a position past the thread's end | PR #4 review r3; src/commands/reconcile.ts | S | low | reviewer | new |
 | S9 | risk | Sync the state directory when `audit.jsonl` is first created so a crash cannot lose the new file's directory entry | PR #2 review r3; src/core/audit.ts:32 | S | low | reviewer | new |
-| S8 | improvement | Alert-id prefix should need `#` for the 3-character form; today `add /tmp/foo …` in a reply is read as alert id `add` and dropped as unknown instead of relayed | PR #3 review r3 (pullrequestreview-6009716961); src/telegram/parse.ts:37 | S | medium | reviewer | accepted → 0001-t4 |
-| S6 | risk | `buddy state resume`, `dryrun off` and `human-spoke` can be run by any agent; restrict them to the authenticated owner path (inbound) | PR #2 review r1; src/commands/state.ts:10,17,36 | M | high | reviewer | accepted → 0001-t4 |
-| S7 | risk | Reconcile should match markers to successful action entries for that thread, not mere existence of an audit id | PR #2 review r1; src/gate/reconcile.ts:12, src/commands/log.ts:40 | S | medium | reviewer | accepted → 0001-t4 |
+| S8 | improvement | Alert-id prefix should need `#` for the 3-character form; today `add /tmp/foo …` in a reply is read as alert id `add` and dropped as unknown instead of relayed | PR #3 review r3 (pullrequestreview-6009716961); src/telegram/parse.ts:37 | S | medium | reviewer | done (PR #4) |
+| S6 | risk | `buddy state resume`, `dryrun off` and `human-spoke` can be run by any agent; restrict them to the authenticated owner path (inbound) | PR #2 review r1; src/commands/state.ts:10,17,36 | M | high | reviewer | done (PR #4) |
+| S7 | risk | Reconcile should match markers to successful action entries for that thread, not mere existence of an audit id | PR #2 review r1; src/gate/reconcile.ts:12, src/commands/log.ts:40 | S | medium | reviewer | done (PR #4) |
 | S4 | risk | Remove `repo` from the policy defaults schema; it has no meaning there | PR #1 review r2 (pullrequestreview-6009264145) | S | low | reviewer | new |
 | S5 | risk | Repo-binding check should read the resolved policy, so a project inheriting `merge_deploys_prod: true` from defaults must still name a repo | PR #1 review r2 | S | medium | reviewer | new |
 | S1 | improvement | Prune resolved alerts from state so it does not grow without bound | PR #1 review r1 (pullrequestreview-6009255260); alerts kept forever with ids reserved | S | low | reviewer | new |
@@ -41,6 +44,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-22 0001-t4 in-review→ready→merged→closed — review r3 approve at e0a1f6c (pullrequestreview-6009991899); PR #4 squash-merged as c173081 under Shaun's 0001 merge approval; verify passes on main. All four 0001 tasks merged; go-live setup (Telegram chat, webhook secret, scheduled tasks) waits on Shaun
 2026-11-22 0001-t4 changes-requested→in-review — fix pushed at e0a1f6c, 234 tests pass; review r3 delegated (0001-t4-review-r3)
 2026-11-22 0001-t4 in-review→changes-requested — review r2 at 2c9c629 (pullrequestreview-6009946376): round-1 findings fixed; new regression, a sweep stopped between reconcile and action skips the thread next time; plus documentation of limits, recovery steps and recommendation truncation; implementer resumed (0001-t4-fix-r2)
 2026-11-22 0001-t4 changes-requested→in-review — fix pushed at 2c9c629, 224 tests pass; review r2 delegated (0001-t4-review-r2)

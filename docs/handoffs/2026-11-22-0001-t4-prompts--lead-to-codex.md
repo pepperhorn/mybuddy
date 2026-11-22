@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** ab2d7e5 (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Finish the supervisor: the `buddy inbound` command that turns one Telegram update into exactly one action, the two prompts that the T3 scheduled tasks will run, the setup script for the Telegram webhook, and the runbook. Also close three accepted review follow-ups in code that earlier tasks own (listed under Scope).
