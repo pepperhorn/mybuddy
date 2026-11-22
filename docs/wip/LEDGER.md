@@ -11,7 +11,7 @@ Next ID: 0002
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0001-t4 | Supervisor inbound, prompts, setup, runbook | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0001-t4-prompts | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | [dispatch](../handoffs/2026-11-22-0001-t4-prompts--lead-to-codex.md) | 2026-11-22 |
+| 0001-t4 | Supervisor inbound, prompts, setup, runbook | dispatched | child 0001-t4-impl-r1 | codex/gpt-6.2-sol | orch/0001-t4-prompts | | | task `node:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t4-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t4-impl-r1` | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | [dispatch](../handoffs/2026-11-22-0001-t4-prompts--lead-to-codex.md) | 2026-11-22 |
 
 ## Done / closed
 
@@ -41,6 +41,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-22 0001-t4 delegated to codex/gpt-6.2-sol (0001-t4-impl-r1)
 2026-11-22 0001-t4 planned→dispatched — handoff written, includes follow-ups S6, S7, S8
 2026-11-22 0001-t3 in-review→ready→merged→closed — review r5 approve at 3b8c4e1 (pullrequestreview-6009782760); PR #2 squash-merged as ab2d7e5 under Shaun's 0001 merge approval; verify passes on main
 2026-11-22 0001-t3 changes-requested→in-review — cleanup removed at 3b8c4e1, 172 tests pass; review r5 delegated (0001-t3-review-r5)
