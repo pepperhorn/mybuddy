@@ -7,7 +7,8 @@
 - **Worktree** `/home/shaun/.t3/worktrees/mybuddy/t3-533d3e47-2a2b50da71fa5a6d`
 - **Base** `b0a98bd`, the dispatch commit on top of `ab2d7e5`
 - **Port** none
-- **Status** ready for draft PR review
+- **PR** [Draft PR #4](https://github.com/pepperhorn/mybuddy/pull/4)
+- **Status** review round 1 addressed
 
 ## Goal and context
 
@@ -30,7 +31,7 @@ govern the behavior. GBrain project context came from `projects/mybuddy`.
   `src/gate/reconcile.ts`, `src/telegram/parse.ts`, `src/core/types.ts`,
   and their matching tests.
 
-## Verification
+## Initial verification
 
 ```text
 bun install — 7 packages installed
@@ -46,7 +47,7 @@ read-back, removal, and send through injectables. The state, parser, and
 reconciliation regressions failed on the baseline. The scope check
 against local `main` showed only owned files.
 
-## Return
+## Initial return
 
 - **Outcome** Implemented and verified in fixtures. AC6 and AC7 are covered
   by automated tests. AC8's prompts and setup script are ready for the
@@ -81,3 +82,49 @@ against local `main` showed only owned files.
 - **For GBrain** If an existing gate can fall back from a human decision
   to auto, an inbound wrapper needs to keep the original proof and head
   valid at the write boundary, even after prechecking the reply.
+
+## PR #4 review round 1
+
+[Changes-requested review](https://github.com/pepperhorn/mybuddy/pull/4#pullrequestreview-6009895901)
+at `3e156a0`. The lead expanded ownership for the audit writers and schema
+and the gate, log, and notify commands. The merge policy in
+`src/gate/merge.ts` and GitHub implementation were untouched.
+
+1. Audit writers assign origin and optional action in code. Entries with
+   no origin read as `agent`. `buddy log` cannot set origin or action.
+   Reconciliation requires a successful gate or inbound posting action
+   bound to the thread. Each of the three review probes now pauses.
+2. The question alert stores the exact displayed recommendation after
+   Telegram line normalization and truncation. Inbound returns it with
+   the gate's request ID. A legacy alert lacking that field stays open
+   and asks the owner to reply with the answer in words, which is relayed.
+3. `buddy reconcile --position <n>` advances the checkpoint and consumes
+   markers in one state transaction. Already consumed markers at a saved
+   or earlier position can be replayed. A later reuse still pauses.
+   The sweep skips disposition when the command reports a replay. A
+   downstream failure can occur after the checkpoint advances, so the
+   urgent alert is the recovery signal for that run.
+4. The sweep collects leading markers only in user-role messages after
+   the saved position. Assistant and tool echoes are excluded.
+5. Both sweep and inbound merge confirmations use the thread-bound
+   marker from the gate's durable completion entry. Inbound returns
+   `next.type: "note"` with fixed text and the same marker. There is
+   one authorization marker for the confirmation.
+6. For a merge alarm the CLI attempts delivery once. It tells the prompt
+   to stop after either confirmed or uncertain delivery. The prompt
+   records an uncertain delivery in the run.
+
+Nine regressions failed on the original head, covering all six findings.
+The commands and flags in both prompts and the README were cross-checked
+against the command implementations and setup entry point.
+
+```text
+224 pass
+0 fail
+1009 expect() calls
+Ran 224 tests across 13 files.
+bunx tsc --noEmit exited 0 with no diagnostics.
+git diff --check exited 0.
+```
+
+Live Telegram and scheduled task rollout are still with the lead.

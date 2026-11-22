@@ -10,38 +10,37 @@ export function parseMarkers(raw: string): string[] {
     .map((marker) => marker.replace(/^#/, "").slice(0, 64) || "missing");
 }
 
-// Earlier gate entries encode the action in did and rule.
 function marksThreadAction(entry: AuditEntry, thread: string): boolean {
   if (entry.outcome !== "done" || entry.threadId !== thread) return false;
-  if (entry.rule === "inbound.relay") return /^relay (owner message|denial)$/.test(entry.did);
-  if (entry.rule === "sweep.relay") return entry.did === "relay merge confirmation";
-  if (/^human:a[0-9a-z]{3}$/.test(entry.rule)) {
-    return entry.did === `approve relayed for Shaun (alert ${entry.rule.slice(6)})` ||
-      entry.did === `answer relayed for Shaun (alert ${entry.rule.slice(6)})`;
-  }
-  return (entry.did === "allowed approve" && /^approve_work=auto count \d+\/\d+$/.test(entry.rule)) ||
-    (entry.did === "allowed answer" && /^answer_questions=auto count \d+\/\d+$/.test(entry.rule));
+  if (entry.origin === "gate") return entry.action === "approve" || entry.action === "answer" || entry.action === "merge";
+  return entry.origin === "inbound" && (entry.action === "relay" || entry.action === "deny");
 }
 
-export async function reconcile(thread: string, markers: string[]): Promise<CommandResult> {
-  if (markers.length === 0) return { exit: 0, out: { ok: true, thread, checked: 0 } };
+export async function reconcile(thread: string, markers: string[], position: number): Promise<CommandResult> {
   return withState(async (s) => {
-    const known = new Set((await readAudit()).filter((e) => marksThreadAction(e, thread)).map((e) => e.id));
+    const known = new Set(markers.length === 0 ? [] :
+      (await readAudit()).filter((e) => marksThreadAction(e, thread)).map((e) => e.id));
     const state = threadState(s, thread);
     const seen = new Set(state.reconciledMarkers ?? []);
+    const replayed = state.reconciledMarkers !== undefined && position <= state.lastPosition;
+    const batch = new Set<string>();
     const unknown: string[] = [];
     for (const marker of markers) {
-      if (!known.has(marker) || seen.has(marker)) {
+      // An old range may repeat consumed markers. A new range may only consume fresh ones.
+      const outOfPosition = replayed ? !seen.has(marker) : seen.has(marker);
+      if (!known.has(marker) || batch.has(marker) || outOfPosition) {
         // Malformed markers came from thread text and may contain credentials.
         unknown.push(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$|^[a-z]{1,20}$/.test(marker) ? marker : "invalid-marker");
-      } else {
-        seen.add(marker);
       }
+      batch.add(marker);
     }
     // Commit consumption only for a clean batch. A failed batch has no checkpoint.
     if (unknown.length === 0) {
-      state.reconciledMarkers = [...seen];
-      return { exit: 0, out: { ok: true, thread, checked: markers.length } };
+      if (!replayed) {
+        state.reconciledMarkers = [...seen, ...batch];
+        state.lastPosition = Math.max(state.lastPosition, position);
+      }
+      return { exit: 0, out: { ok: true, thread, checked: markers.length, ...(replayed ? { replayed: true } : {}) } };
     }
     s.paused = true;
     const entry = await audit({

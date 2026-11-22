@@ -49,13 +49,14 @@ checks, a complete diff within the limit, clean paths, and no unresolved
 review threads. Zero CI checks require owner approval. A verified owner
 merge still requires the alert's original head, a ready PR targeting the
 default branch, no failing or pending checks, and an unpaused supervisor.
+Mybuddy posts a marked note in the thread after a confirmed merge.
 GitHub repository settings control head-branch cleanup.
 
 ## Telegram
 
 | Reply | Effect |
 | --- | --- |
-| `y`, `approve`, `merge` | Approve the recommendation. Reply to the original alert message for code proof. |
+| `y`, `approve`, `merge` | Approve the recommendation. Reply to the original alert message for code proof. A question approval sends the recommendation shown in that alert. If it has no saved answer, reply with the answer in words. |
 | `n`, `deny` | Resolve the alert and tell the thread Shaun declined. |
 | `snooze 2h`, `snooze 30m` | Defer the alert. |
 | Other text tied to an alert | Relay it to the thread. A verified reply resets the action cap. A hand-typed ID can relay without resetting it. |
@@ -141,7 +142,9 @@ URL, and raw updates out of logs, chat, and source control.
    resuming. Restore dry run locally with `bun bin/buddy state dryrun on`.
    For a reconciliation pause, inspect the indicated thread and audit
    entries, including whether a post landed and whether its marker was
-   reused. Only checkpoint activity after confirming what happened.
+   reused. The sweep's `buddy reconcile --thread <id> --markers <ids>
+   --position <n>` records markers and the checkpoint together.
+   Retrying an already reconciled range with its known markers is safe.
 4. For shutdown, pause Mybuddy and disable both T3 tasks. Remove and
    verify webhook removal using:
 
@@ -154,6 +157,8 @@ URL, and raw updates out of logs, chat, and source control.
 The default directory is `~/.local/state/mybuddy/`. Set the same
 `MYBUDDY_STATE_DIR` for both tasks if using a different directory.
 `state.json` contains flags, thread positions and counters, alert hashes,
-and consumed reconciliation markers. `audit.jsonl` records decisions.
+and consumed reconciliation markers. `audit.jsonl` records decisions
+and identifies their origin. A thread marker comes from the command that
+authorized the action. `buddy log` creates informational entries.
 For an uncertain merge, look for the durable attempt and its completion
 entry and check the PR before retrying anything.

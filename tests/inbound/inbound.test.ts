@@ -28,7 +28,9 @@ function update(text: string, original?: string, owner = 42) {
   }};
 }
 
-async function alertFixture(action: AlertAction = { type: "approve" }) {
+const recommendation = "Use the displayed choice";
+
+async function alertFixture(action: AlertAction = { type: "approve" }, legacy = false) {
   return withState((s) => {
     for (let i = 0; i < 3; i++) bumpAuto(s, "thread-1", 3);
     const kind = { approve: "approval", answer: "question", merge: "merge", none: "attention" } as const;
@@ -36,6 +38,7 @@ async function alertFixture(action: AlertAction = { type: "approve" }) {
       action, kind: kind[action.type], threadId: "thread-1", project: "studio", fingerprint: "fixture", telegramMessageId: 7,
     });
     Object.assign(alert, { title: "Fixture thread" });
+    if (action.type === "answer" && !legacy) alert.recommendation = recommendation;
     return { id: alert.id, code, original: `#${alert.id} · studio · Fixture thread\nref: ${code}` };
   });
 }
@@ -51,13 +54,13 @@ test("merge approval calls the gate with open proof in a private temp file and c
   let path = "";
   const result = await inbound(update("y", original), { gate: async (args) => {
     path = args.at(-1)!;
-    expect(args).toEqual(["merge", "--pr", PR_URL, "--project", "studio", "--alert", id, "--code-file", path]);
+    expect(args).toEqual(["merge", "--pr", PR_URL, "--project", "studio", "--thread", "thread-1", "--alert", id, "--code-file", path]);
     expect((await stat(path)).mode & 0o777).toBe(0o600);
     expect(await readFile(path, "utf8")).toBe(code);
     expect((await readState()).alerts[id].status).toBe("open");
-    return { exit: 0, out: { merged: true, mode: "human" } };
+    return { exit: 0, out: { merged: true, mode: "human", marker: "[mybuddy #gate-marker]" } };
   }});
-  expect(result).toEqual({ exit: 0, out: { reply: "Pull request merged.", next: { type: "none" } } });
+  expect(result).toMatchObject({ exit: 0, out: { reply: "Pull request merged.", next: { type: "note", threadId: "thread-1", marker: expect.any(String) } } });
   expect((await readState()).threads["thread-1"].autoCount).toBe(0);
   expect(JSON.stringify([result, await readAudit(), await readState()])).not.toContain(code);
   expect(await Bun.file(path).exists()).toBe(false);
@@ -143,7 +146,7 @@ test.each([{ type: "approve" } as const, answer])("yes on a %s alert calls the h
   });
   expect(result).toMatchObject({ exit: 0, out: { next: {
     type: action.type === "approve" ? "go_ahead" : "answer", threadId: "thread-1", marker: expect.stringMatching(/^\[mybuddy #[0-9a-f-]+\]$/),
-    ...(action.type === "answer" ? { requestId: "stored-question" } : {}),
+    ...(action.type === "answer" ? { requestId: "stored-question", text: recommendation } : {}),
   } } });
   const state = await readState();
   expect(state.alerts[id].status).toBe("resolved");
@@ -154,7 +157,7 @@ test("answers the request returned by the gate", async () => {
   const { original } = await alertFixture(answer);
   const result = await inbound(update("yes", original), { gate: async () =>
     ({ exit: 0, out: { allowed: true, marker: "[mybuddy #gate-marker]", requestId: "gate-request" } }) });
-  expect(result.out.next).toEqual({ type: "answer", threadId: "thread-1", marker: "[mybuddy #gate-marker]", requestId: "gate-request" });
+  expect(result.out.next).toEqual({ type: "answer", threadId: "thread-1", marker: "[mybuddy #gate-marker]", requestId: "gate-request", text: recommendation });
 });
 
 test("yes on an attention alert has no proposed action", async () => {
@@ -174,7 +177,8 @@ test.each([true, false])("denial resolves, has a reconcilable marker, and only v
   expect(state.threads["thread-1"].autoCount).toBe(verified ? 0 : 3);
   const entry = (await readAudit()).at(-1)!;
   expect(result.out.next).toMatchObject({ marker: `[mybuddy #${entry.id}]` });
-  expect((await reconcile(["--thread", "thread-1", "--markers", entry.id])).exit).toBe(0);
+  expect(entry).toMatchObject({ origin: "inbound", action: "deny" });
+  expect((await reconcile(["--thread", "thread-1", "--markers", entry.id, "--position", "1"], async () => ({ messageId: 1 }))).exit).toBe(0);
 });
 
 test("snooze sets its deadline and does not reset the cap", async () => {
@@ -249,7 +253,7 @@ test("the real merge gate resolves a verified alert only after fake GitHub confi
   const { id, original } = await alertFixture(merge);
   const fake = fakeGh();
   const result = await inbound(update("y", original), { gh: fake.gh });
-  expect(result).toEqual({ exit: 0, out: { reply: "Pull request merged.", next: { type: "none" } } });
+  expect(result).toMatchObject({ exit: 0, out: { reply: "Pull request merged.", next: { type: "note", threadId: "thread-1", marker: expect.any(String) } } });
   expect(fake.merges).toHaveLength(1);
   expect(fake.merges[0].slice(-2)).toEqual(["--match-head-commit", SHA]);
   expect((await readState()).alerts[id].status).toBe("resolved");
@@ -269,4 +273,63 @@ test("CLI dispatch returns one JSON result and keeps quoted proof out of stdout,
   expect(JSON.parse(stdout)).toMatchObject({ next: { type: "answer", requestId: "stored-question" } });
   expect(stderr).toBe("");
   expect(stdout + stderr + JSON.stringify(await readAudit())).not.toContain(code);
+});
+
+test("a question approval uses exactly the recommendation displayed by notify", async () => {
+  const { run: notify } = await import("../../src/commands/notify");
+  let displayed = "";
+  await notify(["--thread", "thread-1", "--project", "studio", "--title", "Question", "--kind", "question",
+    "--ask", "Choose one", "--recommend", "Option B\n with exact wording", "--fingerprint", "question",
+    "--action", "answer", "--request", answer.requestId], { send: async (message) => {
+    displayed = message;
+    return { messageId: 7 };
+  }});
+  const result = await inbound(update("y", displayed));
+  expect(result.out.next).toMatchObject({ type: "answer", requestId: answer.requestId, text: "Option B with exact wording" });
+  expect(displayed).toContain("Recommend: Option B with exact wording");
+});
+
+test("a legacy question remains open and asks for words that can then be relayed", async () => {
+  const { id, original } = await alertFixture(answer, true);
+  const decision = await inbound(update("y", original));
+  expect(decision.out.next).toEqual({ type: "none" });
+  expect(decision.out.reply).toContain("reply with the answer in words");
+  expect((await readState()).alerts[id].status).toBe("open");
+  expect((await inbound(update("Option C", original))).out.next).toMatchObject({ type: "relay", text: "Option C" });
+});
+
+test("a confirmed owner merge emits a marked thread note", async () => {
+  const { original } = await alertFixture(merge);
+  const result = await inbound(update("y", original), { gh: fakeGh().gh });
+  const finished = (await readAudit()).at(-1)!;
+  expect(result.out.next).toMatchObject({
+    type: "note", threadId: "thread-1", marker: `[mybuddy #${finished.id}]`, text: expect.any(String),
+  });
+  expect(finished).toMatchObject({ origin: "gate", action: "merge", outcome: "done", threadId: "thread-1" });
+  expect((await reconcile(["--thread", "thread-1", "--markers", finished.id, "--position", "1"],
+    async () => ({ messageId: 1 }))).exit).toBe(0);
+});
+
+test("a merge alarm sends once and informs the inbound prompt it was delivered", async () => {
+  const { original } = await alertFixture(merge);
+  const messages: string[] = [];
+  const result = await inbound(update("y", original), {
+    gate: async () => ({ exit: 1, out: { merged: true, alarm: "merged into unexpected base" } }),
+    send: async (message) => { messages.push(message); return { messageId: 9 }; },
+  });
+  expect(messages).toHaveLength(1);
+  expect(result).toMatchObject({ exit: 1, out: { urgentAlert: "sent", next: { type: "none" } } });
+  const prompt = await Bun.file(join(import.meta.dir, "../../prompts/inbound.md")).text();
+  expect(prompt).toMatch(/urgentAlert: "sent"`, stop without sending any message/);
+});
+
+test("an ambiguous merge alarm delivery tells the prompt to stop without sending again", async () => {
+  const { original } = await alertFixture(merge);
+  let attempts = 0;
+  const result = await inbound(update("y", original), {
+    gate: async () => ({ exit: 1, out: { merged: "unknown", alarm: "merge outcome unconfirmed" } }),
+    send: async () => { attempts++; throw new Error("ambiguous delivery"); },
+  });
+  expect(attempts).toBe(1);
+  expect(result).toMatchObject({ exit: 1, out: { urgentAlert: "unconfirmed", next: { type: "none" } } });
 });

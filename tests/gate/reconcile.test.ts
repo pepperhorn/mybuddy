@@ -1,34 +1,39 @@
 import { describe, expect, test } from "bun:test";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { audit, readAudit } from "../../src/core/audit";
+import { auditGate, auditInbound, readAudit } from "../../src/core/audit";
 import { readState } from "../../src/core/state";
 import { run } from "../../src/commands/reconcile";
+import { runGate } from "../../src/commands/gate";
 import { parseMarkers } from "../../src/gate/reconcile";
-import { ctx, useTempState } from "./helpers";
+import { ctx, fakeGh, policyFile, PR_URL, useTempState } from "./helpers";
 
 useTempState();
 
-const action = (did: string, rule: string, threadId = "t1", outcome = "done" as const) =>
-  audit({ threadId, saw: "fixture", did, rule, outcome });
+const args = (markers: string, position = 1) =>
+  ["--thread", "t1", "--markers", markers, "--position", String(position)];
+const send = async () => ({ messageId: 1 });
+const action = (kind: "merge" | "approve" | "answer", threadId = "t1") =>
+  auditGate({ threadId, saw: "fixture", did: `allowed ${kind}`, rule: "fixture", outcome: "done" }, kind);
 
 describe("buddy reconcile", () => {
   test("accepts completed approve, answer and relay markers for that thread", async () => {
-    const a = await action("allowed approve", "approve_work=auto count 1/3");
-    const b = await action("answer relayed for Shaun (alert a123)", "human:a123");
-    const c = await action("relay owner message", "inbound.relay");
-    const r = await run(["--thread", "t1", "--markers", [a.id, b.id, c.id].join(",")]);
+    const a = await action("approve");
+    const b = await action("answer");
+    const c = await auditInbound({ threadId: "t1", saw: "fixture", did: "relay owner message", rule: "inbound.relay", outcome: "done" }, "relay");
+    const r = await run(args([a.id, b.id, c.id].join(",")), send);
     expect(r).toEqual({ exit: 0, out: { ok: true, thread: "t1", checked: 3 } });
     expect((await readState()).paused).toBe(false);
     expect(await readAudit()).toHaveLength(3);
   });
 
   test("rejects missing, unrelated, unsuccessful, and wrong-thread audit entries and sends one urgent alert", async () => {
-    const wrongThread = await action("allowed approve", "approve_work=auto count 1/3", "t2");
-    const unrelated = await action("Sent Telegram alert", "telegram.alert");
-    const would = await audit({ threadId: "t1", saw: "fixture", did: "allowed answer", rule: "answer_questions=auto", outcome: "would" });
+    const wrongThread = await action("approve", "t2");
+    const unrelated = await auditGate({ threadId: "t1", saw: "fixture", did: "merged", rule: "fixture", outcome: "done" });
+    const would = await auditGate({ threadId: "t1", saw: "fixture", did: "allowed answer", rule: "answer_questions=auto", outcome: "would" }, "answer");
     const markers = ["ghost", wrongThread.id, unrelated.id, would.id];
     const messages: string[] = [];
-    const r = await run(["--thread", "t1", "--markers", markers.join(",")], async (text) => {
+    const r = await run(args(markers.join(",")), async (text) => {
       messages.push(text);
       return { messageId: 1 };
     });
@@ -41,15 +46,17 @@ describe("buddy reconcile", () => {
   });
 
   test.each([false, true])("a marker used twice pauses (same batch: %s)", async (sameBatch) => {
-    const a = await action("allowed answer", "answer_questions=auto count 1/3");
-    if (!sameBatch) expect((await run(["--thread", "t1", "--markers", a.id])).exit).toBe(0);
-    const r = await run(["--thread", "t1", "--markers", sameBatch ? `${a.id},${a.id}` : a.id],
-      async () => ({ messageId: 1 }));
+    const a = await action("answer");
+    if (!sameBatch) expect((await run(args(a.id), send)).exit).toBe(0);
+    const r = await run(args(sameBatch ? `${a.id},${a.id}` : a.id, 2), send);
     expect(r).toMatchObject({ exit: 2, out: { unknown: [a.id], paused: true } });
   });
 
   test("an empty marker list is ok; missing flags are errors", async () => {
-    expect((await run(["--thread", "t1", "--markers", ""])).exit).toBe(0);
+    expect((await run(args("", 2), send)).exit).toBe(0);
+    expect((await readState()).threads.t1.lastPosition).toBe(2);
+    await expect(run(["--thread", "t1", "--markers", ""])).rejects.toThrow();
+    await expect(run(args("", -1))).rejects.toThrow();
     await expect(run(["--thread", "t1"])).rejects.toThrow();
     await expect(run(["--markers", "a"])).rejects.toThrow();
   });
@@ -59,7 +66,7 @@ describe("buddy reconcile", () => {
   });
 
   test("works through the real CLI without requiring Telegram for an empty list", async () => {
-    const child = Bun.spawn([process.execPath, join(import.meta.dir, "../../bin/buddy"), "reconcile", "--thread", "t1", "--markers", ""], {
+    const child = Bun.spawn([process.execPath, join(import.meta.dir, "../../bin/buddy"), "reconcile", ...args("")], {
       cwd: ctx.dir, env: { ...process.env, MYBUDDY_STATE_DIR: ctx.dir }, stdout: "pipe", stderr: "pipe",
     });
     const [exit, out] = await Promise.all([child.exited, new Response(child.stdout).text()]);
@@ -68,11 +75,83 @@ describe("buddy reconcile", () => {
   });
 });
 
-test("a concurrent reuse of a valid marker can be accepted only once", async () => {
-  const a = await action("relay merge confirmation", "sweep.relay");
-  const args = ["--thread", "t1", "--markers", a.id];
-  const send = async () => ({ messageId: 1 });
-  const results = await Promise.all([run(args, send), run(args, send)]);
-  expect(results.map((r) => r.exit).sort()).toEqual([0, 2]);
+test("concurrent retries advance a checkpoint only once", async () => {
+  const a = await action("merge");
+  const results = await Promise.all([run(args(a.id), send), run(args(a.id), send)]);
+  expect(results.map((r) => r.exit)).toEqual([0, 0]);
+  expect(results.filter((r) => "replayed" in r.out)).toHaveLength(1);
+  expect((await readState()).paused).toBe(false);
+  expect((await readState()).threads.t1.reconciledMarkers).toEqual([a.id]);
+});
+
+test.each([
+  ["sweep.relay", "relay merge confirmation"],
+  ["inbound.relay", "relay owner message"],
+  ["approve_work=auto count 1/3", "allowed approve"],
+])("buddy log cannot forge a %s marker", async (rule, did) => {
+  const { run: log } = await import("../../src/commands/log");
+  const entry = await log(["--thread", "t1", "--saw", "fixture", "--rule", rule, "--did", did, "--outcome", "done"]);
+  const { id } = entry.out as { id: string };
+  expect(entry.out).toMatchObject({ origin: "agent" });
+  const result = await run(args(id), send);
+  expect(result.exit).toBe(2);
   expect((await readState()).paused).toBe(true);
+});
+
+test("same-position marker retry is safe and saves the position with the marker", async () => {
+  const a = await action("answer");
+  expect((await run(args(a.id, 10), send)).exit).toBe(0);
+  for (const pos of [10, 9]) expect(await run(args(a.id, pos), send)).toMatchObject({ exit: 0, out: { replayed: true } });
+  expect((await readState()).threads.t1).toMatchObject({ lastPosition: 10, reconciledMarkers: [a.id] });
+});
+
+test("legacy entries with no origin default to agent and cannot authorize a post", async () => {
+  const id = "00000000-0000-0000-0000-000000000001";
+  await writeFile(join(ctx.dir, "audit.jsonl"), JSON.stringify({
+    id, at: new Date().toISOString(), threadId: "t1", saw: "fixture",
+    did: "allowed approve", rule: "approve_work=auto count 1/3", action: "approve", outcome: "done",
+  }) + "\n");
+  expect((await readAudit())[0].origin).toBe("agent");
+  expect((await run(args(id), send)).exit).toBe(2);
+  expect((await readState()).paused).toBe(true);
+});
+
+test("a failed batch preserves both the previous checkpoint and marker set", async () => {
+  const a = await action("approve");
+  const b = await action("answer");
+  expect((await run(args(a.id, 7), send)).exit).toBe(0);
+  expect((await run(args(`${b.id},ghost`, 8), send)).exit).toBe(2);
+  expect((await readState()).threads.t1).toMatchObject({ lastPosition: 7, reconciledMarkers: [a.id] });
+});
+
+test("a confirmed sweep merge is reconcilable only in its linked thread", async () => {
+  const fake = fakeGh();
+  const result = await runGate(["merge", "--pr", PR_URL, "--project", "studio", "--thread", "t1"],
+    { gh: fake.gh, policyPath: await policyFile() });
+  const out = result.out as { merged: boolean; marker: string; auditId: string };
+  expect(result.exit).toBe(0);
+  expect(out).toMatchObject({ merged: true, marker: `[mybuddy #${out.auditId}]` });
+  expect((await readAudit()).at(-1)).toMatchObject({ origin: "gate", action: "merge", outcome: "done", threadId: "t1" });
+  expect((await run(args(out.auditId), send)).exit).toBe(0);
+  expect((await run(["--thread", "t2", "--markers", out.auditId, "--position", "1"], send)).exit).toBe(2);
+});
+
+test("buddy log has no origin or action override", async () => {
+  const { run: log } = await import("../../src/commands/log");
+  for (const flag of ["--origin", "--action"]) {
+    await expect(log(["--saw", "fixture", "--did", "allowed approve", "--rule", "fixture", "--outcome", "done", flag, "gate"]))
+      .rejects.toThrow();
+  }
+  expect(await readAudit()).toEqual([]);
+});
+
+test("an alarming merge with a thread returns no usable marker", async () => {
+  const fake = fakeGh({ views: [{}, {}, { baseRefName: "release" }] });
+  const result = await runGate(["merge", "--pr", PR_URL, "--project", "studio", "--thread", "t1"],
+    { gh: fake.gh, policyPath: await policyFile() });
+  expect(result).toMatchObject({ exit: 1, out: { merged: true, alarm: "merged into unexpected base" } });
+  expect(result.out).not.toHaveProperty("marker");
+  const entry = (await readAudit()).at(-1)!;
+  expect(entry).toMatchObject({ origin: "gate", outcome: "error", threadId: "t1" });
+  expect((await run(args(entry.id), send)).exit).toBe(2);
 });

@@ -3,10 +3,10 @@ import { parseArgs } from "node:util";
 import { z } from "zod";
 import type { CommandResult } from "../cli";
 import { createAlert } from "../core/alerts";
-import { audit } from "../core/audit";
+import { audit, type AuditDecision } from "../core/audit";
 import { inQuietHours, loadPolicy } from "../core/policy";
 import { withState } from "../core/state";
-import type { Alert, AlertAction, AuditEntry, Policy, State } from "../core/types";
+import type { Alert, AlertAction, Policy, State } from "../core/types";
 import { sendMessage, TELEGRAM_TEXT_LIMIT, type SendMessage } from "../telegram/client";
 import { batchHeading, singleLine } from "../telegram/text";
 
@@ -25,7 +25,7 @@ const fields = z.object({
   urgent: z.boolean().optional(),
 });
 type Fields = z.infer<typeof fields>;
-const displayFields = z.object({ title: z.string(), ask: z.string(), recommend: z.string() });
+const displayFields = z.object({ title: z.string(), ask: z.string(), recommend: z.string().optional() });
 
 function actionFrom({ action, pr, head, request }: Fields): AlertAction {
   if (action === "merge" && pr && head && request === undefined) {
@@ -43,27 +43,27 @@ function alertText(alert: Alert, code: string, batch = false): string {
   const display = displayFields.safeParse(alert);
   if (!display.success) throw new Error("Missing display fields for Telegram alert");
   const { title, ask, recommend } = display.data;
+  const recommendation = alert.recommendation ?? singleLine(recommend ?? "", 240);
   const reply = batch ? `Reply: #${alert.id} y / n / or text to send to the thread`
     : "Reply: y / n / or text to send to the thread";
   return [
     `#${alert.id} · ${singleLine(alert.project, 100)} · "${singleLine(title, 160)}"`,
     singleLine(ask, 850),
-    `Recommend: ${singleLine(recommend, 240)}`,
+    `Recommend: ${recommendation}`,
     reply,
     `ref: ${code}`,
   ].join("\n");
 }
 
-type Decision = Omit<AuditEntry, "id" | "at">;
-type Notification = { out: object; decision?: Decision };
+type Notification = { out: object; decision?: AuditDecision };
 
 function alertResult(
-  alertId: string, sent: boolean, deduped: boolean, held: boolean, decision?: Decision,
+  alertId: string, sent: boolean, deduped: boolean, held: boolean, decision?: AuditDecision,
 ): Notification {
   return { out: { alertId, sent, deduped, held }, decision };
 }
 
-function alertDecision(alert: Alert, did: string, rule: string): Decision {
+function alertDecision(alert: Alert, did: string, rule: string): AuditDecision {
   return {
     threadId: alert.threadId, project: alert.project,
     saw: `Telegram alert #${alert.id} (${alert.kind})`, did, rule, outcome: "asked",
@@ -77,7 +77,7 @@ function reminderDue(alert: Alert, now: Date, reminderHours: number): boolean {
     now.getTime() - Date.parse(alert.sentAt) >= reminderHours * 3_600_000;
 }
 
-async function remind(alert: Alert, now: Date, send: SendMessage): Promise<Decision> {
+async function remind(alert: Alert, now: Date, send: SendMessage): Promise<AuditDecision> {
   await send(`Reminder for #${alert.id}. Reply to the original alert above.`, {
     replyTo: alert.telegramMessageId,
   });
@@ -148,7 +148,8 @@ async function notifyAlert(
   const { alert, code } = createAlert(s, {
     threadId: args.thread, project: args.project, kind: args.kind, action, fingerprint: args.fingerprint,
   });
-  Object.assign(alert, { title: args.title, ask: args.ask, recommend: args.recommend });
+  Object.assign(alert, { title: args.title, ask: args.ask });
+  alert.recommendation = singleLine(args.recommend, 240);
   for (const superseded of active) superseded.status = "resolved";
   const supersededIds = new Set(active.map((a) => a.id));
   s.heldAlerts = s.heldAlerts.filter((id) => !supersededIds.has(id));

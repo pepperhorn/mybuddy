@@ -21,7 +21,7 @@ export async function applyGate(alert: Alert, code: string, deps: InboundGateDep
     await writeFile(codeFile, code, { mode: 0o600, flag: "wx" });
     const proof = ["--alert", alert.id, "--code-file", codeFile];
     const args = action.type === "merge"
-      ? ["merge", "--pr", action.prUrl, "--project", alert.project, ...proof]
+      ? ["merge", "--pr", action.prUrl, "--project", alert.project, "--thread", alert.threadId, ...proof]
       : [action.type, "--thread", alert.threadId, "--project", alert.project,
         "--summary", `Owner decision on alert #${alert.id}`, "--human", ...proof];
     const gh = deps.gh ?? defaultGh;

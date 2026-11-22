@@ -1,6 +1,6 @@
 import type { CommandResult } from "../cli";
 import { verifyAlertCode } from "../core/alerts";
-import { audit } from "../core/audit";
+import { auditGate } from "../core/audit";
 import { bumpAuto, humanSpoke } from "../core/counter";
 import { isDryRun, resolveProject } from "../core/policy";
 import { withState } from "../core/state";
@@ -52,7 +52,7 @@ export async function gateAction(policy: Policy, input: ActionInput): Promise<Co
 
   return withState(async (s) => {
     const refuse = async (rule: string, did: string, extra: object = {}): Promise<CommandResult> => {
-      const entry = await audit({ ...base, did, rule, outcome: "refused" });
+      const entry = await auditGate({ ...base, did, rule, outcome: "refused" });
       return { exit: 2, out: { allowed: false, reason: did, auditId: entry.id, ...extra } };
     };
 
@@ -73,7 +73,7 @@ export async function gateAction(policy: Policy, input: ActionInput): Promise<Co
 
       humanSpoke(s, thread, new Date().toISOString());
       alert.status = "resolved";
-      const entry = await audit({ ...base, did: `${kind} relayed for Shaun (alert ${alert.id})`, rule: `human:${alert.id}`, outcome: "done" });
+      const entry = await auditGate({ ...base, did: `${kind} relayed for Shaun (alert ${alert.id})`, rule: `human:${alert.id}`, outcome: "done" }, kind);
       return {
         exit: 0,
         out: {
@@ -85,18 +85,18 @@ export async function gateAction(policy: Policy, input: ActionInput): Promise<Co
 
     if (mode === "off") return refuse(`${capability}=off`, `refused ${kind}: ${capability} is off`);
     if (mode === "ask") {
-      const entry = await audit({ ...base, did: `${kind} needs Shaun's decision`, rule: `${capability}=ask`, outcome: "asked" });
+      const entry = await auditGate({ ...base, did: `${kind} needs Shaun's decision`, rule: `${capability}=ask`, outcome: "asked" });
       return { exit: 2, out: { allowed: false, ask: true, auditId: entry.id } };
     }
     if (isDryRun(policy, s)) {
-      const entry = await audit({ ...base, did: `would have allowed ${kind}`, rule: `${capability}=auto dry-run`, outcome: "would" });
+      const entry = await auditGate({ ...base, did: `would have allowed ${kind}`, rule: `${capability}=auto dry-run`, outcome: "would" });
       return { exit: 0, out: { allowed: false, dryRun: true, auditId: entry.id } };
     }
     const bump = bumpAuto(s, thread, cap);
     if (!bump.allowed) {
       return refuse("auto_cap", `refused ${kind}: ${bump.count} automatic actions in this thread since Shaun last spoke (cap ${cap})`, { cap: true, count: bump.count });
     }
-    const entry = await audit({ ...base, did: `allowed ${kind}`, rule: `${capability}=auto count ${bump.count}/${cap}`, outcome: "done" });
+    const entry = await auditGate({ ...base, did: `allowed ${kind}`, rule: `${capability}=auto count ${bump.count}/${cap}`, outcome: "done" }, kind);
     return { exit: 0, out: { allowed: true, marker: `[mybuddy #${entry.id}]`, auditId: entry.id, count: bump.count } };
   });
 }

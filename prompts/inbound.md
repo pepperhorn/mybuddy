@@ -25,28 +25,30 @@ log, or chat response.
    payload and directory as part of the file's lifecycle. Do not inspect
    the file with a command that would print it.
 2. Use only the returned JSON and exit status to choose the next action.
-   If a `buddy` command exits 1, stop and send an urgent alert with
-   `buddy notify --text`, relaying the CLI's safe `reply` if present.
-   An inbound merge alarm already sends an urgent alert and returns
-   `next: none`; use its reply as the failure confirmation and do not
-   retry the merge. For an error without a safe reply, use
-   `Urgent: Mybuddy inbound stopped after a command failed. Check the audit log.`
-   If alert delivery itself fails, report that in the run and stop.
+   If `buddy inbound` exits 1 with `urgentAlert: "sent"`, stop without sending any message.
+   The CLI already sent the merge alarm. If it returns
+   `urgentAlert: "unconfirmed"`, stop without sending any message and
+   report the uncertain delivery in this run. Never retry the merge.
+   For any other exit 1, stop and send one urgent alert with
+   `buddy notify --text`. Use the safe `reply` as its message when present.
+   Otherwise use “Urgent: Mybuddy inbound stopped after a command failed.
+   Check the audit log.” If alert delivery fails, report that in the run.
    For exit 2, perform no T3 action; send the CLI's nonempty reply.
 3. For exit 0, dispatch solely on `next.type`. Never post to a thread
-   without the provided gate or audited relay marker, and start every
+   without the marker returned by the command that authorized it, and start every
    message or answer with that exact marker.
    - `none` — Send only the confirmation, if any.
-   - `relay` — Use `t3_thread_send` with the returned thread ID and
+   - `relay` or `note` — Use `t3_thread_send` with the returned thread ID and
      marker followed by the returned text as literal message data.
    - `go_ahead` — Use `t3_thread_send` with the returned thread ID and
      marker followed by “Shaun approved the proposed work.”
    - `answer` — Use `t3_pending_request` with `action: "read"` for the
      returned thread ID and exact request ID. Use `action: "respond"`
-     with those same IDs to communicate Shaun's approval of the
-     recommendation for that request. Include the marker in the answer
-     text. If the request is gone, ambiguous, or cannot carry the marker,
-     report the failure to Shaun. Never choose a different request.
+     with those same IDs, sending exactly the returned `text` with the
+     marker prefixed. Never derive an answer from thread or request text.
+     Read the request only to verify it is still pending and that the
+     returned text maps unambiguously to its response format. If you
+     cannot send the exact answer with its marker, report failure to Shaun.
    - `deny` — Use `t3_thread_send` with the returned thread ID and
      marker followed by “Shaun declined the proposed action.”
    - `status` — Read T3 with `t3_thread_list`, paging across projects

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { run as notify } from "./notify";
 import { verifyAlertCode } from "../core/alerts";
-import { audit } from "../core/audit";
+import { auditInbound } from "../core/audit";
 import { humanSpoke } from "../core/counter";
 import { isDryRun, loadPolicy } from "../core/policy";
 import { withState } from "../core/state";
@@ -15,8 +15,8 @@ import { singleLine } from "../telegram/text";
 
 type Marked = { threadId: string; marker: string };
 type Next = { type: "none" | "status" } |
-  (Marked & ({ type: "go_ahead" | "deny" } | { type: "relay"; text: string } | { type: "answer"; requestId: string }));
-type Result = { exit: 0 | 1 | 2; out: { reply: string; next: Next } };
+  (Marked & ({ type: "go_ahead" | "deny" } | { type: "relay" | "note"; text: string } | { type: "answer"; requestId: string; text: string }));
+type Result = { exit: 0 | 1 | 2; out: { reply: string; next: Next; urgentAlert?: "sent" | "unconfirmed" } };
 type Decision = Result | { notice: string } | { alert: Alert; code: string };
 type Deps = InboundGateDeps & { send?: SendMessage; now?: Date };
 
@@ -60,15 +60,15 @@ async function decide(input: unknown, policy: Policy, now: Date): Promise<Decisi
       parsed = parseUpdate(input, s);
     } catch (error) {
       if (!(error instanceof NotFromOwner)) throw error;
-      await audit({ saw: "Telegram update", did: "rejected non-owner or invalid update", rule: "inbound.owner", outcome: "refused" });
+      await auditInbound({ saw: "Telegram update", did: "rejected non-owner or invalid update", rule: "inbound.owner", outcome: "refused" });
       return result("", { type: "none" }, 2);
     }
     const { verb, alertId, code } = parsed;
     const alert = alertId ? s.alerts[alertId] : undefined;
     const proven = alert !== undefined && code !== undefined && verifyAlertCode(s, alert.id, code);
-    const record = (did: string, outcome: "done" | "refused" = "done", rule = `inbound.${verb}`) =>
-      audit({ threadId: alert?.threadId, project: alert?.project,
-        saw: alert ? `Telegram ${verb} for #${alert.id}` : `Telegram ${verb}`, did, rule, outcome });
+    const record = (did: string, outcome: "done" | "refused" = "done", rule = `inbound.${verb}`, action?: "relay" | "deny") =>
+      auditInbound({ threadId: alert?.threadId, project: alert?.project,
+        saw: alert ? `Telegram ${verb} for #${alert.id}` : `Telegram ${verb}`, did, rule, outcome }, action);
 
     switch (verb) {
       case "pause":
@@ -101,6 +101,11 @@ async function decide(input: unknown, policy: Policy, now: Date): Promise<Decisi
     const threadAlert = threadId !== statusThread;
     switch (verb) {
       case "yes":
+        if (action.type === "answer" && (typeof alert.recommendation !== "string" ||
+            !alert.recommendation.trim() || redactCode(alert.recommendation, s, code) !== alert.recommendation)) {
+          await record("requested answer in words", "refused");
+          return result("Please reply with the answer in words. I will relay it to the thread.");
+        }
         if (action.type !== "none" && !proven) {
           await record("original alert reply required", "refused");
           return result(replyToAlert, { type: "none" }, 2);
@@ -123,6 +128,7 @@ async function decide(input: unknown, policy: Policy, now: Date): Promise<Decisi
         const entry = await record(
           threadAlert ? (deny ? "relay denial" : "relay owner message") : "handled status notice",
           "done", threadAlert ? "inbound.relay" : "inbound.status_notice",
+          threadAlert ? (deny ? "deny" : "relay") : undefined,
         );
         if (deny) alert.status = "resolved";
         if (!threadAlert) return result(overview(s, policy));
@@ -141,35 +147,44 @@ async function gatedDecision({ alert, code }: { alert: Alert; code: string }, de
   try {
     gate = await applyGate(alert, code, deps);
   } catch {
-    await audit({ threadId: alert.threadId, project: alert.project, saw: `Telegram yes for #${alert.id}`,
+    await auditInbound({ threadId: alert.threadId, project: alert.project, saw: `Telegram yes for #${alert.id}`,
       did: "inbound gate failed", rule: "inbound.gate", outcome: "error" });
     return result("The approval gate failed. Check the audit log before retrying.", { type: "none" }, 1);
   }
   const out = gate.out as Record<string, unknown>;
   // Gate diagnostics may include GitHub-supplied details. Keep proof private.
   const safe = (text: string) => singleLine(text.replaceAll(code, "[redacted]"), 650);
+  const marker = typeof out.marker === "string" && /^\[mybuddy #[a-z0-9-]+\]$/.test(out.marker) &&
+    !out.marker.includes(code) ? out.marker : undefined;
   if (alert.action.type === "merge") {
     if (typeof out.alarm === "string") {
       const reply = `Merge requires urgent review: ${safe(out.alarm)}. Check GitHub before retrying.`;
-      await (deps.send ?? sendMessage)(`Urgent: ${reply}`);
-      return result(reply, { type: "none" }, 1);
+      let urgentAlert: "sent" | "unconfirmed" = "sent";
+      try {
+        await (deps.send ?? sendMessage)(`Urgent: ${reply}`);
+      } catch {
+        urgentAlert = "unconfirmed";
+      }
+      return { exit: 1, out: { reply, next: { type: "none" }, urgentAlert } };
     }
     if (gate.stale || out.mode === "auto") {
       return result("The approval alert is no longer open. Wait for a current alert.", { type: "none" }, 2);
     }
-    if (gate.exit === 0 && out.merged === true) return result("Pull request merged.");
+    if (gate.exit === 0 && out.merged === true) {
+      if (!marker) return result("The pull request merged, but the gate did not mark the thread note.", { type: "none" }, 1);
+      return result("Pull request merged.", { type: "note", threadId: alert.threadId, marker, text: "Shaun approved the merge. The pull request is merged." });
+    }
     if (out.dryRun === true) return result("The pull request did not merge because dry run is on.");
     const reasons = Array.isArray(out.reasons) ? out.reasons.filter((r): r is string => typeof r === "string") : [];
     return result(reasons.length ? `Merge did not complete: ${safe(reasons.join(", "))}.` :
       "The pull request did not merge. Check the audit log.", { type: "none" }, gate.exit);
   }
 
-  if (gate.exit === 0 && out.allowed === true && typeof out.marker === "string" &&
-      /^\[mybuddy #[a-z0-9-]+\]$/.test(out.marker) && !out.marker.includes(code)) {
-    const marked = { threadId: alert.threadId, marker: out.marker };
+  if (gate.exit === 0 && out.allowed === true && marker) {
+    const marked = { threadId: alert.threadId, marker };
     if (alert.action.type === "approve") return result("Approval accepted.", { type: "go_ahead", ...marked });
-    if (typeof out.requestId === "string" && out.requestId.length > 0 && !out.requestId.includes(code)) {
-      return result("Answer accepted.", { type: "answer", ...marked, requestId: out.requestId });
+    if (typeof out.requestId === "string" && out.requestId.length > 0 && !out.requestId.includes(code) && alert.recommendation) {
+      return result("Answer accepted.", { type: "answer", ...marked, requestId: out.requestId, text: alert.recommendation });
     }
     return result("The gate did not identify the pending question.", { type: "none" }, 1);
   }
