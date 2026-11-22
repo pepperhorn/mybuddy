@@ -11,15 +11,15 @@ Next ID: 0002
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0001-t1 | Supervisor core: policy, state, audit, CLI | ready | human: approve merge (1,1xx lines, over the 100-line limit; adds dependencies) | codex/gpt-6.2-sol | orch/0001-t1-core | [#1](https://github.com/pepperhorn/mybuddy/pull/1) | /home/shaun/.t3/worktrees/mybuddy/t3-907b1231-c131e4f696924764 (head c5e0809) | task `node:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t1-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t1-impl-r1` | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | return handoff at df7913f: docs/handoffs/2026-11-22-0001-t1-core--codex-to-lead.md | 2026-11-22 |
-| 0001-t2 | Supervisor Telegram: send, alerts, parsing | planned | child 0001-t1 (dependency) | codex/gpt-6.2-sol | orch/0001-t2-telegram | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | | 2026-11-22 |
-| 0001-t3 | Supervisor gates and reconciliation | planned | child 0001-t1 (dependency) | claudeAgent/claude-sonnet-5-5 | orch/0001-t3-gates | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | | 2026-11-22 |
+| 0001-t2 | Supervisor Telegram: send, alerts, parsing | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0001-t2-telegram | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | [dispatch](../handoffs/2026-11-22-0001-t2-telegram--lead-to-codex.md) | 2026-11-22 |
+| 0001-t3 | Supervisor gates and reconciliation | dispatched | lead: delegate | claudeAgent/claude-sonnet-5-5 | orch/0001-t3-gates | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | [dispatch](../handoffs/2026-11-22-0001-t3-gates--lead-to-claude.md) | 2026-11-22 |
 | 0001-t4 | Supervisor inbound, prompts, setup, runbook | planned | child 0001-t2, 0001-t3 (dependency) | codex/gpt-6.2-sol | orch/0001-t4-prompts | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | | 2026-11-22 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0001-t1 | Supervisor core: policy, state, audit, CLI | [#1](https://github.com/pepperhorn/mybuddy/pull/1) | 2026-11-22 (fa19e7a) | 2 review rounds; verify passes on main (22 tests) |
 
 ## Suggestions
 
@@ -37,6 +37,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-22 0001-t2, 0001-t3 planned→dispatched — handoffs written
+2026-11-22 0001-t1 ready→merged→closed — PR #1 squash-merged as fa19e7a; verify passes on main. Shaun approved merging every 0001 PR that passes cross-model review with tests green (2026-11-22)
 2026-11-22 0001-t1 in-review→ready — review r2 approve at c5e0809 (pullrequestreview-6009264145); asked Shaun to approve merge
 2026-11-22 0001-t1 changes-requested→in-review — fix pushed at c5e0809, 22 tests pass; review r2 delegated (0001-t1-review-r2)
 2026-11-22 0001-t1 in-review→changes-requested — review r1 at df7913f: resolveProject lets the caller pick a more permissive project; implementer resumed (0001-t1-fix-r1)

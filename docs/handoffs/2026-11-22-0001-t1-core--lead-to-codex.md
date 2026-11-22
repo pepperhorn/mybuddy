@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** 543fa53 (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Build the foundation of the `buddy` CLI: the project scaffold, the policy loader, the locked state store, the audit log, alert records with hashed codes, the auto-action counter, and the command dispatcher with the `state` and `log` commands. Three later tasks build on the interfaces you produce, so the names and types in the plan's "Shared interfaces" section are fixed.
