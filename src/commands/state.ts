@@ -1,5 +1,4 @@
 import type { CommandResult } from "../cli";
-import { threadState } from "../core/counter";
 import { readState, withState } from "../core/state";
 
 export async function run([action, ...args]: string[]): Promise<CommandResult> {
@@ -28,8 +27,12 @@ export async function run([action, ...args]: string[]): Promise<CommandResult> {
         throw new Error("Usage: state set-position <thread> <non-negative integer>");
       }
       return withState((s) => {
-        threadState(s, threadId).lastPosition = lastPosition;
-        return { exit: 0, out: { threadId, lastPosition } };
+        const thread = s.threads[threadId];
+        if (!thread || lastPosition > (thread.reconciledPosition ?? thread.lastPosition)) {
+          return { exit: 2, out: { reason: "Position has not been reconciled", threadId } };
+        }
+        thread.lastPosition = Math.max(thread.lastPosition, lastPosition);
+        return { exit: 0, out: { threadId, lastPosition: thread.lastPosition } };
       });
     }
     default:

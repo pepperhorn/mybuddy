@@ -56,7 +56,7 @@ GitHub repository settings control head-branch cleanup.
 
 | Reply | Effect |
 | --- | --- |
-| `y`, `approve`, `merge` | Approve the recommendation. Reply to the original alert message for code proof. A question approval sends the recommendation shown in that alert. If it has no saved answer, reply with the answer in words. |
+| `y`, `approve`, `merge` | Approve the recommendation. Reply to the original alert message for code proof. A question approval sends the recommendation shown in that alert. Question recommendations are sent in full up to 1,500 characters. If the alert has no saved answer, reply with the answer in words. |
 | `n`, `deny` | Resolve the alert and tell the thread Shaun declined. |
 | `snooze 2h`, `snooze 30m` | Defer the alert. |
 | Other text tied to an alert | Relay it to the thread. A verified reply resets the action cap. A hand-typed ID can relay without resetting it. |
@@ -140,11 +140,7 @@ URL, and raw updates out of logs, chat, and source control.
 3. Pause from Telegram with `/pause` or locally with
    `bun bin/buddy state pause`. Inspect the state and audit log before
    resuming. Restore dry run locally with `bun bin/buddy state dryrun on`.
-   For a reconciliation pause, inspect the indicated thread and audit
-   entries, including whether a post landed and whether its marker was
-   reused. The sweep's `buddy reconcile --thread <id> --markers <ids>
-   --position <n>` records markers and the checkpoint together.
-   Retrying an already reconciled range with its known markers is safe.
+   For a reconciliation pause, follow the recovery steps below.
 4. For shutdown, pause Mybuddy and disable both T3 tasks. Remove and
    verify webhook removal using:
 
@@ -152,13 +148,46 @@ URL, and raw updates out of logs, chat, and source control.
    inf run --projectId 2824165f-daae-422f-a625-3d82bff2ec3a --env prod --path /claude-telegram -- bun scripts/setup.ts --remove
    ```
 
+### Recover from a bad marker
+
+1. Find the reconcile pause entry in `audit.jsonl`. Inspect the named
+   thread's activity through the position in the entry. Identify the
+   offending message and its T3 position. Check the referenced audit
+   entry and any record of the action.
+2. Decide whether to resume after reviewing the action, any consequences,
+   and all the activity you intend to skip. Keep the supervisor paused
+   while you investigate.
+3. To bypass the inspected marker, run
+   `bun bin/buddy reconcile --thread <id> --skip-to <n>` with the position
+   of the offending message or the last position you inspected in that
+   range. This advances only `reconciledPosition` and writes an agent
+   audit entry. The thread stays eligible for a disposition.
+4. Send `/resume` to the bot to request a coded status message, then
+   reply to that message with `/resume`. The resumed sweep still handles
+   activity beyond `lastPosition`.
+
+## Limits
+
+- `buddy inbound` trusts the update file it is given. A relay with a
+  hand-typed alert ID needs no code by design. Access to supply that
+  input has the same trust level as write access to the state directory.
+  Only the inbound task handles authenticated Telegram webhook updates.
+- On an automatic merge, `gate merge --thread <id>` returns a single-use marker
+  for the thread the caller names. Each marker requires a real, policy-allowed merge.
+  The gate has no T3 evidence that the PR belongs to that thread.
+
 ## State and audit
 
 The default directory is `~/.local/state/mybuddy/`. Set the same
 `MYBUDDY_STATE_DIR` for both tasks if using a different directory.
 `state.json` contains flags, thread positions and counters, alert hashes,
-and consumed reconciliation markers. `audit.jsonl` records decisions
-and identifies their origin. A thread marker comes from the command that
-authorized the action. `buddy log` creates informational entries.
+and consumed reconciliation markers. `buddy reconcile --thread <id>
+--markers <ids> --position <n>` saves checked markers with
+`reconciledPosition`. `buddy state set-position <thread> <n>` advances
+`lastPosition` after the sweep finishes the disposition. Re-checking an
+already reconciled range with its known markers is safe. `audit.jsonl`
+records decisions and identifies their origin. A thread marker comes from
+the command that authorized the action. `buddy log` creates informational
+entries.
 For an uncertain merge, look for the durable attempt and its completion
 entry and check the PR before retrying anything.

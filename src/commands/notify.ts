@@ -16,7 +16,7 @@ const fields = z.object({
   title: z.string().trim().min(1),
   kind: z.enum(["question", "approval", "merge", "attention"]),
   ask: z.string().trim().min(1),
-  recommend: z.string().trim().min(1),
+  recommend: z.string().optional(),
   fingerprint: z.string().trim().min(1),
   action: z.enum(["none", "merge", "approve", "answer"]).default("none"),
   pr: z.string().trim().min(1).optional(),
@@ -25,6 +25,7 @@ const fields = z.object({
   urgent: z.boolean().optional(),
 });
 type Fields = z.infer<typeof fields>;
+const MAX_QUESTION_RECOMMENDATION = 1500;
 const displayFields = z.object({ title: z.string(), ask: z.string(), recommend: z.string().optional() });
 
 function actionFrom({ action, pr, head, request }: Fields): AlertAction {
@@ -44,12 +45,14 @@ function alertText(alert: Alert, code: string, batch = false): string {
   if (!display.success) throw new Error("Missing display fields for Telegram alert");
   const { title, ask, recommend } = display.data;
   const recommendation = alert.recommendation ?? singleLine(recommend ?? "", 240);
-  const reply = batch ? `Reply: #${alert.id} y / n / or text to send to the thread`
-    : "Reply: y / n / or text to send to the thread";
+  const prefix = batch ? `#${alert.id} ` : "";
+  const reply = (alert.kind === "question" || alert.action.type === "answer") && !recommendation
+    ? `Reply with the answer in words${batch ? `, starting with #${alert.id}` : ""}.`
+    : `Reply: ${prefix}y / n / or text to send to the thread`;
   return [
     `#${alert.id} · ${singleLine(alert.project, 100)} · "${singleLine(title, 160)}"`,
     singleLine(ask, 850),
-    `Recommend: ${recommendation}`,
+    ...(recommendation ? [`Recommend: ${recommendation}`] : []),
     reply,
     `ref: ${code}`,
   ].join("\n");
@@ -99,10 +102,14 @@ async function flush(s: State, policy: Policy, now: Date, send: SendMessage): Pr
     return { out: { sent: true, count: 1, reminded: due.id }, decision };
   }
 
-  const batch = held.length > 1;
+  // The batch parser uses blank lines as boundaries. Send multiline
+  // recommendations individually so their complete text stays inside one alert.
+  const standalone = (alert: Alert) => /[\r\n]/.test(alert.recommendation ?? "");
+  const batch = held.length > 1 && !standalone(held[0]);
   let message = batch ? batchHeading : "";
   const delivered: Alert[] = [];
   for (const alert of held) {
+    if (delivered.length > 0 && (!batch || standalone(alert))) break;
     // The initial code was discarded when this alert was held. Only its
     // replacement hash is persisted once Telegram accepts the outgoing batch.
     const code = randomBytes(16).toString("hex");
@@ -149,7 +156,7 @@ async function notifyAlert(
     threadId: args.thread, project: args.project, kind: args.kind, action, fingerprint: args.fingerprint,
   });
   Object.assign(alert, { title: args.title, ask: args.ask });
-  alert.recommendation = singleLine(args.recommend, 240);
+  if (args.recommend !== undefined) alert.recommendation = args.recommend;
   for (const superseded of active) superseded.status = "resolved";
   const supersededIds = new Set(active.map((a) => a.id));
   s.heldAlerts = s.heldAlerts.filter((id) => !supersededIds.has(id));
@@ -207,6 +214,18 @@ export async function run(
   if (!parsed.success) throw new Error(`Missing or invalid --${String(parsed.error.issues[0].path[0])}`);
   const input = parsed.data;
   const action = actionFrom(input);
+  const question = input.kind === "question" || action.type === "answer";
+  if (question && (input.recommend?.length ?? 0) > MAX_QUESTION_RECOMMENDATION) {
+    return { exit: 2, out: {
+      code: "recommendation_too_long",
+      reason: `Question recommendation exceeds ${MAX_QUESTION_RECOMMENDATION} characters`,
+    } };
+  }
+  if (input.recommend !== undefined && !input.recommend.trim()) throw new Error("Missing or invalid --recommend");
+  if (!question) {
+    if (input.recommend === undefined) throw new Error("Missing or invalid --recommend");
+    input.recommend = singleLine(input.recommend, 240);
+  }
   return commitNotification((s) => {
     const now = deps.now ?? new Date();
     return notifyAlert(s, input, action, !input.urgent && inQuietHours(policy, now), now, policy.reminder_hours, send);

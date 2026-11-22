@@ -22,7 +22,9 @@ export async function reconcile(thread: string, markers: string[], position: num
       (await readAudit()).filter((e) => marksThreadAction(e, thread)).map((e) => e.id));
     const state = threadState(s, thread);
     const seen = new Set(state.reconciledMarkers ?? []);
-    const replayed = state.reconciledMarkers !== undefined && position <= state.lastPosition;
+    const reconciledPosition = state.reconciledPosition ??
+      (state.reconciledMarkers !== undefined ? state.lastPosition : -1);
+    const replayed = position <= reconciledPosition;
     const batch = new Set<string>();
     const unknown: string[] = [];
     for (const marker of markers) {
@@ -38,18 +40,37 @@ export async function reconcile(thread: string, markers: string[], position: num
     if (unknown.length === 0) {
       if (!replayed) {
         state.reconciledMarkers = [...seen, ...batch];
-        state.lastPosition = Math.max(state.lastPosition, position);
+        state.reconciledPosition = position;
       }
       return { exit: 0, out: { ok: true, thread, checked: markers.length, ...(replayed ? { replayed: true } : {}) } };
     }
     s.paused = true;
     const entry = await audit({
       threadId: thread,
-      saw: `Invalid or reused [mybuddy] marker(s): ${unknown.join(", ")}`,
+      saw: `Invalid or reused [mybuddy] marker(s) in the batch through position ${position}: ${unknown.join(", ")}`,
       did: "paused the supervisor",
       rule: "reconcile",
       outcome: "done",
     });
     return { exit: 2, out: { ok: false, unknown, paused: true, auditId: entry.id } };
+  });
+}
+
+export async function skipReconciliation(threadId: string, position: number): Promise<CommandResult> {
+  return withState(async (s) => {
+    const thread = threadState(s, threadId);
+    const previous = thread.reconciledPosition ?? thread.lastPosition;
+    if (position < previous) {
+      return { exit: 2, out: { reason: "Cannot move the reconciled position backward", reconciledPosition: previous } };
+    }
+    const entry = await audit({
+      threadId,
+      saw: `Operator reviewed thread activity through position ${position}`,
+      did: `advanced reconciliation from ${previous} through ${position}`,
+      rule: "reconcile.skip",
+      outcome: "done",
+    });
+    thread.reconciledPosition = position;
+    return { exit: 0, out: { threadId, reconciledPosition: position, paused: s.paused, auditId: entry.id } };
   });
 }

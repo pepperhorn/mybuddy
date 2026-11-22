@@ -8,7 +8,7 @@
 - **Base** `b0a98bd`, the dispatch commit on top of `ab2d7e5`
 - **Port** none
 - **PR** [Draft PR #4](https://github.com/pepperhorn/mybuddy/pull/4)
-- **Status** review round 1 addressed
+- **Status** review round 2 addressed
 
 ## Goal and context
 
@@ -128,3 +128,50 @@ git diff --check exited 0.
 ```
 
 Live Telegram and scheduled task rollout are still with the lead.
+
+## PR #4 review round 2
+
+[Changes-requested review](https://github.com/pepperhorn/mybuddy/pull/4#pullrequestreview-6009946376)
+at `2c9c629`. These decisions supersede the round-one combined checkpoint
+and question recommendation shortening.
+
+1. Reconciliation saves seen marker IDs and `reconciledPosition`
+   together. The sweep tests for changed activity using `lastPosition`
+   only. It continues to disposition after a reconciliation replay and
+   calls `state set-position` only after the disposition completes.
+   That command refuses a position beyond the reconciled range. The
+   interrupted-sweep fixture stops after reconciliation, then handles
+   the thread and advances the completion checkpoint on the next run.
+2. The sweep prompt forbids `buddy inbound`. The runbook explains the
+   trust placed in the update file and the code-free typed-ID relay.
+3. The runbook states that an automatic merge's single-use marker is
+   bound to the caller's thread argument and requires a real,
+   policy-allowed merge.
+4. The recovery runbook orders inspection, decision, checkpoint skip,
+   and the verified `/resume` reply. `reconcile --skip-to` advances only
+   the marker position, leaves pause as set, and writes an agent audit
+   entry. The sweep prompt reserves the command for the operator.
+5. Question alerts store, display, and return the same recommendation,
+   including line breaks. An input beyond 1,500 characters exits 2 with
+   a reason before sending or writing. The sweep then creates a
+   recommendation-free question alert. A multiline recommendation
+   flushes as a standalone alert after quiet hours so paragraph breaks
+   cannot interfere with batched reply parsing.
+
+Eight added regression checks failed on the reviewed head, covering all
+five items. The final suite also verifies the 1,500-character multiline
+case after quiet hours. Both prompts' commands and flags and the README
+were checked against the CLI and setup script. Protected merge policy
+and GitHub code are unchanged.
+
+```text
+234 pass
+0 fail
+1056 expect() calls
+Ran 234 tests across 13 files.
+bunx tsc --noEmit exited 0 with no diagnostics.
+git diff --check exited 0.
+```
+
+Verification used synthetic Telegram updates and injected delivery and
+GitHub functions. Live rollout remains with the lead.

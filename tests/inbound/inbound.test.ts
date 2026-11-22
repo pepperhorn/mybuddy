@@ -285,8 +285,8 @@ test("a question approval uses exactly the recommendation displayed by notify", 
     return { messageId: 7 };
   }});
   const result = await inbound(update("y", displayed));
-  expect(result.out.next).toMatchObject({ type: "answer", requestId: answer.requestId, text: "Option B with exact wording" });
-  expect(displayed).toContain("Recommend: Option B with exact wording");
+  expect(result.out.next).toMatchObject({ type: "answer", requestId: answer.requestId, text: "Option B\n with exact wording" });
+  expect(displayed).toContain("Recommend: Option B\n with exact wording");
 });
 
 test("a legacy question remains open and asks for words that can then be relayed", async () => {
@@ -332,4 +332,64 @@ test("an ambiguous merge alarm delivery tells the prompt to stop without sending
   });
   expect(attempts).toBe(1);
   expect(result).toMatchObject({ exit: 1, out: { urgentAlert: "unconfirmed", next: { type: "none" } } });
+});
+
+test("a 241-character recommendation is displayed, saved and returned intact on yes", async () => {
+  const { run: notify } = await import("../../src/commands/notify");
+  const text = "A".repeat(240) + "B";
+  let displayed = "";
+  const result = await notify(["--thread", "thread-1", "--project", "studio", "--title", "Question", "--kind", "question",
+    "--ask", "Choose one", "--recommend", text, "--fingerprint", "long-question",
+    "--action", "answer", "--request", answer.requestId], { send: async (message) => {
+    displayed = message;
+    return { messageId: 7 };
+  }});
+  expect(result.exit).toBe(0);
+  expect(displayed).toContain(`Recommend: ${text}\n`);
+  expect(Object.values((await readState()).alerts)[0].recommendation).toBe(text);
+  expect((await inbound(update("y", displayed))).out.next).toMatchObject({ type: "answer", text });
+});
+
+test("a 1501-character question recommendation is refused before storing or sending", async () => {
+  const { run: notify } = await import("../../src/commands/notify");
+  const common = ["--thread", "thread-1", "--project", "studio", "--title", "Question", "--kind", "question",
+    "--ask", "Choose one", "--fingerprint", "oversized-question", "--action", "answer", "--request", answer.requestId];
+  const messages: string[] = [];
+  const send = async (message: string) => { messages.push(message); return { messageId: 7 }; };
+  const state = await readState();
+  expect(await notify([...common, "--recommend", "A".repeat(1501)], { send }))
+    .toMatchObject({ exit: 2, out: { code: "recommendation_too_long", reason: expect.stringContaining("1500") } });
+  expect(messages).toEqual([]);
+  expect(await readState()).toEqual(state);
+  expect(await readAudit()).toEqual([]);
+
+  expect((await notify(common, { send })).exit).toBe(0);
+  expect(messages[0]).toContain("Reply with the answer in words");
+  expect(messages[0]).not.toContain("Recommend:");
+  expect((await inbound(update("y", messages[0]))).out.next).toEqual({ type: "none" });
+  expect((await inbound(update("Option D", messages[0]))).out.next).toMatchObject({ type: "relay", text: "Option D" });
+});
+
+test("a full multiline 1500-character recommendation remains actionable after quiet hours", async () => {
+  const { run: notify } = await import("../../src/commands/notify");
+  const { loadPolicy } = await import("../../src/core/policy");
+  const policy = { ...loadPolicy(), quiet_hours: { start: "22:00", end: "07:00", tz: "UTC" } };
+  const prefix = "  Option B\n\nKeep these paragraphs.\n";
+  const text = prefix.padEnd(1500, "X");
+  const messages: string[] = [];
+  const send = async (message: string) => { messages.push(message); return { messageId: 5 + messages.length }; };
+  const quiet = { policy, send, now: new Date("2026-11-22T01:00:00Z") };
+  await notify(["--thread", "another-thread", "--project", "studio", "--title", "Attention", "--kind", "attention",
+    "--ask", "Question", "--recommend", "Review it", "--fingerprint", "attention"], quiet);
+  await notify(["--thread", "thread-1", "--project", "studio", "--title", "Question", "--kind", "question",
+    "--ask", "Choose one", "--recommend", text, "--fingerprint", "multiline-question",
+    "--action", "answer", "--request", answer.requestId], quiet);
+  expect(messages).toEqual([]);
+
+  const after = { ...quiet, now: new Date("2026-11-22T07:01:00Z") };
+  await notify(["--flush"], after);
+  await notify(["--flush"], after);
+  expect(messages).toHaveLength(2);
+  expect(messages[1]).toContain(`Recommend: ${text}\n`);
+  expect((await inbound(update("y", messages[1]))).out.next).toMatchObject({ type: "answer", text });
 });

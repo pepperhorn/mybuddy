@@ -47,6 +47,7 @@ export interface Alert {
 
 export interface ThreadState {
   lastPosition: number;
+  reconciledPosition?: number;
   autoCount: number;
   lastHumanAt?: string;
   reconciledMarkers?: string[];

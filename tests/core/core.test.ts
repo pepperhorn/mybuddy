@@ -361,6 +361,7 @@ describe("CLI", () => {
     expect((await status()).paused).toBe(false);
     expect((await cli("state", "pause")).exit).toBe(0);
     expect((await cli("state", "dryrun", "on")).exit).toBe(0);
+    expect((await cli("reconcile", "--thread", "test", "--markers", "", "--position", "12")).exit).toBe(0);
     expect((await cli("state", "set-position", "test", "12")).exit).toBe(0);
     await withState((s) => { bumpAuto(s, "test", 3); });
     expect(await status()).toMatchObject({
