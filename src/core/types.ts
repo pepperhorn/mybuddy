@@ -1,0 +1,70 @@
+export type Mode = "off" | "ask" | "auto";
+
+export interface ProjectPolicy {
+  answer_questions: Mode;
+  approve_work: Mode;
+  merge: Mode;
+  merge_max_lines: number;
+  merge_method: "squash" | "merge" | "rebase";
+  merge_deploys_prod: boolean;
+  deny_paths: string[];
+  auto_cap: number;
+  repo?: string;
+}
+
+export interface Policy {
+  dry_run: boolean;
+  sweep_interval_minutes: number;
+  reminder_hours: number;
+  digest_times: string[];
+  quiet_hours?: { start: string; end: string; tz: string };
+  ignore_projects: string[];
+  defaults: ProjectPolicy;
+  projects: Record<string, Partial<ProjectPolicy>>;
+}
+
+export type AlertAction =
+  | { type: "merge"; prUrl: string; headSha: string }
+  | { type: "approve" }
+  | { type: "answer"; requestId: string }
+  | { type: "none" };
+
+export interface Alert {
+  id: string;
+  threadId: string;
+  project: string;
+  kind: "question" | "approval" | "merge" | "attention";
+  action: AlertAction;
+  fingerprint: string;
+  codeHash: string;
+  telegramMessageId?: number;
+  sentAt: string;
+  remindedAt?: string;
+  status: "open" | "resolved" | "snoozed";
+  snoozeUntil?: string;
+}
+
+export interface ThreadState {
+  lastPosition: number;
+  autoCount: number;
+  lastHumanAt?: string;
+}
+
+export interface State {
+  paused: boolean;
+  dryRunOverride?: boolean;
+  threads: Record<string, ThreadState>;
+  alerts: Record<string, Alert>;
+  heldAlerts: string[];
+}
+
+export interface AuditEntry {
+  id: string;
+  at: string;
+  threadId?: string;
+  project?: string;
+  saw: string;
+  did: string;
+  rule: string;
+  outcome: "done" | "would" | "refused" | "asked" | "error";
+}

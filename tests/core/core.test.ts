@@ -1,0 +1,399 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createAlert, findOpenByFingerprint, verifyAlertCode } from "../../src/core/alerts";
+import { audit, readAudit } from "../../src/core/audit";
+import { bumpAuto, humanSpoke } from "../../src/core/counter";
+import { inQuietHours, isDryRun, loadPolicy, PolicyError, resolveProject } from "../../src/core/policy";
+import { readState, withState } from "../../src/core/state";
+import type { Policy } from "../../src/core/types";
+
+let dir: string;
+let previousStateDir: string | undefined;
+const entry = { saw: "new question", did: "escalated", rule: "ask", outcome: "asked" } as const;
+
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), "mybuddy-test-"));
+  previousStateDir = process.env.MYBUDDY_STATE_DIR;
+  process.env.MYBUDDY_STATE_DIR = dir;
+});
+
+afterEach(async () => {
+  if (previousStateDir === undefined) delete process.env.MYBUDDY_STATE_DIR;
+  else process.env.MYBUDDY_STATE_DIR = previousStateDir;
+  await rm(dir, { recursive: true, force: true });
+});
+
+async function policyFile(contents: string): Promise<string> {
+  const path = join(dir, "policy.yaml");
+  await writeFile(path, contents);
+  return path;
+}
+
+async function cli(...args: string[]) {
+  const child = Bun.spawn([process.execPath, join(import.meta.dir, "../../bin/buddy"), ...args], {
+    cwd: dir,
+    env: { ...process.env, MYBUDDY_STATE_DIR: dir },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const [exit, stdout, stderr] = await Promise.all([
+    child.exited,
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+  ]);
+  expect(stderr).toBe("");
+  return { exit, out: JSON.parse(stdout) };
+}
+
+describe("policy", () => {
+  test("the checked-in policy and schema defaults match the plan", async () => {
+    const expected: Policy = {
+      dry_run: true,
+      sweep_interval_minutes: 10,
+      reminder_hours: 4,
+      digest_times: ["09:00", "17:00"],
+      ignore_projects: [],
+      defaults: {
+        answer_questions: "auto",
+        approve_work: "auto",
+        merge: "auto",
+        merge_max_lines: 100,
+        merge_method: "squash",
+        merge_deploys_prod: false,
+        deny_paths: [
+          ".github/workflows/**",
+          "**/migrations/**",
+          "**/.env*",
+          "**/*secret*",
+          "**/Dockerfile*",
+          "**/docker-compose*.yml",
+          "**/coolify*",
+        ],
+        auto_cap: 3,
+      },
+      projects: {},
+    };
+    expect(loadPolicy()).toEqual(expected);
+    expect(loadPolicy(await policyFile("{}"))).toEqual(expected);
+  });
+
+  test("the default policy path is independent of the working directory", async () => {
+    await policyFile("invalid: true");
+    const policyModule = join(import.meta.dir, "../../src/core/policy.ts");
+    const child = Bun.spawn(
+      [process.execPath, "-e", `import { loadPolicy } from ${JSON.stringify(policyModule)}; console.log(loadPolicy().dry_run)`],
+      { cwd: dir, env: { ...process.env, MYBUDDY_STATE_DIR: dir }, stdout: "pipe" },
+    );
+    expect(await child.exited).toBe(0);
+    expect(await new Response(child.stdout).text()).toBe("true\n");
+  });
+
+  test("project and repo overrides inherit global limits and deny paths", async () => {
+    const policy = loadPolicy(await policyFile(`
+defaults:
+  merge_max_lines: 42
+projects:
+  studio:
+    repo: Example/Studio
+    answer_questions: ask
+    merge_method: rebase
+    deny_paths: ["config/**"]
+`));
+    const studio = resolveProject(policy, { project: "studio" });
+    expect(studio).toMatchObject({
+      repo: "Example/Studio",
+      answer_questions: "ask",
+      merge_method: "rebase",
+      merge_max_lines: 42,
+      merge: "auto",
+    });
+    expect(studio.deny_paths).toEqual([...policy.defaults.deny_paths, "config/**"]);
+    expect(resolveProject(policy, { repo: "example/studio" })).toEqual(studio);
+    expect(resolveProject(policy, { project: "toString" })).toEqual(policy.defaults);
+  });
+
+  test("an unmatched repo uses the default merge limit for any project name", async () => {
+    const policy = loadPolicy(await policyFile(`
+projects:
+  lax:
+    repo: acme/lax
+    merge_max_lines: 5000
+  unbound:
+    merge_max_lines: 4000
+`));
+    for (const project of ["lax", "unbound"]) {
+      expect(resolveProject(policy, { project, repo: "acme/other" }).merge_max_lines).toBe(100);
+    }
+  });
+
+  test("a matching repo applies its overrides regardless of the supplied project name", async () => {
+    const policy = loadPolicy(await policyFile(`
+projects:
+  studio:
+    repo: Acme/Studio
+    merge_max_lines: 250
+  lax:
+    repo: acme/lax
+    merge_max_lines: 5000
+`));
+    expect(resolveProject(policy, { project: "lax", repo: "acme/STUDIO" })).toMatchObject({
+      repo: "Acme/Studio",
+      merge_max_lines: 250,
+    });
+  });
+
+  test("a production-deploying project must bind its repo", async () => {
+    const path = await policyFile("projects:\n  live:\n    merge_deploys_prod: true\n    merge: ask\n");
+    expect(() => loadPolicy(path)).toThrow(PolicyError);
+    expect(() => loadPolicy(path)).toThrow("projects.live.repo");
+  });
+
+  test("projects with production deployment must override inherited or explicit auto merge", async () => {
+    const productionProject = "projects:\n  live:\n    repo: acme/live\n    merge_deploys_prod: true\n";
+    for (const merge of ["", "    merge: auto\n"]) {
+      const path = await policyFile(productionProject + merge);
+      expect(() => loadPolicy(path)).toThrow(PolicyError);
+      expect(() => loadPolicy(path)).toThrow("projects.live.merge");
+    }
+    const path = await policyFile(productionProject + "    merge: ask\n");
+    expect(resolveProject(loadPolicy(path), { repo: "acme/live" }).merge).toBe("ask");
+  });
+
+  test("invalid or unknown fields are named at their full path", async () => {
+    const typo = await policyFile("projects:\n  live:\n    merge_methd: rebase\n");
+    expect(() => loadPolicy(typo)).toThrow(PolicyError);
+    expect(() => loadPolicy(typo)).toThrow("projects.live.merge_methd");
+    const invalid = await policyFile("defaults:\n  merge_max_lines: -3\n");
+    expect(() => loadPolicy(invalid)).toThrow("defaults.merge_max_lines");
+    const zone = await policyFile("quiet_hours: { start: '22:00', end: '07:00', tz: No/Such_Zone }");
+    expect(() => loadPolicy(zone)).toThrow("quiet_hours.tz");
+  });
+
+  test("quiet hours cross midnight in the configured time zone", async () => {
+    const policy = loadPolicy(await policyFile(
+      "quiet_hours: { start: '22:00', end: '07:00', tz: Australia/Sydney }",
+    ));
+    const quiet = (instant: string) => inQuietHours(policy, new Date(instant));
+    expect(quiet("2026-11-22T10:59:00Z")).toBe(false);
+    expect(quiet("2026-11-22T11:00:00Z")).toBe(true);
+    expect(quiet("2026-11-22T14:00:00Z")).toBe(true);
+    expect(quiet("2026-11-22T19:59:00Z")).toBe(true);
+    expect(quiet("2026-11-22T20:00:00Z")).toBe(false);
+  });
+
+  test("quiet hours in the same day and an explicit false dry-run override work", async () => {
+    const policy = loadPolicy(await policyFile("quiet_hours: { start: '09:00', end: '17:00', tz: UTC }"));
+    expect(inQuietHours(policy, new Date("2026-11-22T12:00:00Z"))).toBe(true);
+    expect(inQuietHours(policy, new Date("2026-11-22T17:00:00Z"))).toBe(false);
+    expect(inQuietHours(loadPolicy(), new Date())).toBe(false);
+    expect(isDryRun(policy, await readState())).toBe(true);
+    expect(isDryRun(policy, { ...await readState(), dryRunOverride: false })).toBe(false);
+  });
+});
+
+describe("state and audit", () => {
+  test("20 separate state writers lose no update and append intact audit lines", async () => {
+    const workerCode = `
+      import { withState } from "./src/core/state";
+      import { audit } from "./src/core/audit";
+      await withState(async (s) => {
+        const next = (s.threads.test?.autoCount ?? 0) + 1;
+        await Bun.sleep(10);
+        s.threads.test = {lastPosition: 0, autoCount: next};
+      });
+      await audit(${JSON.stringify(entry)});
+    `;
+    const workers = Array.from({ length: 20 }, () => Bun.spawn(
+      [process.execPath, "-e", workerCode],
+      {
+        cwd: join(import.meta.dir, "../.."),
+        env: { ...process.env, MYBUDDY_STATE_DIR: dir },
+        stderr: "pipe",
+      },
+    ));
+    const results = await Promise.all(workers.map(async (worker) => ({
+      exit: await worker.exited,
+      stderr: await new Response(worker.stderr).text(),
+    })));
+    expect(results).toEqual(Array(20).fill({ exit: 0, stderr: "" }));
+    expect((await readState()).threads.test?.autoCount).toBe(20);
+    const entries = await readAudit();
+    expect(entries).toHaveLength(20);
+    expect(new Set(entries.map(({ id }) => id)).size).toBe(20);
+    expect(entries.every(({ outcome }) => outcome === "asked")).toBe(true);
+    expect((await readFile(join(dir, "audit.jsonl"), "utf8")).trimEnd().split("\n")).toHaveLength(20);
+  }, 15000);
+
+  test("corrupt JSON or data fail closed and preserve the state file", async () => {
+    const path = join(dir, "state.json");
+    for (const contents of [
+      "{broken",
+      "{}",
+      '{"paused":false,"threads":{"a":{"autoCount":2}},"alerts":{},"heldAlerts":[]}',
+      '{"paused":false,"threads":{"__proto__":{"autoCount":2}},"alerts":{},"heldAlerts":[]}',
+    ]) {
+      await writeFile(path, contents);
+      await expect(readState()).rejects.toThrow("state.json");
+      let called = false;
+      await expect(withState(() => { called = true; })).rejects.toThrow("state.json");
+      expect(called).toBe(false);
+      expect(await readFile(path, "utf8")).toBe(contents);
+    }
+  });
+
+  test("a failed transaction does not publish state and releases the lock", async () => {
+    await expect(withState((s) => {
+      s.paused = true;
+      throw new Error("failed update");
+    })).rejects.toThrow("failed update");
+    expect((await readState()).paused).toBe(false);
+    await withState((s) => { s.paused = true; });
+    expect((await readState()).paused).toBe(true);
+  });
+
+  test("a killed writer releases the lock without publishing the update", async () => {
+    const workerCode = `
+      import { withState } from "./src/core/state";
+      await withState(async (s) => {
+        s.paused = true;
+        console.log("locked");
+        await Bun.sleep(60000);
+      });
+    `;
+    const worker = Bun.spawn([process.execPath, "-e", workerCode], {
+      cwd: join(import.meta.dir, "../.."),
+      env: { ...process.env, MYBUDDY_STATE_DIR: dir },
+      stdout: "pipe",
+    });
+    try {
+      const reader = worker.stdout.getReader();
+      expect(new TextDecoder().decode((await reader.read()).value)).toBe("locked\n");
+      reader.releaseLock();
+    } finally {
+      worker.kill("SIGKILL");
+      await worker.exited;
+    }
+    await withState((s) => {
+      expect(s.paused).toBe(false);
+      s.dryRunOverride = false;
+    });
+    expect((await readState()).dryRunOverride).toBe(false);
+  });
+
+  test("audit assigns an id and timestamp and escapes newlines in a single append", async () => {
+    expect(await readAudit()).toEqual([]);
+    const recorded = await audit({ ...entry, saw: "new\nquestion", threadId: "test", project: "studio" });
+    expect(recorded.id).toBeTruthy();
+    expect(Number.isNaN(Date.parse(recorded.at))).toBe(false);
+    expect(await readAudit()).toEqual([recorded]);
+    expect((await readFile(join(dir, "audit.jsonl"), "utf8")).split("\n")).toHaveLength(2);
+  });
+
+  test("a truncated audit line is reported and preserved", async () => {
+    const path = join(dir, "audit.jsonl");
+    await writeFile(path, '{"id":');
+    await expect(readAudit()).rejects.toThrow("Incomplete last line in audit.jsonl");
+    await expect(audit(entry)).rejects.toThrow("Incomplete last line in audit.jsonl");
+    expect(await readFile(path, "utf8")).toBe('{"id":');
+  });
+});
+
+describe("alerts and counter", () => {
+  test("random codes have at least 16 bytes and only hashes persist", async () => {
+    const fields = {
+      threadId: "test", project: "studio", kind: "merge",
+      action: { type: "merge", prUrl: "https://github.com/example/studio/pull/1", headSha: "abc" },
+      fingerprint: "ready",
+    } as const;
+    const unexpected = { ...fields, code: "fixture-extra-code" };
+    const [first, second] = await withState((s) => [
+      createAlert(s, unexpected), createAlert(s, { ...fields, fingerprint: "other" }),
+    ]);
+    if (!first || !second) throw new Error("Expected two alerts");
+    expect(first.alert.id).toMatch(/^a[0-9a-z]{3}$/);
+    expect(second.alert.id).not.toBe(first.alert.id);
+    expect(first.code).not.toBe(second.code);
+    expect(Buffer.from(first.code, "hex").byteLength).toBeGreaterThanOrEqual(16);
+    expect(first.alert.codeHash).toBe(createHash("sha256").update(first.code).digest("hex"));
+    const persisted = await readFile(join(dir, "state.json"), "utf8");
+    expect(persisted).not.toContain(first.code);
+    expect(persisted).not.toContain(unexpected.code);
+    const state = await readState();
+    expect(findOpenByFingerprint(state, "ready")).toEqual(first.alert);
+    expect(verifyAlertCode(state, first.alert.id, first.code)).toBe(true);
+    expect(verifyAlertCode(state, first.alert.id, second.code)).toBe(false);
+    expect(verifyAlertCode(state, "missing", first.code)).toBe(false);
+    state.alerts[first.alert.id]!.status = "resolved";
+    expect(findOpenByFingerprint(state, "ready")).toBeUndefined();
+    expect(verifyAlertCode(state, first.alert.id, first.code)).toBe(false);
+  });
+
+  test("the fourth auto action is refused and a human resets only that thread", async () => {
+    const state = await readState();
+    for (const count of [1, 2, 3]) expect(bumpAuto(state, "test", 3)).toEqual({ allowed: true, count });
+    expect(bumpAuto(state, "test", 3)).toEqual({ allowed: false, count: 3 });
+    expect(bumpAuto(state, "other", 3)).toEqual({ allowed: true, count: 1 });
+    const at = new Date().toISOString();
+    state.threads.test!.lastPosition = 17;
+    humanSpoke(state, "test", at);
+    expect(state.threads.test).toEqual({ lastPosition: 17, autoCount: 0, lastHumanAt: at });
+    expect(bumpAuto(state, "test", 3)).toEqual({ allowed: true, count: 1 });
+    expect(state.threads.other?.autoCount).toBe(1);
+  });
+
+  test("thread map lookups do not resolve inherited keys", async () => {
+    await withState((s) => {
+      expect(bumpAuto(s, "__proto__", 3)).toEqual({ allowed: true, count: 1 });
+    });
+    const state = await readState();
+    expect(Object.hasOwn(state.threads, "__proto__")).toBe(true);
+    expect(state.threads.__proto__.autoCount).toBe(1);
+    expect(state.threads["constructor"]).toBeUndefined();
+  });
+});
+
+describe("CLI", () => {
+  test("state commands persist state across invocations from another directory", async () => {
+    const status = async () => (await cli("state", "status")).out;
+    expect((await status()).paused).toBe(false);
+    expect((await cli("state", "pause")).exit).toBe(0);
+    expect((await cli("state", "dryrun", "off")).exit).toBe(0);
+    expect((await cli("state", "set-position", "test", "12")).exit).toBe(0);
+    await withState((s) => { bumpAuto(s, "test", 3); });
+    expect((await cli("state", "human-spoke", "test")).exit).toBe(0);
+    expect(await status()).toMatchObject({
+      paused: true, dryRunOverride: false,
+      threads: { test: { lastPosition: 12, autoCount: 0, lastHumanAt: expect.any(String) } },
+    });
+    expect((await cli("state", "resume")).exit).toBe(0);
+    expect((await cli("state", "dryrun", "on")).exit).toBe(0);
+    expect(await status()).toMatchObject({ paused: false, dryRunOverride: true });
+  });
+
+  test("log accepts all named options and appends one decision", async () => {
+    const result = await cli(
+      "log", "--thread", "test", "--project", "studio", "--saw", "needs review",
+      "--did", "held", "--rule", "ask", "--outcome", "asked",
+    );
+    expect(result.exit).toBe(0);
+    expect(result.out).toMatchObject({
+      threadId: "test", project: "studio", saw: "needs review", did: "held", rule: "ask", outcome: "asked",
+    });
+    expect(await readAudit()).toEqual([result.out]);
+  });
+
+  test("unknown commands, extra args and invalid values produce one JSON error", async () => {
+    for (const args of [
+      ["missing"], ["../core/state"], ["state", "pause", "extra"],
+      ["state", "set-position", "test", "1e3"], ["state", "dryrun", "bad"],
+      ["log", "--saw", "needs review", "--did", "held", "--rule", "ask", "--outcome", "invalid"],
+    ]) {
+      expect(await cli(...args)).toEqual({ exit: 1, out: { error: expect.any(String) } });
+    }
+    expect(await readAudit()).toEqual([]);
+    expect((await readState()).paused).toBe(false);
+  });
+});
