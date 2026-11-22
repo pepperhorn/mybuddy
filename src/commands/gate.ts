@@ -8,7 +8,7 @@ import type { Alert, AuditEntry, Policy } from "../core/types";
 import { gateAction } from "../gate/action";
 import { parseFlags, required } from "../gate/args";
 import { decideMerge, DRY_RUN_REASON } from "../gate/merge";
-import { defaultGh, getPr, mergePr, parsePrUrl, PrFactsError, revalidatePr, type GhRunner } from "../github/pr";
+import { defaultGh, getPr, mergePr, parsePrUrl, PrFactsError, readBaseRef, revalidatePr, type GhRunner } from "../github/pr";
 
 export interface GateDeps {
   gh?: GhRunner;
@@ -19,7 +19,7 @@ export async function run(args: string[]): Promise<CommandResult> {
   return runGate(args);
 }
 
-type ErrorAudit = { threadId?: string; project: string; saw: string; rule: string };
+type ErrorAudit = { threadId?: string; project?: string; saw: string; rule: string };
 
 /**
  * Records a failed attempt. `did` is always a fixed label: never an approval
@@ -55,23 +55,36 @@ async function readCode(file: string, e: ErrorAudit): Promise<string> {
   }
 }
 
+/** A recognised action invoked with bad options is still an attempt: audit it, with no raw arguments. */
+async function parseOrAudit<T>(action: string, parse: () => T): Promise<T> {
+  try {
+    return parse();
+  } catch (error) {
+    await auditError({ saw: `gate ${action} invoked`, rule: `gate ${action}` }, "usage error: invalid or missing options");
+    throw error;
+  }
+}
+
 export async function runGate([action, ...args]: string[], deps: GateDeps = {}): Promise<CommandResult> {
   switch (action) {
     case "merge":
       return gateMerge(args, deps);
     case "approve":
     case "answer": {
-      const flags = parseFlags(args, {
-        thread: "string", project: "string", summary: "string",
-        human: "boolean", alert: "string", "code-file": "string", request: "string",
+      const flags = await parseOrAudit(action, () => {
+        const f = parseFlags(args, {
+          thread: "string", project: "string", summary: "string",
+          human: "boolean", alert: "string", "code-file": "string", request: "string",
+        });
+        const usage = `gate ${action} --thread <id> --project <name> --summary <text> [--human --alert <id> --code-file <path>${action === "answer" ? " [--request <id>]" : ""}]`;
+        required(f, ["thread", "project", "summary"], usage);
+        const proof = [f.alert, f["code-file"]];
+        const humanOk = f.human
+          ? proof.every((x) => x !== undefined) && (f.request === undefined || action === "answer")
+          : proof.every((x) => x === undefined) && f.request === undefined;
+        if (!humanOk) throw new Error(`Usage: ${usage}`);
+        return f;
       });
-      const usage = `gate ${action} --thread <id> --project <name> --summary <text> [--human --alert <id> --code-file <path>${action === "answer" ? " [--request <id>]" : ""}]`;
-      required(flags, ["thread", "project", "summary"], usage);
-      const proof = [flags.alert, flags["code-file"]];
-      const humanOk = flags.human
-        ? proof.every((f) => f !== undefined) && (flags.request === undefined || action === "answer")
-        : proof.every((f) => f === undefined) && flags.request === undefined;
-      if (!humanOk) throw new Error(`Usage: ${usage}`);
       const e: ErrorAudit = { threadId: flags.thread!, project: flags.project!, saw: `${action} relayed for Shaun`, rule: `gate ${action}` };
       const policy = await loadPolicySafely(deps.policyPath, e);
       const human = flags.human
@@ -85,10 +98,13 @@ export async function runGate([action, ...args]: string[], deps: GateDeps = {}):
 }
 
 async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult> {
-  const flags = parseFlags(args, { pr: "string", project: "string", alert: "string", "code-file": "string" });
-  const usage = "gate merge --pr <url> --project <name> [--alert <id> --code-file <path>]";
-  required(flags, ["pr", "project"], usage);
-  if ((flags.alert === undefined) !== (flags["code-file"] === undefined)) throw new Error(`Usage: ${usage}`);
+  const flags = await parseOrAudit("merge", () => {
+    const f = parseFlags(args, { pr: "string", project: "string", alert: "string", "code-file": "string" });
+    const usage = "gate merge --pr <url> --project <name> [--alert <id> --code-file <path>]";
+    required(f, ["pr", "project"], usage);
+    if ((f.alert === undefined) !== (f["code-file"] === undefined)) throw new Error(`Usage: ${usage}`);
+    return f;
+  });
 
   const gh = deps.gh ?? defaultGh;
   const label = flags.project!;
@@ -142,15 +158,44 @@ async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult>
         const entry = await audit({ project: label, saw, did: `refused: ${moved.join("; ")}`, rule, outcome: "refused" });
         return { exit: 2, out: { allowed: false, merged: false, reasons: moved, auditId: entry.id, ...result } };
       }
+      // Durable intent first: the attempt is on disk (appended and fsynced by audit) before GitHub
+      // is called. If it cannot be written, nothing is merged. An attempt with no completion entry
+      // is how an interrupted merge is recognised later.
+      let attempt: AuditEntry;
+      try {
+        attempt = await audit({ project: label, saw, did: "merge attempt", rule, outcome: "asked" });
+      } catch {
+        throw new Error("Could not record the merge attempt; nothing was merged");
+      }
       try {
         await mergePr(facts, pp.merge_method, gh);
       } catch (error) {
-        await auditError({ project: label, saw, rule }, "merge failed");
+        await auditError({ project: label, saw, rule }, `merge failed (attempt ${attempt.id})`);
         throw error;
       }
       if (human) human.alert.status = "resolved";
-      const entry = await audit({ project: label, saw, did: `merged (${pp.merge_method}, branch deleted)`, rule, outcome: "done" });
-      return { exit: 0, out: { allowed: true, merged: true, reasons: [], auditId: entry.id, ...result } };
+
+      // GitHub pinned only the head. Confirm the merge landed on the base that was decided on.
+      let alarm: string | undefined;
+      try {
+        if ((await readBaseRef(facts, gh)) !== facts.defaultBranch) alarm = "merged into unexpected base";
+      } catch {
+        alarm = "merge target not verified";
+      }
+      let completion: AuditEntry | undefined;
+      try {
+        completion = await audit({
+          project: label, saw, rule,
+          did: alarm ? `merged but ${alarm} (attempt ${attempt.id})` : `merged (${pp.merge_method}, branch deleted) (attempt ${attempt.id})`,
+          outcome: alarm ? "error" : "done",
+        });
+      } catch {
+        alarm ??= "completion not recorded";
+      }
+      return {
+        exit: alarm ? 1 : 0,
+        out: { allowed: true, merged: true, reasons: [], attemptId: attempt.id, ...(completion ? { auditId: completion.id } : {}), ...(alarm ? { alarm } : {}), ...result },
+      };
     }
 
     if (decision.mode === "auto" && decision.reasons.length === 1 && decision.reasons[0] === DRY_RUN_REASON) {

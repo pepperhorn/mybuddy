@@ -54,6 +54,7 @@ export function decideMerge(facts: PrFacts, pp: ProjectPolicy, ctx: MergeContext
     if (pp.merge !== "auto") reasons.push(`merge policy is ${pp.merge}, not auto`);
     if (pp.merge_deploys_prod) reasons.push("project deploys to production on merge");
     if (facts.checks.total === 0) reasons.push("no checks reported");
+    if (!facts.filesComplete) reasons.push("changed-file evidence is incomplete");
     const lines = facts.additions + facts.deletions;
     if (lines > pp.merge_max_lines) reasons.push(`${lines} changed lines exceeds the limit of ${pp.merge_max_lines}`);
     for (const file of facts.files) {

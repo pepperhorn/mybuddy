@@ -1,30 +1,27 @@
 import { describe, expect, test } from "bun:test";
-import { getPr, mergePr, parsePrUrl } from "../../src/github/pr";
-import { fakeGh, PR_URL, SHA } from "./helpers";
+import { getPr, mergePr, parsePrUrl, PrFactsError } from "../../src/github/pr";
+import { BASE_SHA, FAIL, fakeGh, PASS, PENDING, PR_URL, SHA } from "./helpers";
 
 describe("getPr", () => {
   test("builds facts from gh output", async () => {
     const { gh } = fakeGh({
-      checks: [{ bucket: "pass" }, { bucket: "skipping" }, { bucket: "fail" }, { bucket: "cancel" }, { bucket: "pending" }],
-      filePages: [[{ filename: "a.ts" }], [{ filename: "b.ts", previous_filename: ".env" }]],
+      runs: [PASS, { status: "completed", conclusion: "skipped" }, FAIL, { status: "completed", conclusion: "cancelled" }, PENDING],
+      statuses: [{ state: "success" }],
+      filePages: [
+        [{ filename: "a.ts", status: "modified", additions: 3, deletions: 1 }],
+        [{ filename: "b.ts", status: "renamed", previous_filename: ".env", additions: 2, deletions: 0 }],
+      ],
       threadPages: [[{ resolved: true }, { resolved: false }], [{ resolved: false }]],
     });
     expect(await getPr(PR_URL, gh)).toEqual({
-      repo: "acme/app", number: 7, headSha: SHA, isDraft: false, baseRef: "main", defaultBranch: "main",
-      additions: 10, deletions: 5, files: ["a.ts", "b.ts", ".env"],
-      checks: { total: 5, passed: 2, failed: 2, pending: 1 }, unresolvedThreads: 2, state: "OPEN",
+      repo: "acme/app", number: 7, headSha: SHA, baseSha: BASE_SHA, isDraft: false, baseRef: "main", defaultBranch: "main",
+      additions: 5, deletions: 1, files: ["a.ts", "b.ts", ".env"], filesComplete: true,
+      checks: { total: 6, passed: 3, failed: 2, pending: 1 }, unresolvedThreads: 2, state: "OPEN",
     });
   });
 
-  test("zero checks (gh errors) is total 0; failing and pending rows are counted", async () => {
-    expect((await getPr(PR_URL, fakeGh({ checks: "none" }).gh)).checks).toEqual({ total: 0, passed: 0, failed: 0, pending: 0 });
-    expect((await getPr(PR_URL, fakeGh({ checks: [{ bucket: "fail" }] }).gh)).checks.failed).toBe(1);
-    expect((await getPr(PR_URL, fakeGh({ checks: [{ bucket: "pending" }] }).gh)).checks.pending).toBe(1);
-  });
-
-  test("an unknown check bucket counts as pending, a real gh error throws", async () => {
-    expect((await getPr(PR_URL, fakeGh({ checks: [{ bucket: "weird" }] }).gh)).checks.pending).toBe(1);
-    await expect(getPr(PR_URL, fakeGh({ checks: "error" }).gh)).rejects.toThrow();
+  test("zero checks come only from validated empty results", async () => {
+    expect((await getPr(PR_URL, fakeGh({ runs: [] }).gh)).checks).toEqual({ total: 0, passed: 0, failed: 0, pending: 0 });
   });
 
   test("rejects anything but a github.com PR URL without calling gh", async () => {
@@ -37,7 +34,7 @@ describe("getPr", () => {
   });
 
   test("a gh answer for a different PR is rejected", async () => {
-    await expect(getPr(PR_URL, fakeGh({ view: { number: 8, url: "https://github.com/acme/app/pull/8" } }).gh)).rejects.toThrow();
+    await expect(getPr(PR_URL, fakeGh({ view: { number: 8, url: "https://github.com/acme/app/pull/8" } }).gh)).rejects.toThrow(PrFactsError);
   });
 });
 

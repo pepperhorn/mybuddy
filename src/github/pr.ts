@@ -8,13 +8,17 @@ export interface PrFacts {
   repo: string;
   number: number;
   headSha: string;
+  /** The base branch's commit the PR was judged against. */
+  baseSha: string;
   isDraft: boolean;
   baseRef: string;
   defaultBranch: string;
   additions: number;
   deletions: number;
-  /** Every path the PR touches, including the previous name of a renamed file. */
+  /** Every path between the base and head commits, including the previous name of a renamed file. */
   files: string[];
+  /** False when the file list or size cannot be proven complete (cap, or counts that do not reconcile). */
+  filesComplete: boolean;
   checks: { total: number; passed: number; failed: number; pending: number };
   unresolvedThreads: number;
   state: "OPEN" | "MERGED" | "CLOSED";
@@ -62,10 +66,6 @@ export function samePr(a: { repo: string; number: number }, b: { repo: string; n
   return a.repo.toLowerCase() === b.repo.toLowerCase() && a.number === b.number;
 }
 
-export function canonicalUrl(pr: { repo: string; number: number }): string {
-  return `https://${HOST}/${pr.repo}/pull/${pr.number}`;
-}
-
 function fail(what: string): never {
   throw new PrFactsError(`gh ${what} failed`);
 }
@@ -103,208 +103,256 @@ function bool(v: unknown, what: string): boolean {
   return v;
 }
 
-interface Snapshot {
+interface Meta {
   repo: string;
   number: number;
   headSha: string;
+  baseSha: string;
   baseRef: string;
+  defaultBranch: string;
   isDraft: boolean;
   state: "OPEN" | "MERGED" | "CLOSED";
   additions: number;
   deletions: number;
   changedFiles: number;
-  updatedAt: string;
 }
 
-const VIEW_FIELDS = "number,url,headRefOid,baseRefName,isDraft,state,additions,deletions,changedFiles,updatedAt";
+const META_QUERY = `query($owner:String!,$name:String!,$number:Int!){
+  repository(owner:$owner,name:$name){
+    defaultBranchRef{name}
+    pullRequest(number:$number){number url state isDraft headRefOid baseRefOid baseRefName additions deletions changedFiles}
+  }
+}`;
 
-async function snapshot(url: string, gh: GhRunner): Promise<Snapshot> {
-  const view = obj(json(await gh(["pr", "view", url, "--json", VIEW_FIELDS]), "pr view"), "pr view");
+/**
+ * PR metadata and the repository's default branch in ONE request, so the two
+ * cannot disagree with each other.
+ */
+async function fetchMeta(repo: string, number: number, gh: GhRunner): Promise<Meta> {
+  const [owner, name] = repo.split("/");
+  const args = [
+    "api", "graphql", "--hostname", HOST, "-f", `query=${META_QUERY}`,
+    "-f", `owner=${owner}`, "-f", `name=${name}`, "-F", `number=${number}`,
+  ];
+  const data = obj(obj(json(await gh(args), "api graphql"), "graphql").data, "graphql");
+  const repository = obj(data.repository, "graphql");
+  const pr = obj(repository.pullRequest, "graphql");
   // Identity comes from GitHub's answer, not from the caller's string.
-  const actual = parsePrUrl(str(view.url, "pr view"));
-  if (int(view.number, "pr view") !== actual.number) unexpected("pr view");
-  const state = view.state;
-  if (state !== "OPEN" && state !== "MERGED" && state !== "CLOSED") unexpected("pr view");
+  const actual = parsePrUrl(str(pr.url, "graphql"));
+  if (int(pr.number, "graphql") !== actual.number) unexpected("graphql");
+  const state = pr.state;
+  if (state !== "OPEN" && state !== "MERGED" && state !== "CLOSED") unexpected("graphql");
   return {
     repo: actual.repo,
     number: actual.number,
-    headSha: str(view.headRefOid, "pr view"),
-    baseRef: str(view.baseRefName, "pr view"),
-    isDraft: bool(view.isDraft, "pr view"),
+    headSha: str(pr.headRefOid, "graphql"),
+    baseSha: str(pr.baseRefOid, "graphql"),
+    baseRef: str(pr.baseRefName, "graphql"),
+    defaultBranch: str(obj(repository.defaultBranchRef, "graphql").name, "graphql"),
+    isDraft: bool(pr.isDraft, "graphql"),
     state,
-    additions: int(view.additions, "pr view"),
-    deletions: int(view.deletions, "pr view"),
-    changedFiles: int(view.changedFiles, "pr view"),
-    updatedAt: str(view.updatedAt, "pr view"),
+    additions: int(pr.additions, "graphql"),
+    deletions: int(pr.deletions, "graphql"),
+    changedFiles: int(pr.changedFiles, "graphql"),
   };
 }
 
+type Slurped = Record<string, unknown>[];
+
+async function pages(args: string[], what: string, gh: GhRunner): Promise<Slurped> {
+  const list = json(await gh(["api", "--hostname", HOST, "--paginate", "--slurp", ...args]), what);
+  if (!Array.isArray(list)) unexpected(what);
+  return list.map((page) => obj(page, what));
+}
+
+/** Rows plus the `total_count` every page must agree on. A validated empty result is `total_count: 0`. */
+function counted(list: Slurped, key: string, what: string): Record<string, unknown>[] {
+  const rows: Record<string, unknown>[] = [];
+  let total: number | undefined;
+  for (const page of list) {
+    const t = int(page.total_count, what);
+    if (total !== undefined && total !== t) unexpected(what);
+    total = t;
+    if (!Array.isArray(page[key])) unexpected(what);
+    for (const row of page[key] as unknown[]) rows.push(obj(row, what));
+  }
+  if (total === undefined || rows.length !== total) throw new PrFactsError(`${what} are incomplete`);
+  return rows;
+}
+
 /**
- * Checks for the PR's head. The only accepted outcomes are a successful JSON
- * export, or gh's explicit "no checks reported" error. gh exits non-zero for
- * failing and pending checks in some versions; with JSON rows present that is
- * still not trusted: every other non-zero exit is an error.
+ * Check runs and legacy commit statuses for one exact commit. The commit is in
+ * the request path, and every row must say it belongs to that commit. The
+ * count is runs plus statuses; zero comes only from validated empty results.
  */
-async function getChecks(url: string, gh: GhRunner): Promise<PrFacts["checks"]> {
-  const r = await gh(["pr", "checks", url, "--json", "bucket"]);
-  if (r.code !== 0) {
-    if (r.stdout.trim() === "" && /no checks reported/i.test(r.stderr)) return { total: 0, passed: 0, failed: 0, pending: 0 };
-    fail("pr checks");
-  }
-  let rows: unknown;
-  try {
-    rows = JSON.parse(r.stdout);
-  } catch {
-    return unexpected("pr checks");
-  }
-  if (!Array.isArray(rows)) unexpected("pr checks");
+async function getChecks(repo: string, sha: string, gh: GhRunner): Promise<PrFacts["checks"]> {
   const checks = { total: 0, passed: 0, failed: 0, pending: 0 };
-  for (const row of rows) {
+  const runs = counted(await pages([`repos/${repo}/commits/${sha}/check-runs?per_page=100`], "check runs", gh), "check_runs", "check runs");
+  for (const run of runs) {
+    if (str(run.head_sha, "check runs") !== sha) throw new PrFactsError("check run belongs to a different commit");
     checks.total++;
-    // Unknown buckets count as pending so that anything unexpected blocks a merge.
-    switch (str(obj(row, "pr checks").bucket, "pr checks")) {
-      case "pass":
-      case "skipping":
+    const status = str(run.status, "check runs");
+    if (status !== "completed") {
+      checks.pending++;
+      continue;
+    }
+    switch (run.conclusion) {
+      case "success":
+      case "neutral":
+      case "skipped":
         checks.passed++;
         break;
-      case "fail":
-      case "cancel":
-        checks.failed++;
+      case null:
+      case undefined:
+        checks.pending++; // completed without a conclusion: not proven
         break;
       default:
+        checks.failed++; // failure, cancelled, timed_out, action_required, stale, anything new
+    }
+  }
+  const combined = await pages([`repos/${repo}/commits/${sha}/status?per_page=100`], "commit statuses", gh);
+  for (const page of combined) if (str(page.sha, "commit statuses") !== sha) throw new PrFactsError("commit status belongs to a different commit");
+  for (const status of counted(combined, "statuses", "commit statuses")) {
+    checks.total++;
+    switch (str(status.state, "commit statuses")) {
+      case "success":
+        checks.passed++;
+        break;
+      case "pending":
         checks.pending++;
+        break;
+      default:
+        checks.failed++; // failure, error, anything new
     }
   }
   return checks;
 }
 
-/** All paths the PR changes, proven complete against GitHub's own changed-file count. */
-async function getFiles(repo: string, n: number, changedFiles: number, gh: GhRunner): Promise<string[]> {
-  const r = await gh(["api", "--hostname", HOST, "--paginate", "--slurp", `repos/${repo}/pulls/${n}/files?per_page=100`]);
-  const pages = json(r, "api files");
-  if (!Array.isArray(pages)) unexpected("api files");
-  let received = 0;
+/**
+ * Changed paths and size for the exact base and head commits. `compare
+ * base...head` is the PR's merge-base diff. Incomplete evidence is reported, not
+ * thrown: auto mode refuses on it, human mode does not use paths or size.
+ */
+async function getDiff(meta: Meta, gh: GhRunner): Promise<Pick<PrFacts, "files" | "additions" | "deletions" | "filesComplete">> {
+  const list = await pages([`repos/${meta.repo}/compare/${meta.baseSha}...${meta.headSha}?per_page=100`], "compare", gh);
   const files = new Set<string>();
-  for (const page of pages) {
-    if (!Array.isArray(page)) unexpected("api files");
-    for (const f of page) {
+  let received = 0, additions = 0, deletions = 0;
+  let complete = list.length > 0;
+  for (const page of list) {
+    if (!Array.isArray(page.files)) {
+      complete = false;
+      continue;
+    }
+    for (const f of page.files as unknown[]) {
       received++;
-      const row = obj(f, "api files");
-      files.add(str(row.filename, "api files"));
-      if (row.status === "renamed") {
-        // A renamed row without its old path would hide a protected source path.
-        if (typeof row.previous_filename !== "string" || row.previous_filename === "") {
-          throw new PrFactsError("renamed file has no previous path");
-        }
-      }
-      // Moving a protected file away still changes it.
-      if (row.previous_filename !== undefined) files.add(str(row.previous_filename, "api files"));
+      const row = obj(f, "compare");
+      files.add(str(row.filename, "compare"));
+      additions += int(row.additions, "compare");
+      deletions += int(row.deletions, "compare");
+      if (row.previous_filename !== undefined && row.previous_filename !== "") files.add(str(row.previous_filename, "compare"));
+      // A renamed row without its old path would hide a protected source path.
+      else if (row.status === "renamed") complete = false;
     }
   }
-  if (received >= FILES_ENDPOINT_CAP) throw new PrFactsError("file list reached GitHub's 3000-file cap");
-  if (received !== changedFiles) throw new PrFactsError("file list is incomplete");
-  return [...files];
+  if (received >= FILES_ENDPOINT_CAP) complete = false;
+  if (received !== meta.changedFiles || additions !== meta.additions || deletions !== meta.deletions) complete = false;
+  return { files: [...files], additions, deletions, filesComplete: complete };
 }
 
 const REVIEW_QUERY = `query($owner:String!,$name:String!,$number:Int!,$cursor:String){
   repository(owner:$owner,name:$name){
-    defaultBranchRef{name}
-    pullRequest(number:$number){headRefOid baseRefName reviewThreads(first:100,after:$cursor){nodes{isResolved}pageInfo{hasNextPage endCursor}}}
+    pullRequest(number:$number){headRefOid baseRefOid baseRefName reviewThreads(first:100,after:$cursor){nodes{isResolved}pageInfo{hasNextPage endCursor}}}
   }
 }`;
 
-/** Default branch and unresolved threads. Each page is tagged with the head and base it was read at. */
-async function getReviewInfo(
-  repo: string, n: number, head: string, base: string, gh: GhRunner,
-): Promise<{ defaultBranch: string; unresolved: number }> {
-  const [owner, name] = repo.split("/");
+/** Unresolved threads. Each page is tagged with the head and base it was read at. */
+async function getUnresolved(meta: Meta, gh: GhRunner): Promise<number> {
+  const [owner, name] = meta.repo.split("/");
   let cursor: string | undefined;
   let unresolved = 0;
   for (let page = 0; page < 50; page++) {
     const args = [
       "api", "graphql", "--hostname", HOST, "-f", `query=${REVIEW_QUERY}`,
-      "-f", `owner=${owner}`, "-f", `name=${name}`, "-F", `number=${n}`,
+      "-f", `owner=${owner}`, "-f", `name=${name}`, "-F", `number=${meta.number}`,
     ];
     if (cursor) args.push("-f", `cursor=${cursor}`);
     const data = obj(obj(json(await gh(args), "api graphql"), "graphql").data, "graphql");
-    const repository = obj(data.repository, "graphql");
-    const defaultBranch = str(obj(repository.defaultBranchRef, "graphql").name, "graphql");
-    const pr = obj(repository.pullRequest, "graphql");
-    if (str(pr.headRefOid, "graphql") !== head || str(pr.baseRefName, "graphql") !== base) {
+    const pr = obj(obj(data.repository, "graphql").pullRequest, "graphql");
+    if (
+      str(pr.headRefOid, "graphql") !== meta.headSha || str(pr.baseRefOid, "graphql") !== meta.baseSha ||
+      str(pr.baseRefName, "graphql") !== meta.baseRef
+    ) {
       throw new PrFactsError("pull request changed while its facts were being read");
     }
     const threads = obj(pr.reviewThreads, "graphql");
     if (!Array.isArray(threads.nodes)) unexpected("graphql");
     for (const t of threads.nodes) if (!bool(obj(t, "graphql").isResolved, "graphql")) unresolved++;
     const info = obj(threads.pageInfo, "graphql");
-    if (!bool(info.hasNextPage, "graphql")) return { defaultBranch, unresolved };
+    if (!bool(info.hasNextPage, "graphql")) return unresolved;
     cursor = str(info.endCursor, "graphql");
   }
   throw new PrFactsError("too many review threads to count");
 }
 
-async function getDefaultBranch(repo: string, gh: GhRunner): Promise<string> {
-  const r = obj(json(await gh(["api", "--hostname", HOST, `repos/${repo}`]), "api repo"), "api repo");
-  return str(r.default_branch, "api repo");
-}
-
-function same(a: Snapshot, b: Snapshot): boolean {
-  return (Object.keys(a) as (keyof Snapshot)[]).every((k) => a[k] === b[k]);
-}
-
 /**
- * Reads every fact in one window. The PR is read before and after; any
- * difference (head, base, draft, size, or any update at all, which covers a
- * head that moved away and came back) means the facts may belong to different
- * heads, so nothing is returned.
+ * Reads the facts for one head and base. Checks and the diff are addressed by
+ * commit SHA, and review-thread pages are tagged with head and base, so no fact
+ * can belong to a different commit than the one in `headSha`.
  */
 export async function getPr(url: string, gh: GhRunner = defaultGh): Promise<PrFacts> {
   const wanted = parsePrUrl(url);
-  const first = await snapshot(canonicalUrl(wanted), gh);
-  if (first.number !== wanted.number) throw new PrFactsError("gh returned a different pull request");
-  const selector = canonicalUrl(first);
-
-  const checks = await getChecks(selector, gh);
-  const files = await getFiles(first.repo, first.number, first.changedFiles, gh);
-  const review = await getReviewInfo(first.repo, first.number, first.headSha, first.baseRef, gh);
-  const second = await snapshot(selector, gh);
-  if (!same(first, second)) throw new PrFactsError("pull request changed while its facts were being read");
-
+  const meta = await fetchMeta(wanted.repo, wanted.number, gh);
+  if (!samePr(meta, wanted)) throw new PrFactsError("gh returned a different pull request");
+  const checks = await getChecks(meta.repo, meta.headSha, gh);
+  const diff = await getDiff(meta, gh);
+  const unresolvedThreads = await getUnresolved(meta, gh);
   return {
-    repo: first.repo,
-    number: first.number,
-    headSha: first.headSha,
-    isDraft: first.isDraft,
-    baseRef: first.baseRef,
-    defaultBranch: review.defaultBranch,
-    additions: first.additions,
-    deletions: first.deletions,
-    files,
+    repo: meta.repo,
+    number: meta.number,
+    headSha: meta.headSha,
+    baseSha: meta.baseSha,
+    isDraft: meta.isDraft,
+    baseRef: meta.baseRef,
+    defaultBranch: meta.defaultBranch,
+    ...diff,
     checks,
-    unresolvedThreads: review.unresolved,
-    state: first.state,
+    unresolvedThreads,
+    state: meta.state,
   };
 }
 
 /**
- * Last look just before merging. Returns what no longer matches the facts the
- * decision was made on; an empty list means it is safe to proceed.
+ * Last look just before merging: PR metadata and default branch in one request,
+ * compared with what the decision was made on. Returns what no longer matches;
+ * an empty list means it is safe to proceed.
  */
 export async function revalidatePr(facts: PrFacts, gh: GhRunner = defaultGh): Promise<string[]> {
-  const now = await snapshot(canonicalUrl(facts), gh);
-  const defaultBranch = await getDefaultBranch(now.repo, gh);
+  const now = await fetchMeta(facts.repo, facts.number, gh);
   const changed: string[] = [];
   if (!samePr(now, facts)) changed.push("pull request identity changed");
   if (now.headSha !== facts.headSha) changed.push("head commit changed before merge");
+  if (now.baseSha !== facts.baseSha) changed.push("base commit changed before merge");
   if (now.baseRef !== facts.baseRef) changed.push("base branch changed before merge");
-  if (defaultBranch !== facts.defaultBranch) changed.push("default branch changed before merge");
-  if (now.baseRef !== defaultBranch) changed.push("base is no longer the default branch");
+  if (now.defaultBranch !== facts.defaultBranch) changed.push("default branch changed before merge");
+  if (now.baseRef !== now.defaultBranch) changed.push("base is no longer the default branch");
   if (now.isDraft) changed.push("pull request is a draft");
   if (now.state !== "OPEN") changed.push(`pull request is ${now.state}, not OPEN`);
   return changed;
 }
 
-/** The only code path that merges. Pinned to the head SHA that was judged, on github.com. */
+/** The base branch the PR now targets. Used after a merge to confirm where it landed. */
+export async function readBaseRef(facts: PrFacts, gh: GhRunner = defaultGh): Promise<string> {
+  return (await fetchMeta(facts.repo, facts.number, gh)).baseRef;
+}
+
+/**
+ * The only code path that merges. Pinned to the head SHA that was judged, on github.com.
+ *
+ * Residual race, accepted: GitHub's merge pins only the head. A retarget of the
+ * PR in the instant between the final revalidation and this call cannot be
+ * excluded. The caller reads the PR again after a merge and raises an alarm if
+ * it landed on a base other than the default branch it decided on.
+ */
 export async function mergePr(
   facts: PrFacts,
   method: ProjectPolicy["merge_method"],

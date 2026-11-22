@@ -9,7 +9,7 @@ import { loadPolicy } from "../../src/core/policy";
 import { runGate } from "../../src/commands/gate";
 import { effectiveLimits } from "../../src/gate/action";
 import { getPr, PrFactsError } from "../../src/github/pr";
-import { ctx, fakeGh, PR_URL, policyFile, SHA, useTempState } from "./helpers";
+import { ctx, fakeGh, isMeta, isThreads, PR_URL, policyFile, SHA, useTempState } from "./helpers";
 
 useTempState();
 
@@ -96,39 +96,25 @@ describe("finding 1: human approve/answer needs the alert code", () => {
 });
 
 describe("finding 2: facts and merge belong to one head and base", () => {
-  test("a head that moves away and comes back between reads is not trusted", async () => {
-    // Same SHA before and after, but the PR was updated in between.
-    const fake = fakeGh({ views: [{}, { updatedAt: "2026-01-01T00:00:09Z" }] });
-    await expect(getPr(PR_URL, fake.gh)).rejects.toThrow(PrFactsError);
-    await expect(merge(fakeGh({ views: [{}, { updatedAt: "2026-01-01T00:00:09Z" }] }))).rejects.toThrow();
-  });
-
-  test("a different head or base between reads is not trusted", async () => {
-    await expect(getPr(PR_URL, fakeGh({ views: [{}, { headRefOid: "f".repeat(40) }] }).gh)).rejects.toThrow("changed while");
-    await expect(getPr(PR_URL, fakeGh({ views: [{}, { baseRefName: "dev" }] }).gh)).rejects.toThrow("changed while");
-  });
-
   test("review-thread pages are tagged with the head and base they were read at", async () => {
-    const stale = fakeGh({
-      graphqlRepository: {
-        defaultBranchRef: { name: "main" },
-        pullRequest: { headRefOid: "e".repeat(40), baseRefName: "main", reviewThreads: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } } },
-      },
-    });
-    await expect(getPr(PR_URL, stale.gh)).rejects.toThrow("changed while");
+    const reviewThreads = { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } };
+    for (const tag of [{ headRefOid: "e".repeat(40) }, { baseRefName: "dev" }, { baseRefOid: "c".repeat(40) }]) {
+      const stale = fakeGh({ threadsPullRequest: { headRefOid: SHA, baseRefOid: "ba5e000ba5e000ba5e000ba5e000ba5e000ba5e0", baseRefName: "main", reviewThreads, ...tag } });
+      await expect(getPr(PR_URL, stale.gh)).rejects.toThrow("changed while");
+    }
   });
 
   test("revalidation just before merging refuses a head, base, default-branch or draft change", async () => {
-    // views: first read, second read (bracket), then the pre-merge check.
-    const cases: [Record<string, unknown>, string[] | undefined, string][] = [
+    // views: first read, then the pre-merge check.
+    const cases: [Record<string, unknown>, string | string[] | undefined, string][] = [
       [{ headRefOid: "f".repeat(40) }, undefined, "head commit changed before merge"],
       [{ baseRefName: "dev" }, undefined, "base branch changed before merge"],
       [{ isDraft: true }, undefined, "pull request is a draft"],
       [{ state: "MERGED" }, undefined, "not OPEN"],
-      [{}, ["develop"], "default branch changed before merge"],
+      [{}, ["main", "develop"], "default branch changed before merge"],
     ];
-    for (const [third, repoDefaultBranch, reason] of cases) {
-      const fake = fakeGh({ views: [{}, {}, third], repoDefaultBranch });
+    for (const [second, defaultBranch, reason] of cases) {
+      const fake = fakeGh({ views: [{}, second], defaultBranch });
       const r = await merge(fake);
       expect(r.exit).toBe(2);
       expect(JSON.stringify(r.out)).toContain(reason);
@@ -142,13 +128,14 @@ describe("finding 2: facts and merge belong to one head and base", () => {
     expect((await merge(fake)).exit).toBe(0);
     expect(fake.merges[0]).toContain(`--match-head-commit`);
     expect(fake.merges[0]).toContain(SHA);
-    const lastView = fake.calls.map((c) => c.slice(0, 2).join(" ")).lastIndexOf("pr view");
-    expect(fake.calls.findIndex((c) => c[1] === "merge")).toBeGreaterThan(lastView);
+    const metas = fake.calls.map((c, i) => (isMeta(c) ? i : -1)).filter((i) => i >= 0);
+    const mergeAt = fake.calls.findIndex((c) => c[1] === "merge");
+    expect(metas[1]).toBeLessThan(mergeAt);
   });
 
   test("a failed pre-merge read is audited as an error and nothing merges", async () => {
-    let views = 0;
-    const fake = fakeGh({ intercept: (a) => (a[0] === "pr" && a[1] === "view" && ++views === 3 ? { code: 1, stdout: "", stderr: "boom-token" } : undefined) });
+    let metas = 0;
+    const fake = fakeGh({ intercept: (a) => (isMeta(a) && ++metas === 2 ? { code: 1, stdout: "", stderr: "boom-token" } : undefined) });
     await expect(merge(fake)).rejects.toThrow("Could not revalidate");
     expect(fake.merges).toHaveLength(0);
     expect((await readAudit())[0]).toMatchObject({ outcome: "error" });
@@ -156,43 +143,46 @@ describe("finding 2: facts and merge belong to one head and base", () => {
   });
 });
 
-describe("finding 3: the file list must be proven complete", () => {
-  const rename = (i: number) => ({ filename: `new${i}`, status: "renamed", previous_filename: `.github/workflows/old${i}.yml` });
+describe("finding 3: the file list is proven complete or auto mode refuses", () => {
+  const rename = (i: number) => ({ filename: `new${i}`, status: "renamed", previous_filename: `.github/workflows/old${i}.yml`, additions: 0, deletions: 0 });
 
-  test("3,000 rename rows are refused (the reviewer's probe)", async () => {
+  test("3,000 rename rows are incomplete: auto refuses (the reviewer's probe), human may proceed", async () => {
     const pages = Array.from({ length: 30 }, (_, p) => Array.from({ length: 100 }, (_, i) => rename(p * 100 + i)));
     const fake = fakeGh({ filePages: pages });
-    await expect(merge(fake)).rejects.toThrow("3000-file cap");
+    const r = await merge(fake);
+    expect(r.exit).toBe(2);
+    expect(JSON.stringify(r.out)).toContain("incomplete");
     expect(fake.merges).toHaveLength(0);
+    expect((await getPr(PR_URL, fakeGh({ filePages: pages }).gh)).filesComplete).toBe(false);
   });
 
-  test("fewer or more rows than GitHub's changed-file count is refused, counted before de-duplicating", async () => {
-    await expect(getPr(PR_URL, fakeGh({ view: { changedFiles: 5 } }).gh)).rejects.toThrow("incomplete");
-    // Two rows for one path still count as two.
-    const dup = [[{ filename: "a.ts", status: "modified" }, { filename: "a.ts", status: "modified" }]];
-    expect((await getPr(PR_URL, fakeGh({ filePages: dup }).gh)).files).toEqual(["a.ts"]);
-    await expect(getPr(PR_URL, fakeGh({ filePages: dup, view: { changedFiles: 1 } }).gh)).rejects.toThrow("incomplete");
+  test("a count that does not reconcile with GitHub is incomplete, counted before de-duplicating", async () => {
+    expect((await getPr(PR_URL, fakeGh({ view: { changedFiles: 5 } }).gh)).filesComplete).toBe(false);
+    expect((await getPr(PR_URL, fakeGh({ view: { additions: 99 } }).gh)).filesComplete).toBe(false);
+    const dup = [[{ filename: "a.ts", status: "modified", additions: 1, deletions: 0 }, { filename: "a.ts", status: "modified", additions: 1, deletions: 0 }]];
+    const f = await getPr(PR_URL, fakeGh({ filePages: dup }).gh);
+    expect(f.files).toEqual(["a.ts"]);
+    expect(f.filesComplete).toBe(true);
+    expect((await getPr(PR_URL, fakeGh({ filePages: dup, view: { changedFiles: 1 } }).gh)).filesComplete).toBe(false);
   });
 
   test("a renamed row needs its previous path, and keeps it", async () => {
-    await expect(getPr(PR_URL, fakeGh({ filePages: [[{ filename: "x", status: "renamed" }]] }).gh)).rejects.toThrow("previous path");
-    await expect(getPr(PR_URL, fakeGh({ filePages: [[{ filename: "x", status: "renamed", previous_filename: "" }]] }).gh)).rejects.toThrow("previous path");
+    const bare = [[{ filename: "x", status: "renamed", additions: 0, deletions: 0 }]];
+    expect((await getPr(PR_URL, fakeGh({ filePages: bare }).gh)).filesComplete).toBe(false);
     const f = await getPr(PR_URL, fakeGh({ filePages: [[rename(1)]] }).gh);
     expect(f.files).toContain(".github/workflows/old1.yml");
+    expect(f.filesComplete).toBe(true);
   });
 });
 
 describe("finding 4: every read and the merge are pinned to github.com", () => {
-  test("gh api reads carry --hostname github.com; checks and view use the canonical URL; merge names the host", async () => {
+  test("every gh api read carries --hostname github.com, no `gh pr` read is used, and the merge names the host", async () => {
     const fake = fakeGh();
     expect((await merge(fake, [], PR_URL + "/")).exit).toBe(0);
     const apis = fake.calls.filter((c) => c[0] === "api");
-    expect(apis.length).toBeGreaterThanOrEqual(3);
-    for (const c of apis) {
-      const i = c.indexOf("--hostname");
-      expect(c[i + 1]).toBe("github.com");
-    }
-    for (const c of fake.calls.filter((c) => c[0] === "pr" && c[1] !== "merge")) expect(c[2]).toBe(PR_URL);
+    expect(apis.length).toBeGreaterThanOrEqual(5);
+    for (const c of apis) expect(c[c.indexOf("--hostname") + 1]).toBe("github.com");
+    expect(fake.calls.filter((c) => c[0] === "pr").map((c) => c[1])).toEqual(["merge"]);
     expect(fake.merges[0][fake.merges[0].indexOf("--repo") + 1]).toBe("github.com/acme/app");
   });
 });
@@ -233,32 +223,19 @@ describe("finding 5: --project can only tighten approve/answer", () => {
 });
 
 describe("finding 6: unsuccessful or malformed reads fail closed", () => {
-  test("a non-zero exit with a passing JSON row is an error (the reviewer's probe)", async () => {
-    const fake = fakeGh({ checks: [{ bucket: "pass" }], checksCode: 70 });
+  test("a non-zero exit from a check read is an error even with passing rows (the reviewer's probe)", async () => {
+    const rows = JSON.stringify([{ total_count: 1, check_runs: [{ head_sha: SHA, status: "completed", conclusion: "success" }] }]);
+    const fake = fakeGh({ intercept: (a) => (a.some((x) => x.includes("/check-runs")) ? { code: 70, stdout: rows, stderr: "" } : undefined) });
     await expect(merge(fake)).rejects.toThrow();
     expect(fake.merges).toHaveLength(0);
   });
 
-  test("any non-zero exit is an error, even with failing or pending rows; only the explicit no-checks result is total 0", async () => {
-    for (const code of [1, 8, 70]) {
-      await expect(getPr(PR_URL, fakeGh({ checks: [{ bucket: "fail" }], checksCode: code }).gh)).rejects.toThrow("pr checks failed");
-    }
-    const other = fakeGh({ intercept: (a) => (a[1] === "checks" ? { code: 1, stdout: "", stderr: "HTTP 502" } : undefined) });
-    await expect(getPr(PR_URL, other.gh)).rejects.toThrow("pr checks failed");
-    const mixed = fakeGh({ intercept: (a) => (a[1] === "checks" ? { code: 1, stdout: "[]", stderr: "no checks reported" } : undefined) });
-    await expect(getPr(PR_URL, mixed.gh)).rejects.toThrow();
-    expect((await getPr(PR_URL, fakeGh({ checks: "none" }).gh)).checks.total).toBe(0);
-  });
-
-  test("a check row without a bucket is an error", async () => {
-    await expect(getPr(PR_URL, fakeGh({ checks: [{ name: "x" }] }).gh)).rejects.toThrow();
+  test("a row that is not a check is an error", async () => {
+    await expect(getPr(PR_URL, fakeGh({ runs: [{ name: "x" } as never] }).gh)).rejects.toThrow();
   });
 
   test("GraphQL pagination fields must be valid (missing hasNextPage is the reviewer's probe)", async () => {
-    const repo = (reviewThreads: unknown) => ({
-      defaultBranchRef: { name: "main" },
-      pullRequest: { headRefOid: SHA, baseRefName: "main", reviewThreads },
-    });
+    const pr = (reviewThreads: unknown) => ({ headRefOid: SHA, baseRefOid: "ba5e000ba5e000ba5e000ba5e000ba5e000ba5e0", baseRefName: "main", reviewThreads });
     for (const threads of [
       { nodes: [], pageInfo: {} },
       { nodes: [], pageInfo: { hasNextPage: "no" } },
@@ -268,7 +245,7 @@ describe("finding 6: unsuccessful or malformed reads fail closed", () => {
       { pageInfo: { hasNextPage: false } },
       {},
     ]) {
-      const fake = fakeGh({ graphqlRepository: repo(threads) });
+      const fake = fakeGh({ threadsPullRequest: pr(threads) });
       await expect(getPr(PR_URL, fake.gh)).rejects.toThrow();
     }
   });
@@ -280,7 +257,7 @@ describe("finding 7: every failed attempt is audited with a safe label", () => {
     fakeGh({ intercept: (a) => (needle(a) ? { code: 1, stdout: secret, stderr: secret } : undefined) });
 
   test("a file-list failure is audited as an error and nothing merges (the reviewer's probe)", async () => {
-    const fake = failing((a) => a[0] === "api" && a.some((x) => x.includes("/pulls/")));
+    const fake = failing((a) => a[0] === "api" && a.some((x) => x.includes("/compare/")));
     await expect(merge(fake)).rejects.toThrow("Could not collect pull request facts");
     expect(fake.merges).toHaveLength(0);
     const log = await readAudit();
@@ -292,9 +269,10 @@ describe("finding 7: every failed attempt is audited with a safe label", () => {
 
   test("failures in each read, a bad URL and a code-file read are all audited", async () => {
     const probes: ((a: string[]) => boolean)[] = [
-      (a) => a[1] === "view",
-      (a) => a[1] === "checks",
-      (a) => a.includes("graphql"),
+      (a) => isMeta(a),
+      (a) => a.some((x) => x.includes("/check-runs")),
+      (a) => a.some((x) => x.includes("/status")),
+      (a) => isThreads(a),
     ];
     for (const p of probes) await expect(merge(failing(p))).rejects.toThrow();
     await expect(merge(fakeGh(), [], "https://example.com/a/b/pull/1")).rejects.toThrow();
@@ -308,12 +286,11 @@ describe("finding 7: every failed attempt is audited with a safe label", () => {
     expect(JSON.stringify(log)).not.toContain(join(ctx.dir, "missing"));
   });
 
-  test("an incomplete file list, a moving PR and a failed merge are audited as errors", async () => {
-    await expect(merge(fakeGh({ view: { changedFiles: 9 } }))).rejects.toThrow();
-    await expect(merge(fakeGh({ views: [{}, { updatedAt: "later" }] }))).rejects.toThrow();
+  test("a PR that moves while read and a failed merge are audited as errors", async () => {
+    await expect(merge(fakeGh({ threadsPullRequest: { headRefOid: "e".repeat(40), baseRefOid: "x", baseRefName: "main", reviewThreads: { nodes: [], pageInfo: { hasNextPage: false } } } }))).rejects.toThrow();
     await expect(merge(fakeGh({ mergeCode: 1 }))).rejects.toThrow();
     const log = await readAudit();
-    expect(log.map((e) => e.outcome)).toEqual(["error", "error", "error"]);
-    expect(log[0].did).toContain("file list is incomplete");
+    expect(log.map((e) => e.outcome)).toEqual(["error", "asked", "error"]);
+    expect(log[0].did).toContain("changed while its facts were being read");
   });
 });

@@ -8,7 +8,7 @@ import type { Alert, ProjectPolicy } from "../../src/core/types";
 import { runGate } from "../../src/commands/gate";
 import { decideMerge, DRY_RUN_REASON, matchesDenyPath } from "../../src/gate/merge";
 import type { PrFacts } from "../../src/github/pr";
-import { ctx, fakeGh, PR_URL, policyFile, SHA, useTempState } from "./helpers";
+import { BASE_SHA, ctx, FAIL, fakeGh, PASS, PENDING, PR_URL, policyFile, SHA, useTempState } from "./helpers";
 
 const pp: ProjectPolicy = {
   answer_questions: "auto", approve_work: "auto", merge: "auto", merge_max_lines: 100, merge_method: "squash",
@@ -16,7 +16,7 @@ const pp: ProjectPolicy = {
   deny_paths: [".github/workflows/**", "**/migrations/**", "**/.env*", "**/*secret*", "**/Dockerfile*", "**/docker-compose*.yml", "**/coolify*"],
 };
 const facts: PrFacts = {
-  repo: "acme/app", number: 7, headSha: SHA, isDraft: false, baseRef: "main", defaultBranch: "main",
+  repo: "acme/app", number: 7, headSha: SHA, baseSha: BASE_SHA, filesComplete: true, isDraft: false, baseRef: "main", defaultBranch: "main",
   additions: 10, deletions: 5, files: ["src/a.ts"], checks: { total: 2, passed: 2, failed: 0, pending: 0 },
   unresolvedThreads: 0, state: "OPEN",
 };
@@ -44,6 +44,7 @@ describe("decideMerge", () => {
     ["merge ask", {}, { merge: "ask" }, {}, true, false],
     ["merge off", {}, { merge: "off" }, {}, true, false],
     ["deploys prod", {}, { merge_deploys_prod: true, merge: "ask" }, {}, true, false],
+    ["incomplete file evidence", { filesComplete: false }, {}, {}, true, false],
     ["zero checks", { checks: { total: 0, passed: 0, failed: 0, pending: 0 } }, {}, {}, true, false],
     ["too big", { additions: 90, deletions: 11 }, {}, {}, true, false],
     ["deny path", { files: ["src/a.ts", ".github/workflows/ci.yml"] }, {}, {}, true, false],
@@ -119,8 +120,10 @@ describe("buddy gate merge", () => {
     expect(r.out).toMatchObject({ allowed: true, merged: true, mode: "auto" });
     expect(fake.merges).toEqual([["pr", "merge", "7", "--repo", "github.com/acme/app", "--squash", "--match-head-commit", SHA, "--delete-branch"]]);
     const log = await readAudit();
-    expect(log).toHaveLength(1);
-    expect(log[0]).toMatchObject({ outcome: "done", project: "app" });
+    expect(log.map((e) => e.outcome)).toEqual(["asked", "done"]);
+    expect(log[0].did).toBe("merge attempt");
+    expect(log[1]).toMatchObject({ project: "app" });
+    expect(log[1].did).toContain(`attempt ${log[0].id}`);
   });
 
   test("honours the project's merge method", async () => {
@@ -131,7 +134,7 @@ describe("buddy gate merge", () => {
   });
 
   test("refuses with every reason and never calls merge", async () => {
-    const fake = fakeGh({ view: { isDraft: true, additions: 500 }, checks: [{ bucket: "fail" }] });
+    const fake = fakeGh({ view: { isDraft: true, additions: 500 }, runs: [FAIL] });
     const r = await runGate(["merge", "--pr", PR_URL, "--project", "app"], { gh: fake.gh, policyPath: await policyFile() });
     expect(r.exit).toBe(2);
     expect((r.out as { reasons: string[] }).reasons.length).toBeGreaterThanOrEqual(3);
@@ -165,7 +168,7 @@ describe("buddy gate merge", () => {
   });
 
   test("a PR with zero checks is refused in auto and allowed for a verified human", async () => {
-    const fake = fakeGh({ checks: "none" });
+    const fake = fakeGh({ runs: [] });
     const policyPath = await policyFile();
     const r1 = await runGate(["merge", "--pr", PR_URL, "--project", "app"], { gh: fake.gh, policyPath });
     expect(r1.exit).toBe(2);
@@ -179,7 +182,7 @@ describe("buddy gate merge", () => {
   });
 
   test("human overrides ask, size, deny paths, unresolved threads and dry run", async () => {
-    const fake = fakeGh({ view: { additions: 900 }, filePages: [[{ filename: ".env" }]], threadPages: [[{ resolved: false }]] });
+    const fake = fakeGh({ view: { additions: 900 }, filePages: [[{ filename: ".env", status: "added", additions: 1, deletions: 0 }]], threadPages: [[{ resolved: false }]] });
     const yaml = "dry_run: true\nprojects:\n  app:\n    repo: acme/app\n    merge: ask\n";
     const a = await mergeAlert();
     const r = await runGate(["merge", "--pr", PR_URL, "--project", "app", "--alert", a.id, "--code-file", a.codeFile], { gh: fake.gh, policyPath: await policyFile(yaml) });
@@ -191,7 +194,7 @@ describe("buddy gate merge", () => {
     const policyPath = await policyFile();
     const a = await mergeAlert();
     const args = ["merge", "--pr", PR_URL, "--project", "app", "--alert", a.id, "--code-file", a.codeFile];
-    for (const o of [{ checks: [{ bucket: "fail" }] }, { checks: [{ bucket: "pending" }] }, { view: { isDraft: true } }, { view: { baseRefName: "dev" } }]) {
+    for (const o of [{ runs: [FAIL] }, { runs: [PENDING] }, { view: { isDraft: true } }, { view: { baseRefName: "dev" } }]) {
       const fake = fakeGh(o);
       expect((await runGate(args, { gh: fake.gh, policyPath })).exit).toBe(2);
       expect(fake.merges).toHaveLength(0);
@@ -205,7 +208,7 @@ describe("buddy gate merge", () => {
   });
 
   test("a wrong code is treated as no human approval", async () => {
-    const fake = fakeGh({ checks: "none" });
+    const fake = fakeGh({ runs: [] });
     const a = await mergeAlert();
     await writeFile(a.codeFile, "not-the-code\n");
     const r = await runGate(["merge", "--pr", PR_URL, "--project", "app", "--alert", a.id, "--code-file", a.codeFile], { gh: fake.gh, policyPath: await policyFile() });
@@ -215,7 +218,7 @@ describe("buddy gate merge", () => {
   });
 
   test("an unknown alert or a resolved alert gives no human approval", async () => {
-    const fake = fakeGh({ checks: "none" });
+    const fake = fakeGh({ runs: [] });
     const a = await mergeAlert();
     const unknown = await runGate(["merge", "--pr", PR_URL, "--project", "app", "--alert", "a999", "--code-file", a.codeFile], { gh: fake.gh, policyPath: await policyFile() });
     await withState((s) => { s.alerts[a.id].status = "resolved"; });
@@ -271,7 +274,7 @@ describe("buddy gate merge", () => {
   test("a failed merge is audited as an error and thrown", async () => {
     const fake = fakeGh({ mergeCode: 1 });
     await expect(runGate(["merge", "--pr", PR_URL, "--project", "app"], { gh: fake.gh, policyPath: await policyFile() })).rejects.toThrow();
-    expect((await readAudit())[0]?.outcome).toBe("error");
+    expect((await readAudit()).map((e) => e.outcome)).toEqual(["asked", "error"]);
     expect(fake.merges).toHaveLength(1);
   });
 
