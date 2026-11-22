@@ -6,7 +6,7 @@
 - **Branch:** orch/0001-t3-gates · **Worktree:** created by T3 (`git rev-parse --show-toplevel` in the PR comment)
 - **PR:** see PR body
 - **Base commit:** d13b955
-- **Status:** open
+- **Status:** open (review round 1 addressed)
 
 ## Return
 - **Outcome:** done (spec AC4, AC5, AC7, AC9; every named T3 test)
@@ -33,3 +33,16 @@
   - Suggest tightening reconcile to require `outcome: done` (and matching thread when the entry has one), once T4 fixes how deny/relay entries are audited.
   - `gate merge` has no `--thread`, so merge audit entries carry no `threadId`; T4/prompt posts the `[mybuddy #id]` note itself.
 - **GBrain:** unavailable to this session's checks; none consulted.
+
+## Review round 1 (changes-requested, seven findings, all addressed)
+Each finding has a test in `tests/gate/review.test.ts` that reproduces the reviewer's probe; 26 of the 27 fail on the previous head `dc9251d`.
+
+1. **Human proof.** `gate approve|answer --human` now needs `--alert <id> --code-file <path>`; omitting either is a usage error. `verifyAlertCode` runs inside the state transaction, after pause and the thread/kind checks and before `humanSpoke` or the alert is touched. Every proof failure gives one generic refusal. `answer` is bound to the stored request id: optional `--request <id>` must match, and the output always returns the stored `requestId` (T4 should answer that id). The code is never logged, printed or stored.
+2. **One head and base.** `getPr` reads the PR (including `updatedAt`) before and after all other reads and returns nothing if anything differs, which also catches a head that moves away and back. GraphQL review pages carry `headRefOid` and `baseRefName` and must equal the first read. After deciding, and still inside the state lock, `revalidatePr` re-reads identity, head, base, default branch (REST `repos/<r>`), draft and open state; any mismatch is a refusal (exit 2, audited `refused`). `--match-head-commit` is kept. Limit: `gh pr checks` cannot be pinned to a commit, so checks are tied to the head by the before/after bracket and the pre-merge head check, not by SHA.
+3. **File list.** Rows received are compared with `changedFiles` before de-duplicating; a mismatch or 3,000 rows is an error. A `renamed` row without `previous_filename` is an error; previous paths of all rows are included.
+4. **Host.** `--hostname github.com` on both `gh api` reads; the canonical `https://github.com/<o>/<r>/pull/<n>` URL selects `pr view` and `pr checks`; merge uses `--repo github.com/<o>/<r>`. Policy still resolves by `facts.repo`.
+5. **`--project` for approve/answer** is an audit label and can only tighten. Effective mode is the more restrictive of `policy.defaults` and the named project (off < ask < auto); effective cap is the smaller of the two. An unknown name uses the defaults. A caller-supplied name never gives a more permissive result than the defaults. Implemented and documented in `effectiveLimits` (`src/gate/action.ts`). Consequence: an unknown or wrong name does not pick up another project's restrictive override.
+6. **Fail closed.** Checks need exit 0 and a JSON array of rows with string buckets. Only exit non-zero with empty stdout and the explicit "no checks reported" stderr is `total: 0`; every other non-zero exit, even with rows, is an error. GraphQL needs boolean `hasNextPage`, a string `endCursor` when true, a `nodes` array and boolean `isResolved` per node. Unknown buckets still count as pending.
+7. **Audit every attempt.** Policy-load, code-file-read, fact-collection (including incompleteness and "changed while read"), pre-merge revalidation and merge failures each write an `error` entry with a fixed label (`code file unreadable`, `fact collection failed: <fixed reason>`, `revalidation failed: ...`, `merge failed`). No codes, file contents, paths or subprocess output. `saw` is `merge attempt for <owner/repo#n>` or `unparseable pull request URL`.
+
+Decisions to note: fact-collection problems (incomplete file list, moving PR) are thrown errors (exit 1, audited `error`) rather than exit-2 refusals, because no decision can be made without trustworthy facts; a pre-merge mismatch is an exit-2 `refused`. On gh versions that return non-zero for failing or pending checks with JSON, the gate now errors (never merges) instead of counting rows. Non-blocking suggestions (restricting `state resume/dryrun/human-spoke` to an owner path; reconcile against successful action entries per thread) are left for T4 and the lead.
