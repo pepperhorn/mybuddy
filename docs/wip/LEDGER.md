@@ -11,8 +11,8 @@ Next ID: 0002
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0001-t2 | Supervisor Telegram: send, alerts, parsing | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0001-t2-telegram | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | [dispatch](../handoffs/2026-11-22-0001-t2-telegram--lead-to-codex.md) | 2026-11-22 |
-| 0001-t3 | Supervisor gates and reconciliation | dispatched | lead: delegate | claudeAgent/claude-sonnet-5-5 | orch/0001-t3-gates | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | [dispatch](../handoffs/2026-11-22-0001-t3-gates--lead-to-claude.md) | 2026-11-22 |
+| 0001-t2 | Supervisor Telegram: send, alerts, parsing | dispatched | child 0001-t2-impl-r1 | codex/gpt-6.2-sol | orch/0001-t2-telegram | | | task `node:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t2-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t2-impl-r1` | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | [dispatch](../handoffs/2026-11-22-0001-t2-telegram--lead-to-codex.md) | 2026-11-22 |
+| 0001-t3 | Supervisor gates and reconciliation | dispatched | child 0001-t3-impl-r1 | claudeAgent/claude-sonnet-5-5 | orch/0001-t3-gates | | | task `node:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t3-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t3-impl-r1` | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | [dispatch](../handoffs/2026-11-22-0001-t3-gates--lead-to-claude.md) | 2026-11-22 |
 | 0001-t4 | Supervisor inbound, prompts, setup, runbook | planned | child 0001-t2, 0001-t3 (dependency) | codex/gpt-6.2-sol | orch/0001-t4-prompts | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | | 2026-11-22 |
 
 ## Done / closed
@@ -37,6 +37,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-22 0001-t2 delegated to codex/gpt-6.2-sol; 0001-t3 delegated to claudeAgent/claude-sonnet-5-5
 2026-11-22 0001-t2, 0001-t3 planned→dispatched — handoffs written
 2026-11-22 0001-t1 ready→merged→closed — PR #1 squash-merged as fa19e7a; verify passes on main. Shaun approved merging every 0001 PR that passes cross-model review with tests green (2026-11-22)
 2026-11-22 0001-t1 in-review→ready — review r2 approve at c5e0809 (pullrequestreview-6009264145); asked Shaun to approve merge
