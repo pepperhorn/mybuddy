@@ -46,5 +46,7 @@ None.
 ---
 ## Receiver ack
 
+Understood. I build T3 only: `src/github/pr.ts` (gh facts behind an injectable runner, the one `gh pr merge` call), `src/gate/**` (pure `decideMerge`, approve/answer gate, reconcile), `src/commands/gate.ts` and `src/commands/reconcile.ts`, and `tests/gate/**`. The merge gate resolves policy by `facts.repo` only (`--project` is an audit label). Each command does its state work in one `withState`. No new dependencies, no edits to `src/core/**`, `src/cli.ts`, `package.json`, `policy.yaml` or other docs. Tests use a fake gh runner and a temp `MYBUDDY_STATE_DIR`, and never call `gh pr merge` for real.
+
 ---
 ## Return (implementer → lead; fill in when done, or in a separate …-to-lead.md)
