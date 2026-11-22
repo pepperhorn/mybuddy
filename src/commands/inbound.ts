@@ -1,0 +1,215 @@
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { run as notify } from "./notify";
+import { verifyAlertCode } from "../core/alerts";
+import { auditInbound } from "../core/audit";
+import { humanSpoke } from "../core/counter";
+import { isDryRun, loadPolicy } from "../core/policy";
+import { withState } from "../core/state";
+import type { Alert, Policy, State } from "../core/types";
+import { parseFlags, required } from "../gate/args";
+import { applyGate, type InboundGateDeps } from "../inbound/gated";
+import { sendMessage, type SendMessage } from "../telegram/client";
+import { NotFromOwner, parseUpdate } from "../telegram/parse";
+import { singleLine } from "../telegram/text";
+
+type Marked = { threadId: string; marker: string };
+type Next = { type: "none" | "status" } |
+  (Marked & ({ type: "go_ahead" | "deny" } | { type: "relay" | "note"; text: string } | { type: "answer"; requestId: string; text: string }));
+type Result = { exit: 0 | 1 | 2; out: { reply: string; next: Next; urgentAlert?: "sent" | "unconfirmed" } };
+type Decision = Result | { notice: string } | { alert: Alert; code: string };
+type Deps = InboundGateDeps & { send?: SendMessage; now?: Date };
+
+const statusThread = "mybuddy:status";
+const statusConfirmation = "Reply to my status message with /resume (or /dryrun off) to confirm.";
+const replyToAlert = "Reply to the original alert message to approve it.";
+
+function result(reply: string, next: Next = { type: "none" }, exit: Result["exit"] = 0): Result {
+  return { exit, out: { reply, next } };
+}
+
+function overview(state: State, policy: Policy): string {
+  return `Mybuddy: ${state.paused ? "paused" : "active"}. Dry run: ${isDryRun(policy, state) ? "on" : "off"}.`;
+}
+
+function alertList(state: State): string {
+  const active = Object.values(state.alerts).filter((alert) => alert.status !== "resolved");
+  const lines = active.slice(0, 16).map((alert) => {
+    const { title } = alert as Alert & { title?: unknown };
+    const label = typeof title === "string" ? title : alert.kind;
+    return `#${alert.id} · ${singleLine(label, 120)}${alert.status === "snoozed" ? " (snoozed)" : ""}`;
+  });
+  if (active.length > lines.length) lines.push(`…and ${active.length - lines.length} more`);
+  return lines.length ? lines.join("\n") : "No open alerts.";
+}
+
+function redactCode(text: string, state: State, quoted?: string): string {
+  if (quoted) text = text.replaceAll(quoted, "[redacted]");
+  const hashes = new Set(Object.values(state.alerts).map((a) => a.codeHash));
+  for (const [, candidate] of text.matchAll(/(?=([0-9a-f]{32}))/gi)) {
+    const hash = createHash("sha256").update(candidate.toLowerCase()).digest("hex");
+    if (hashes.has(hash)) text = text.replaceAll(candidate, "[redacted]");
+  }
+  return text;
+}
+
+async function decide(input: unknown, policy: Policy, now: Date): Promise<Decision> {
+  return withState(async (s) => {
+    let parsed;
+    try {
+      parsed = parseUpdate(input, s);
+    } catch (error) {
+      if (!(error instanceof NotFromOwner)) throw error;
+      await auditInbound({ saw: "Telegram update", did: "rejected non-owner or invalid update", rule: "inbound.owner", outcome: "refused" });
+      return result("", { type: "none" }, 2);
+    }
+    const { verb, alertId, code } = parsed;
+    const alert = alertId ? s.alerts[alertId] : undefined;
+    const proven = alert !== undefined && code !== undefined && verifyAlertCode(s, alert.id, code);
+    const record = (did: string, outcome: "done" | "refused" = "done", rule = `inbound.${verb}`, action?: "relay" | "deny") =>
+      auditInbound({ threadId: alert?.threadId, project: alert?.project,
+        saw: alert ? `Telegram ${verb} for #${alert.id}` : `Telegram ${verb}`, did, rule, outcome }, action);
+
+    switch (verb) {
+      case "pause":
+      case "dryrun_on":
+        await record(verb === "pause" ? "paused supervisor" : "enabled dry run");
+        if (verb === "pause") s.paused = true;
+        else s.dryRunOverride = true;
+        return result(overview(s, policy));
+      case "resume":
+      case "dryrun_off":
+        if (!proven || alert.status !== "open") {
+          await record("confirmation required", "refused");
+          return { notice: overview(s, policy) };
+        }
+        await record(verb === "resume" ? "resumed supervisor" : "disabled dry run");
+        if (verb === "resume") s.paused = false;
+        else s.dryRunOverride = false;
+        if (alert.threadId === statusThread) alert.status = "resolved";
+        return result(overview(s, policy));
+      case "status":
+        await record("requested status");
+        return result(redactCode(`${overview(s, policy)}\n${alertList(s)}`, s, code), { type: "status" });
+      case "unknown":
+        await record("asked which alert", "refused");
+        return result(redactCode(`Which alert is this for? Use #alert-id before your reply.\n${alertList(s)}`, s));
+    }
+
+    if (!alert) throw new Error("Missing alert for Telegram decision");
+    const { id, threadId, action } = alert;
+    const threadAlert = threadId !== statusThread;
+    switch (verb) {
+      case "yes":
+        if (action.type === "answer" && (typeof alert.recommendation !== "string" ||
+            !alert.recommendation.trim() || redactCode(alert.recommendation, s, code) !== alert.recommendation)) {
+          await record("requested answer in words", "refused");
+          return result("Please reply with the answer in words. I will relay it to the thread.");
+        }
+        if (action.type !== "none" && !proven) {
+          await record("original alert reply required", "refused");
+          return result(replyToAlert, { type: "none" }, 2);
+        }
+        // Approve and answer already reset the cap under the gate's own proof check.
+        if (proven && threadAlert && (action.type === "merge" || action.type === "none")) {
+          humanSpoke(s, threadId, now.toISOString());
+        }
+        if (action.type !== "none" && code !== undefined) return { alert, code };
+        await record("no proposed action");
+        return result(`Alert #${id} has no action to approve.`);
+      case "snooze":
+        await record("snoozed alert");
+        alert.status = "snoozed";
+        alert.snoozeUntil = new Date(now.getTime() + parsed.snoozeMinutes! * 60_000).toISOString();
+        return result(`Snoozed #${id} until ${alert.snoozeUntil}.`);
+      case "no":
+      case "relay": {
+        const deny = verb === "no";
+        const entry = await record(
+          threadAlert ? (deny ? "relay denial" : "relay owner message") : "handled status notice",
+          "done", threadAlert ? "inbound.relay" : "inbound.status_notice",
+          threadAlert ? (deny ? "deny" : "relay") : undefined,
+        );
+        if (deny) alert.status = "resolved";
+        if (!threadAlert) return result(overview(s, policy));
+        if (proven) humanSpoke(s, threadId, now.toISOString());
+        const marked = { threadId, marker: `[mybuddy #${entry.id}]` };
+        return deny
+          ? result(`Denied #${id}.`, { type: "deny", ...marked })
+          : result(`Relaying your reply to #${id}.`, { type: "relay", ...marked, text: redactCode(parsed.text, s, code) });
+      }
+    }
+  });
+}
+
+async function gatedDecision({ alert, code }: { alert: Alert; code: string }, deps: Deps): Promise<Result> {
+  let gate;
+  try {
+    gate = await applyGate(alert, code, deps);
+  } catch {
+    await auditInbound({ threadId: alert.threadId, project: alert.project, saw: `Telegram yes for #${alert.id}`,
+      did: "inbound gate failed", rule: "inbound.gate", outcome: "error" });
+    return result("The approval gate failed. Check the audit log before retrying.", { type: "none" }, 1);
+  }
+  const out = gate.out as Record<string, unknown>;
+  // Gate diagnostics may include GitHub-supplied details. Keep proof private.
+  const safe = (text: string) => singleLine(text.replaceAll(code, "[redacted]"), 650);
+  const marker = typeof out.marker === "string" && /^\[mybuddy #[a-z0-9-]+\]$/.test(out.marker) &&
+    !out.marker.includes(code) ? out.marker : undefined;
+  if (alert.action.type === "merge") {
+    if (typeof out.alarm === "string") {
+      const reply = `Merge requires urgent review: ${safe(out.alarm)}. Check GitHub before retrying.`;
+      let urgentAlert: "sent" | "unconfirmed" = "sent";
+      try {
+        await (deps.send ?? sendMessage)(`Urgent: ${reply}`);
+      } catch {
+        urgentAlert = "unconfirmed";
+      }
+      return { exit: 1, out: { reply, next: { type: "none" }, urgentAlert } };
+    }
+    if (gate.stale || out.mode === "auto") {
+      return result("The approval alert is no longer open. Wait for a current alert.", { type: "none" }, 2);
+    }
+    if (gate.exit === 0 && out.merged === true) {
+      if (!marker) return result("The pull request merged, but the gate did not mark the thread note.", { type: "none" }, 1);
+      return result("Pull request merged.", { type: "note", threadId: alert.threadId, marker, text: "Shaun approved the merge. The pull request is merged." });
+    }
+    if (out.dryRun === true) return result("The pull request did not merge because dry run is on.");
+    const reasons = Array.isArray(out.reasons) ? out.reasons.filter((r): r is string => typeof r === "string") : [];
+    return result(reasons.length ? `Merge did not complete: ${safe(reasons.join(", "))}.` :
+      "The pull request did not merge. Check the audit log.", { type: "none" }, gate.exit);
+  }
+
+  if (gate.exit === 0 && out.allowed === true && marker) {
+    const marked = { threadId: alert.threadId, marker };
+    if (alert.action.type === "approve") return result("Approval accepted.", { type: "go_ahead", ...marked });
+    if (typeof out.requestId === "string" && out.requestId.length > 0 && !out.requestId.includes(code) && alert.recommendation) {
+      return result("Answer accepted.", { type: "answer", ...marked, requestId: out.requestId, text: alert.recommendation });
+    }
+    return result("The gate did not identify the pending question.", { type: "none" }, 1);
+  }
+  const reason = typeof out.reason === "string" ? ` ${safe(out.reason)}.` : "";
+  return result(`The approval did not go through.${reason}`, { type: "none" }, gate.exit || 1);
+}
+
+export async function run(args: string[], deps: Deps = {}): Promise<Result> {
+  const flags = parseFlags(args, { "update-file": "string" });
+  required(flags, ["update-file"], "inbound --update-file <path>");
+  let update: unknown;
+  try {
+    update = JSON.parse(await readFile(flags["update-file"]!, "utf8"));
+  } catch {
+    throw new Error("Could not read a JSON Telegram update");
+  }
+  const now = deps.now ?? new Date();
+  const policy = loadPolicy(deps.policyPath);
+  const decision = await decide(update, policy, now);
+  if ("notice" in decision) {
+    await notify(["--thread", statusThread, "--project", "mybuddy", "--kind", "attention", "--title", "Supervisor status",
+      "--ask", decision.notice, "--recommend", statusConfirmation,
+      "--fingerprint", decision.notice, "--urgent"], { policy, now, send: deps.send });
+    return result(statusConfirmation);
+  }
+  if ("alert" in decision) return gatedDecision(decision, deps);
+  return decision;
+}

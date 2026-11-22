@@ -3,7 +3,7 @@ import { open } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import { readOptionalFile, stateDirectory, withFileLock } from "./storage";
-import type { AuditEntry } from "./types";
+import type { AuditAction, AuditEntry } from "./types";
 
 const schema = z.object({
   id: z.string().min(1),
@@ -13,11 +13,27 @@ const schema = z.object({
   saw: z.string().min(1),
   did: z.string().min(1),
   rule: z.string().min(1),
+  origin: z.enum(["gate", "inbound", "agent"]).default("agent"),
+  action: z.enum(["merge", "approve", "answer", "relay", "deny"]).optional(),
   outcome: z.enum(["done", "would", "refused", "asked", "error"]),
 });
 
-export async function audit(e: Omit<AuditEntry, "id" | "at">): Promise<AuditEntry> {
-  const entry = schema.parse({ ...e, id: randomUUID(), at: new Date().toISOString() });
+export type AuditDecision = Omit<AuditEntry, "id" | "at" | "origin" | "action">;
+
+export function audit(e: AuditDecision): Promise<AuditEntry> {
+  return append(e, "agent");
+}
+
+export function auditGate(e: AuditDecision, action?: Extract<AuditAction, "merge" | "approve" | "answer">): Promise<AuditEntry> {
+  return append(e, "gate", action);
+}
+
+export function auditInbound(e: AuditDecision, action?: Extract<AuditAction, "relay" | "deny">): Promise<AuditEntry> {
+  return append(e, "inbound", action);
+}
+
+async function append(e: AuditDecision, origin: AuditEntry["origin"], action?: AuditAction): Promise<AuditEntry> {
+  const entry = schema.parse({ ...e, id: randomUUID(), at: new Date().toISOString(), origin, action });
   const dir = stateDirectory();
   await withFileLock(dir, "audit.lock", async () => {
     const file = await open(join(dir, "audit.jsonl"), "a+", 0o600);

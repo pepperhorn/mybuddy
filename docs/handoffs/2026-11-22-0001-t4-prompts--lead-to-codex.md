@@ -56,5 +56,7 @@ None.
 ---
 ## Receiver ack
 
+Acknowledged by Codex. I will implement the inbound CLI, the sweep and inbound prompts, the webhook setup script and runbook, and the four scoped follow-ups. I will test with fake Telegram and gate calls and hand back a draft PR. Live setup and merges stay with the lead. GBrain project context: `projects/mybuddy`. No questions at acknowledgement.
+
 ---
 ## Return (implementer → lead; fill in when done, or in a separate …-to-lead.md)

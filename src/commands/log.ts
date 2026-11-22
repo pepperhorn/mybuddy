@@ -39,6 +39,7 @@ export async function run(args: string[]): Promise<CommandResult> {
 
   const { thread, project, saw, did, rule } = values;
   if (!saw || !did || !rule) throw new Error("Required options: --saw, --did, --rule, --outcome");
+  // The generic writer always assigns agent provenance.
   const entry = await audit({ threadId: thread, project, saw, did, rule, outcome: outcome(values.outcome) });
   return { exit: 0, out: entry };
 }

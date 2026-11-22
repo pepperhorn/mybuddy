@@ -36,6 +36,7 @@ export interface Alert {
   kind: "question" | "approval" | "merge" | "attention";
   action: AlertAction;
   fingerprint: string;
+  recommendation?: string;
   codeHash: string;
   telegramMessageId?: number;
   sentAt: string;
@@ -46,8 +47,10 @@ export interface Alert {
 
 export interface ThreadState {
   lastPosition: number;
+  reconciledPosition?: number;
   autoCount: number;
   lastHumanAt?: string;
+  reconciledMarkers?: string[];
 }
 
 export interface State {
@@ -58,6 +61,8 @@ export interface State {
   heldAlerts: string[];
 }
 
+export type AuditAction = "merge" | "approve" | "answer" | "relay" | "deny";
+
 export interface AuditEntry {
   id: string;
   at: string;
@@ -66,5 +71,7 @@ export interface AuditEntry {
   saw: string;
   did: string;
   rule: string;
+  origin: "gate" | "inbound" | "agent";
+  action?: AuditAction;
   outcome: "done" | "would" | "refused" | "asked" | "error";
 }

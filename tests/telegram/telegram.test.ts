@@ -203,7 +203,7 @@ test("parser maps commands and approval aliases, preserves relay text, and uses 
     expect(parseUpdate(update(word, original, 7), s)).toEqual({ fromUserId: 42, text: word, alertId: alert.id, code, verb: "yes" });
     expect(parseUpdate(update(`#${alert.id} ${word}`), s)).toEqual({ fromUserId: 42, text: word, alertId: alert.id, verb: "yes" });
   }
-  for (const word of ["n", "no", "deny"]) expect(parseUpdate(update(`${alert.id} ${word}`), s).verb).toBe("no");
+  for (const word of ["n", "no", "deny"]) expect(parseUpdate(update(`#${alert.id} ${word}`), s).verb).toBe("no");
   for (const [word, minutes] of [["snooze 2h", 120], ["snooze 30m", 30]] as const) {
     expect(parseUpdate(update(word, original, 7), s)).toMatchObject({ verb: "snooze", snoozeMinutes: minutes });
   }
@@ -266,7 +266,7 @@ test("commands take precedence over reply, typed id and alert state", async () =
   for (const [text, verb] of [["/status", "status"], ["/pause", "pause"], ["/resume", "resume"],
     ["/dryrun on", "dryrun_on"], ["/dryrun off", "dryrun_off"]] as const) {
     const expected = { fromUserId: 42, text, verb };
-    expect(parseUpdate(update(text, original, 7), state)).toEqual(expected);
+    expect(parseUpdate(update(text, original, 7), state)).toEqual({ ...expected, alertId: id, code: original.slice(-32) });
     expect(parseUpdate(update(`#${id} ${text}`), state)).toEqual(expected);
     expect(parseUpdate(update(`#${id} ${text}`, original, 8), state)).toEqual(expected);
     expect(parseUpdate(update(`#a41 ${text}`), state)).toEqual(expected);
@@ -288,10 +288,12 @@ test.each(slashCases)("slash input %s stays on the command path", async (text, v
   const prefixed = `#${id} ${text}`;
   const trimmed = text.trim();
   expect(parseUpdate(update(text), state)).toEqual({ fromUserId: 42, text: trimmed, verb });
-  expect(parseUpdate(update(text, original, 7), state)).toEqual({ fromUserId: 42, text: trimmed, verb });
+  const proof = verb === "unknown" ? {} : { alertId: id, code: original.slice(-32) };
+  expect(parseUpdate(update(text, original, 7), state)).toEqual({ fromUserId: 42, text: trimmed, verb, ...proof });
   for (const input of [update(prefixed), update(prefixed, original, 7)]) {
     const expectedText = verb === "unknown" ? prefixed.trim() : trimmed;
-    expect(parseUpdate(input, state)).toEqual({ fromUserId: 42, text: expectedText, verb });
+    const replyProof = input.message.reply_to_message ? proof : {};
+    expect(parseUpdate(input, state)).toEqual({ fromUserId: 42, text: expectedText, verb, ...replyProof });
   }
 });
 
@@ -406,4 +408,12 @@ test("the sweep flush sends the due reminder even when it skips an unchanged thr
   await notify(["--flush"], due);
   expect(messages).toHaveLength(2);
   expect(messages[1]).toMatchObject({ text: expect.stringContaining("Reminder"), replyTo: 1 });
+});
+
+test("only a leading hash can introduce a typed alert id", async () => {
+  const { id, original, state } = await approvalFixture(7);
+  expect(parseUpdate(update("add /tmp/foo to the allowlist", original, 7), state))
+    .toMatchObject({ verb: "relay", alertId: id, text: "add /tmp/foo to the allowlist" });
+  expect(parseUpdate(update(`${id} y`), state).verb).toBe("unknown");
+  expect(parseUpdate(update(`#${id} y`), state).verb).toBe("yes");
 });

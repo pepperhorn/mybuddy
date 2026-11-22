@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { CommandResult } from "../cli";
 import { verifyAlertCode } from "../core/alerts";
-import { audit } from "../core/audit";
+import { auditGate } from "../core/audit";
 import { isDryRun, loadPolicy, resolveProject } from "../core/policy";
 import { withState } from "../core/state";
 import type { Alert, AuditEntry, Policy } from "../core/types";
@@ -27,7 +27,7 @@ type ErrorAudit = { threadId?: string; project?: string; saw: string; rule: stri
  */
 async function auditError(e: ErrorAudit, did: string): Promise<AuditEntry | undefined> {
   try {
-    return await audit({ ...e, did, outcome: "error" });
+    return await auditGate({ ...e, did, outcome: "error" });
   } catch {
     return undefined; // the original failure is what matters
   }
@@ -99,8 +99,8 @@ export async function runGate([action, ...args]: string[], deps: GateDeps = {}):
 
 async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult> {
   const flags = await parseOrAudit("merge", () => {
-    const f = parseFlags(args, { pr: "string", project: "string", alert: "string", "code-file": "string" });
-    const usage = "gate merge --pr <url> --project <name> [--alert <id> --code-file <path>]";
+    const f = parseFlags(args, { pr: "string", project: "string", thread: "string", alert: "string", "code-file": "string" });
+    const usage = "gate merge --pr <url> --project <name> [--thread <id>] [--alert <id> --code-file <path>]";
     required(f, ["pr", "project"], usage);
     if ((f.alert === undefined) !== (f["code-file"] === undefined)) throw new Error(`Usage: ${usage}`);
     return f;
@@ -115,7 +115,7 @@ async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult>
   } catch {
     // reported by getPr below, as a fact-collection failure
   }
-  const e: ErrorAudit = { project: label, saw: `merge attempt for ${target}`, rule: "gate merge" };
+  const e: ErrorAudit = { threadId: flags.thread, project: label, saw: `merge attempt for ${target}`, rule: "gate merge" };
 
   const policy = await loadPolicySafely(deps.policyPath, e);
   const code = flags["code-file"] === undefined ? undefined : await readCode(flags["code-file"], e);
@@ -139,9 +139,17 @@ async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult>
       else note = "alert code not accepted; judged as an automatic merge";
     }
 
+    const threadId = human?.alert.threadId ?? flags.thread;
+    if (human && flags.thread !== undefined && flags.thread !== threadId) {
+      const reason = "alert is for a different thread";
+      const entry = await auditGate({ ...e, did: `refused: ${reason}`, outcome: "refused" });
+      return { exit: 2, out: { allowed: false, merged: false, reasons: [reason], auditId: entry.id } };
+    }
+
     const decision = decideMerge(facts, pp, { paused: s.paused, dryRun: isDryRun(policy, s), human });
     const saw = `${facts.repo}#${facts.number} @ ${facts.headSha.slice(0, 7)} +${facts.additions}/-${facts.deletions}, checks ${facts.checks.passed}/${facts.checks.total}`;
     const rule = human ? `merge:human alert ${human.alert.id}` : `merge:${pp.merge}`;
+    const auditContext = { threadId, project: label, saw, rule };
     const result = { mode: decision.mode, pr: { repo: facts.repo, number: facts.number, headSha: facts.headSha }, ...(note ? { note } : {}) };
 
     if (decision.allowed) {
@@ -156,11 +164,11 @@ async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult>
         moved.push(...(await revalidatePr(facts, gh)));
       } catch (error) {
         const reason = safeLabel(error);
-        await auditError({ project: label, saw, rule }, `revalidation failed: ${reason}`);
+        await auditError(auditContext, `revalidation failed: ${reason}`);
         throw new Error(`Could not revalidate the pull request: ${reason}`);
       }
       if (moved.length > 0) {
-        const entry = await audit({ project: label, saw, did: `refused: ${moved.join("; ")}`, rule, outcome: "refused" });
+        const entry = await auditGate({ ...auditContext, did: `refused: ${moved.join("; ")}`, outcome: "refused" });
         return { exit: 2, out: { allowed: false, merged: false, reasons: moved, auditId: entry.id, ...result } };
       }
       // Durable intent first: the attempt is on disk (appended and fsynced by audit) before GitHub
@@ -168,7 +176,7 @@ async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult>
       // is how an interrupted merge is recognised later.
       let attempt: AuditEntry;
       try {
-        attempt = await audit({ project: label, saw, did: "merge attempt", rule, outcome: "asked" });
+        attempt = await auditGate({ ...auditContext, did: "merge attempt", outcome: "asked" });
       } catch {
         throw new Error("Could not record the merge attempt; nothing was merged");
       }
@@ -184,7 +192,7 @@ async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult>
       const link = `(attempt ${attempt.id})`;
       const finish = async (outcome: AuditEntry["outcome"], did: string): Promise<AuditEntry | undefined> => {
         try {
-          return await audit({ project: label, saw, rule, did: `${did} ${link}`, outcome });
+          return await auditGate({ ...auditContext, did: `${did} ${link}`, outcome }, outcome === "done" && threadId ? "merge" : undefined);
         } catch {
           return undefined;
         }
@@ -205,18 +213,19 @@ async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult>
         return { exit: 1, out: { ...base, merged: true, alarm: "merged into unexpected base", ...(entry ? { auditId: entry.id } : {}) } };
       }
       const entry = await finish("done", `merged (${pp.merge_method})${exitOk ? "" : "; gh exited non-zero"}`);
+      if (!entry) return { exit: 1, out: { ...base, merged: true, alarm: "completion not recorded" } };
       return {
-        exit: entry ? 0 : 1,
-        out: { ...base, merged: true, ...(entry ? { auditId: entry.id } : { alarm: "completion not recorded" }) },
+        exit: 0,
+        out: { ...base, merged: true, auditId: entry.id, ...(threadId ? { marker: `[mybuddy #${entry.id}]` } : {}) },
       };
     }
 
     if (decision.mode === "auto" && decision.reasons.length === 1 && decision.reasons[0] === DRY_RUN_REASON) {
-      const entry = await audit({ project: label, saw, did: "would have merged", rule, outcome: "would" });
+      const entry = await auditGate({ ...auditContext, did: "would have merged", outcome: "would" });
       return { exit: 0, out: { allowed: false, merged: false, dryRun: true, reasons: decision.reasons, auditId: entry.id, ...result } };
     }
 
-    const entry = await audit({ project: label, saw, did: `refused: ${decision.reasons.join("; ")}`, rule, outcome: "refused" });
+    const entry = await auditGate({ ...auditContext, did: `refused: ${decision.reasons.join("; ")}`, outcome: "refused" });
     return { exit: 2, out: { allowed: false, merged: false, reasons: decision.reasons, auditId: entry.id, ...result } };
   });
 }

@@ -1,5 +1,4 @@
 import type { CommandResult } from "../cli";
-import { humanSpoke, threadState } from "../core/counter";
 import { readState, withState } from "../core/state";
 
 export async function run([action, ...args]: string[]): Promise<CommandResult> {
@@ -8,18 +7,17 @@ export async function run([action, ...args]: string[]): Promise<CommandResult> {
       if (args.length !== 0) throw new Error("Usage: state status");
       return { exit: 0, out: await readState() };
     case "pause":
-    case "resume":
       if (args.length !== 0) throw new Error(`Usage: state ${action}`);
       return withState((s) => {
-        s.paused = action === "pause";
+        s.paused = true;
         return { exit: 0, out: { paused: s.paused } };
       });
     case "dryrun":
-      if (args.length !== 1 || (args[0] !== "on" && args[0] !== "off")) {
-        throw new Error("Usage: state dryrun on|off");
+      if (args.length !== 1 || args[0] !== "on") {
+        throw new Error("Usage: state dryrun on");
       }
       return withState((s) => {
-        s.dryRunOverride = args[0] === "on";
+        s.dryRunOverride = true;
         return { exit: 0, out: { dryRunOverride: s.dryRunOverride } };
       });
     case "set-position": {
@@ -29,16 +27,12 @@ export async function run([action, ...args]: string[]): Promise<CommandResult> {
         throw new Error("Usage: state set-position <thread> <non-negative integer>");
       }
       return withState((s) => {
-        threadState(s, threadId).lastPosition = lastPosition;
-        return { exit: 0, out: { threadId, lastPosition } };
-      });
-    }
-    case "human-spoke": {
-      const [threadId] = args;
-      if (args.length !== 1 || !threadId) throw new Error("Usage: state human-spoke <thread>");
-      return withState((s) => {
-        humanSpoke(s, threadId, new Date().toISOString());
-        return { exit: 0, out: { threadId, ...s.threads[threadId] } };
+        const thread = s.threads[threadId];
+        if (!thread || lastPosition > (thread.reconciledPosition ?? thread.lastPosition)) {
+          return { exit: 2, out: { reason: "Position has not been reconciled", threadId } };
+        }
+        thread.lastPosition = Math.max(thread.lastPosition, lastPosition);
+        return { exit: 0, out: { threadId, lastPosition: thread.lastPosition } };
       });
     }
     default:
