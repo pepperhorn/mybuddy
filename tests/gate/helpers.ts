@@ -30,13 +30,22 @@ export async function policyFile(yaml = "dry_run: false\nprojects:\n  app:\n    
 }
 
 export interface FakeOptions {
+  /** Overrides for every `gh pr view` answer. */
   view?: Record<string, unknown>;
+  /** Overrides per `gh pr view` call, in order; the last one repeats. */
+  views?: Record<string, unknown>[];
   checks?: unknown[] | "none" | "error";
   checksCode?: number;
   filePages?: unknown[][];
   threadPages?: { resolved: boolean }[][];
+  /** Replaces the whole GraphQL `data.repository` answer. */
+  graphqlRepository?: unknown;
   defaultBranch?: string;
+  /** Default branch reported by `gh api repos/<repo>` (the pre-merge check). */
+  repoDefaultBranch?: string[];
   mergeCode?: number;
+  /** Return a result to take over a call. `n` counts calls so far (0-based). */
+  intercept?: (args: string[], n: number) => GhResult | undefined;
 }
 
 const ok = (stdout: string): GhResult => ({ code: 0, stdout, stderr: "" });
@@ -45,15 +54,23 @@ const ok = (stdout: string): GhResult => ({ code: 0, stdout, stderr: "" });
 export function fakeGh(o: FakeOptions = {}): { gh: GhRunner; calls: string[][]; merges: string[][] } {
   const calls: string[][] = [];
   const merges: string[][] = [];
+  const filePages = o.filePages ?? [[{ filename: "src/a.ts", status: "modified" }]];
+  const rows = filePages.reduce((n, p) => n + p.length, 0);
+  let views = 0;
+  let repoReads = 0;
+  const viewAt = (i: number) => ({
+    number: 7, url: PR_URL, headRefOid: SHA, isDraft: false, baseRefName: "main", additions: 10, deletions: 5,
+    state: "OPEN", changedFiles: rows, updatedAt: "2026-01-01T00:00:00Z",
+    ...(o.views ? o.views[Math.min(i, o.views.length - 1)] : {}),
+    ...o.view,
+  });
   const gh: GhRunner = async (args) => {
+    const n = calls.length;
     calls.push(args);
+    const hijacked = o.intercept?.(args, n);
+    if (hijacked) return hijacked;
     const [a, b] = args;
-    if (a === "pr" && b === "view") {
-      return ok(JSON.stringify({
-        number: 7, url: PR_URL, headRefOid: SHA, isDraft: false, baseRefName: "main",
-        additions: 10, deletions: 5, state: "OPEN", ...o.view,
-      }));
-    }
+    if (a === "pr" && b === "view") return ok(JSON.stringify(viewAt(views++)));
     if (a === "pr" && b === "checks") {
       if (o.checks === "none") return { code: 1, stdout: "", stderr: "no checks reported on the 'x' branch" };
       if (o.checks === "error") return { code: 1, stdout: "", stderr: "HTTP 502" };
@@ -67,15 +84,21 @@ export function fakeGh(o: FakeOptions = {}): { gh: GhRunner; calls: string[][]; 
       const pages = o.threadPages ?? [[]];
       const cursor = args.find((x) => x.startsWith("cursor="));
       const index = cursor ? Number(cursor.slice(7)) : 0;
-      return ok(JSON.stringify({ data: { repository: {
+      const v = viewAt(0);
+      return ok(JSON.stringify({ data: { repository: o.graphqlRepository ?? {
         defaultBranchRef: { name: o.defaultBranch ?? "main" },
-        pullRequest: { reviewThreads: {
+        pullRequest: { headRefOid: v.headRefOid, baseRefName: v.baseRefName, reviewThreads: {
           nodes: pages[index].map((t) => ({ isResolved: t.resolved })),
           pageInfo: { hasNextPage: index + 1 < pages.length, endCursor: String(index + 1) },
         } },
       } } }));
     }
-    if (a === "api") return ok(JSON.stringify(o.filePages ?? [[{ filename: "src/a.ts", status: "modified" }]]));
+    const path = args[args.length - 1];
+    if (a === "api" && /\/pulls\/\d+\/files/.test(path)) return ok(JSON.stringify(filePages));
+    if (a === "api" && /^repos\/[^/]+\/[^/]+$/.test(path)) {
+      const seq = o.repoDefaultBranch ?? ["main"];
+      return ok(JSON.stringify({ default_branch: seq[Math.min(repoReads++, seq.length - 1)] }));
+    }
     throw new Error(`unexpected gh call: ${args.join(" ")}`);
   };
   return { gh, calls, merges };

@@ -117,7 +117,7 @@ describe("buddy gate merge", () => {
     const r = await runGate(["merge", "--pr", PR_URL, "--project", "app"], { gh: fake.gh, policyPath: await policyFile() });
     expect(r.exit).toBe(0);
     expect(r.out).toMatchObject({ allowed: true, merged: true, mode: "auto" });
-    expect(fake.merges).toEqual([["pr", "merge", "7", "--repo", "acme/app", "--squash", "--match-head-commit", SHA, "--delete-branch"]]);
+    expect(fake.merges).toEqual([["pr", "merge", "7", "--repo", "github.com/acme/app", "--squash", "--match-head-commit", SHA, "--delete-branch"]]);
     const log = await readAudit();
     expect(log).toHaveLength(1);
     expect(log[0]).toMatchObject({ outcome: "done", project: "app" });
@@ -265,7 +265,7 @@ describe("buddy gate merge", () => {
     expect(JSON.stringify((await readAudit())[0])).toContain("deploys to production");
     const other = fakeGh({ view: { url: "https://github.com/zed/new/pull/7" } });
     expect((await runGate(["merge", "--pr", "https://github.com/zed/new/pull/7", "--project", "app"], { gh: other.gh, policyPath: await policyFile() })).exit).toBe(0);
-    expect(other.merges[0]).toContain("zed/new");
+    expect(other.merges[0]).toContain("github.com/zed/new");
   });
 
   test("a failed merge is audited as an error and thrown", async () => {

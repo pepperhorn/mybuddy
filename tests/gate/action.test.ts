@@ -3,18 +3,30 @@ import { createAlert } from "../../src/core/alerts";
 import { readAudit } from "../../src/core/audit";
 import { readState, withState } from "../../src/core/state";
 import { runGate } from "../../src/commands/gate";
-import { policyFile, useTempState } from "./helpers";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { ctx, policyFile, useTempState } from "./helpers";
 
 useTempState();
 
 const args = (kind: "approve" | "answer", extra: string[] = [], thread = "t1") =>
   [kind, "--thread", thread, "--project", "app", "--summary", "agent asked X", ...extra];
 
+const codes = new Map<string, string>();
+
+/** Creates an alert and a code file for it. Returns the flags a human relay passes. */
 async function alertFor(type: "approve" | "answer" | "merge", threadId = "t1") {
-  return withState((s) => createAlert(s, {
-    threadId, project: "app", kind: "approval", fingerprint: `f${type}${threadId}`,
-    action: type === "answer" ? { type, requestId: "r1" } : type === "approve" ? { type } : { type, prUrl: "https://github.com/a/b/pull/1", headSha: "x" },
-  }).alert.id);
+  const { id, code } = await withState((s) => {
+    const r = createAlert(s, {
+      threadId, project: "app", kind: "approval", fingerprint: `f${type}${threadId}${Math.random()}`,
+      action: type === "answer" ? { type, requestId: "r1" } : type === "approve" ? { type } : { type, prUrl: "https://github.com/a/b/pull/1", headSha: "x" },
+    });
+    return { id: r.alert.id, code: r.code };
+  });
+  const file = join(ctx.dir, `code-${id}`);
+  await writeFile(file, code + "\n");
+  codes.set(id, code);
+  return { id, file, flags: ["--human", "--alert", id, "--code-file", file] };
 }
 
 describe("gate approve / answer", () => {
@@ -49,8 +61,8 @@ describe("gate approve / answer", () => {
   test("--human skips the cap, resets the count, resolves the alert, and still audits", async () => {
     const policyPath = await live();
     for (let i = 0; i < 3; i++) await runGate(args("approve"), { policyPath });
-    const id = await alertFor("approve");
-    const r = await runGate(args("approve", ["--human", "--alert", id]), { policyPath });
+    const { id, flags } = await alertFor("approve");
+    const r = await runGate(args("approve", flags), { policyPath });
     expect(r).toMatchObject({ exit: 0, out: { allowed: true, human: true } });
     const s = await readState();
     expect(s.threads.t1.autoCount).toBe(0);
@@ -62,27 +74,27 @@ describe("gate approve / answer", () => {
 
   test("--human skips capability mode and dry run, but not pause", async () => {
     const policyPath = await policyFile("dry_run: true\ndefaults:\n  approve_work: off\n");
-    const id = await alertFor("approve");
-    expect((await runGate(args("approve", ["--human", "--alert", id]), { policyPath })).exit).toBe(0);
-    const id2 = await alertFor("answer");
+    const a = await alertFor("approve");
+    expect((await runGate(args("approve", a.flags), { policyPath })).exit).toBe(0);
+    const b = await alertFor("answer");
     await withState((s) => { s.paused = true; });
-    expect((await runGate(args("answer", ["--human", "--alert", id2]), { policyPath })).exit).toBe(2);
+    expect((await runGate(args("answer", b.flags), { policyPath })).exit).toBe(2);
   });
 
   test("--human needs an open alert of the right kind for this thread", async () => {
     const policyPath = await live();
     const other = await alertFor("approve", "t9");
     const wrongKind = await alertFor("merge");
-    for (const alert of ["a999", other, wrongKind]) {
-      const r = await runGate(args("approve", ["--human", "--alert", alert]), { policyPath });
-      expect(r.exit).toBe(2);
+    const unknown = { flags: ["--human", "--alert", "a999", "--code-file", other.file] };
+    for (const a of [unknown, other, wrongKind]) {
+      expect((await runGate(args("approve", a.flags), { policyPath })).exit).toBe(2);
     }
     const ok = await alertFor("approve");
-    expect((await runGate(args("approve", ["--human", "--alert", ok]), { policyPath })).exit).toBe(0);
+    expect((await runGate(args("approve", ok.flags), { policyPath })).exit).toBe(0);
     // Replaying a resolved alert does not reset the cap again.
-    expect((await runGate(args("approve", ["--human", "--alert", ok]), { policyPath })).exit).toBe(2);
+    expect((await runGate(args("approve", ok.flags), { policyPath })).exit).toBe(2);
     await expect(runGate(args("approve", ["--human"]), { policyPath })).rejects.toThrow();
-    await expect(runGate(args("approve", ["--alert", ok]), { policyPath })).rejects.toThrow();
+    await expect(runGate(args("approve", ["--alert", ok.id]), { policyPath })).rejects.toThrow();
   });
 
   test("refuses when paused", async () => {

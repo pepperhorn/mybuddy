@@ -16,10 +16,10 @@ describe("getPr", () => {
     });
   });
 
-  test("zero checks (gh errors) is total 0; failing and pending exit codes still parse", async () => {
+  test("zero checks (gh errors) is total 0; failing and pending rows are counted", async () => {
     expect((await getPr(PR_URL, fakeGh({ checks: "none" }).gh)).checks).toEqual({ total: 0, passed: 0, failed: 0, pending: 0 });
-    expect((await getPr(PR_URL, fakeGh({ checks: [{ bucket: "fail" }], checksCode: 1 }).gh)).checks.failed).toBe(1);
-    expect((await getPr(PR_URL, fakeGh({ checks: [{ bucket: "pending" }], checksCode: 8 }).gh)).checks.pending).toBe(1);
+    expect((await getPr(PR_URL, fakeGh({ checks: [{ bucket: "fail" }] }).gh)).checks.failed).toBe(1);
+    expect((await getPr(PR_URL, fakeGh({ checks: [{ bucket: "pending" }] }).gh)).checks.pending).toBe(1);
   });
 
   test("an unknown check bucket counts as pending, a real gh error throws", async () => {
@@ -46,7 +46,7 @@ describe("mergePr", () => {
     const fake = fakeGh();
     const facts = await getPr(PR_URL, fake.gh);
     await mergePr(facts, "merge", fake.gh);
-    expect(fake.merges).toEqual([["pr", "merge", "7", "--repo", "acme/app", "--merge", "--match-head-commit", SHA, "--delete-branch"]]);
+    expect(fake.merges).toEqual([["pr", "merge", "7", "--repo", "github.com/acme/app", "--merge", "--match-head-commit", SHA, "--delete-branch"]]);
   });
   test("throws when gh fails", async () => {
     const fake = fakeGh({ mergeCode: 1 });

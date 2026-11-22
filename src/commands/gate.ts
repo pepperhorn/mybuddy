@@ -1,14 +1,14 @@
 import { readFile } from "node:fs/promises";
 import type { CommandResult } from "../cli";
+import { verifyAlertCode } from "../core/alerts";
 import { audit } from "../core/audit";
 import { isDryRun, loadPolicy, resolveProject } from "../core/policy";
-import { verifyAlertCode } from "../core/alerts";
 import { withState } from "../core/state";
-import type { Alert } from "../core/types";
+import type { Alert, AuditEntry, Policy } from "../core/types";
 import { gateAction } from "../gate/action";
 import { parseFlags, required } from "../gate/args";
 import { decideMerge, DRY_RUN_REASON } from "../gate/merge";
-import { defaultGh, getPr, mergePr, type GhRunner } from "../github/pr";
+import { defaultGh, getPr, mergePr, parsePrUrl, PrFactsError, revalidatePr, type GhRunner } from "../github/pr";
 
 export interface GateDeps {
   gh?: GhRunner;
@@ -19,6 +19,42 @@ export async function run(args: string[]): Promise<CommandResult> {
   return runGate(args);
 }
 
+type ErrorAudit = { threadId?: string; project: string; saw: string; rule: string };
+
+/**
+ * Records a failed attempt. `did` is always a fixed label: never an approval
+ * code, file contents or raw subprocess output.
+ */
+async function auditError(e: ErrorAudit, did: string): Promise<AuditEntry | undefined> {
+  try {
+    return await audit({ ...e, did, outcome: "error" });
+  } catch {
+    return undefined; // the original failure is what matters
+  }
+}
+
+function safeLabel(error: unknown): string {
+  return error instanceof PrFactsError ? error.message : "unexpected error";
+}
+
+async function loadPolicySafely(path: string | undefined, e: ErrorAudit): Promise<Policy> {
+  try {
+    return loadPolicy(path);
+  } catch (error) {
+    await auditError(e, "policy unavailable");
+    throw error;
+  }
+}
+
+async function readCode(file: string, e: ErrorAudit): Promise<string> {
+  try {
+    return (await readFile(file, "utf8")).trim();
+  } catch {
+    await auditError(e, "code file unreadable");
+    throw new Error("Could not read the code file");
+  }
+}
+
 export async function runGate([action, ...args]: string[], deps: GateDeps = {}): Promise<CommandResult> {
   switch (action) {
     case "merge":
@@ -26,18 +62,22 @@ export async function runGate([action, ...args]: string[], deps: GateDeps = {}):
     case "approve":
     case "answer": {
       const flags = parseFlags(args, {
-        thread: "string", project: "string", summary: "string", human: "boolean", alert: "string",
+        thread: "string", project: "string", summary: "string",
+        human: "boolean", alert: "string", "code-file": "string", request: "string",
       });
-      const usage = `gate ${action} --thread <id> --project <name> --summary <text> [--human --alert <id>]`;
+      const usage = `gate ${action} --thread <id> --project <name> --summary <text> [--human --alert <id> --code-file <path>${action === "answer" ? " [--request <id>]" : ""}]`;
       required(flags, ["thread", "project", "summary"], usage);
-      if (Boolean(flags.human) !== (flags.alert !== undefined)) throw new Error(`Usage: ${usage}`);
-      return gateAction(loadPolicy(deps.policyPath), {
-        kind: action,
-        thread: flags.thread!,
-        project: flags.project!,
-        summary: flags.summary!,
-        human: flags.human ? { alertId: flags.alert! } : undefined,
-      });
+      const proof = [flags.alert, flags["code-file"]];
+      const humanOk = flags.human
+        ? proof.every((f) => f !== undefined) && (flags.request === undefined || action === "answer")
+        : proof.every((f) => f === undefined) && flags.request === undefined;
+      if (!humanOk) throw new Error(`Usage: ${usage}`);
+      const e: ErrorAudit = { threadId: flags.thread!, project: flags.project!, saw: `${action} relayed for Shaun`, rule: `gate ${action}` };
+      const policy = await loadPolicySafely(deps.policyPath, e);
+      const human = flags.human
+        ? { alertId: flags.alert!, code: await readCode(flags["code-file"]!, e), requestId: flags.request }
+        : undefined;
+      return gateAction(policy, { kind: action, thread: flags.thread!, project: flags.project!, summary: flags.summary!, human });
     }
     default:
       throw new Error("Unknown gate command");
@@ -51,12 +91,28 @@ async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult>
   if ((flags.alert === undefined) !== (flags["code-file"] === undefined)) throw new Error(`Usage: ${usage}`);
 
   const gh = deps.gh ?? defaultGh;
-  const policy = loadPolicy(deps.policyPath);
-  const code = flags["code-file"] === undefined ? undefined : (await readFile(flags["code-file"], "utf8")).trim();
-  const facts = await getPr(flags.pr!, gh);
+  const label = flags.project!;
+  let target = "unparseable pull request URL";
+  try {
+    const p = parsePrUrl(flags.pr!);
+    target = `${p.repo}#${p.number}`;
+  } catch {
+    // reported by getPr below, as a fact-collection failure
+  }
+  const e: ErrorAudit = { project: label, saw: `merge attempt for ${target}`, rule: "gate merge" };
+
+  const policy = await loadPolicySafely(deps.policyPath, e);
+  const code = flags["code-file"] === undefined ? undefined : await readCode(flags["code-file"], e);
+  let facts;
+  try {
+    facts = await getPr(flags.pr!, gh);
+  } catch (error) {
+    const reason = safeLabel(error);
+    await auditError(e, `fact collection failed: ${reason}`);
+    throw new Error(`Could not collect pull request facts: ${reason}`);
+  }
   // Policy comes from the repository GitHub reports. --project is only an audit label.
   const pp = resolveProject(policy, { repo: facts.repo });
-  const label = flags.project!;
 
   // One withState for the whole decision, so pause and the alert cannot change under us.
   return withState(async (s): Promise<CommandResult> => {
@@ -73,10 +129,23 @@ async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult>
     const result = { mode: decision.mode, pr: { repo: facts.repo, number: facts.number, headSha: facts.headSha }, ...(note ? { note } : {}) };
 
     if (decision.allowed) {
+      // Last look, inside the lock: the merge goes ahead only if nothing it was judged on moved.
+      let moved: string[];
+      try {
+        moved = await revalidatePr(facts, gh);
+      } catch (error) {
+        const reason = safeLabel(error);
+        await auditError({ project: label, saw, rule }, `revalidation failed: ${reason}`);
+        throw new Error(`Could not revalidate the pull request: ${reason}`);
+      }
+      if (moved.length > 0) {
+        const entry = await audit({ project: label, saw, did: `refused: ${moved.join("; ")}`, rule, outcome: "refused" });
+        return { exit: 2, out: { allowed: false, merged: false, reasons: moved, auditId: entry.id, ...result } };
+      }
       try {
         await mergePr(facts, pp.merge_method, gh);
       } catch (error) {
-        await audit({ project: label, saw, did: "merge failed", rule, outcome: "error" });
+        await auditError({ project: label, saw, rule }, "merge failed");
         throw error;
       }
       if (human) human.alert.status = "resolved";
