@@ -11,7 +11,7 @@ Next ID: 0002
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0001-t1 | Supervisor core: policy, state, audit, CLI | in-review | review 0001-t1-review-r2 | codex/gpt-6.2-sol | orch/0001-t1-core | [#1](https://github.com/pepperhorn/mybuddy/pull/1) | /home/shaun/.t3/worktrees/mybuddy/t3-907b1231-c131e4f696924764 (head c5e0809) | task `node:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t1-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t1-impl-r1` | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | return handoff at df7913f: docs/handoffs/2026-11-22-0001-t1-core--codex-to-lead.md | 2026-11-22 |
+| 0001-t1 | Supervisor core: policy, state, audit, CLI | ready | human: approve merge (1,1xx lines, over the 100-line limit; adds dependencies) | codex/gpt-6.2-sol | orch/0001-t1-core | [#1](https://github.com/pepperhorn/mybuddy/pull/1) | /home/shaun/.t3/worktrees/mybuddy/t3-907b1231-c131e4f696924764 (head c5e0809) | task `node:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t1-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t1-impl-r1` | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | return handoff at df7913f: docs/handoffs/2026-11-22-0001-t1-core--codex-to-lead.md | 2026-11-22 |
 | 0001-t2 | Supervisor Telegram: send, alerts, parsing | planned | child 0001-t1 (dependency) | codex/gpt-6.2-sol | orch/0001-t2-telegram | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | | 2026-11-22 |
 | 0001-t3 | Supervisor gates and reconciliation | planned | child 0001-t1 (dependency) | claudeAgent/claude-sonnet-5-5 | orch/0001-t3-gates | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | | 2026-11-22 |
 | 0001-t4 | Supervisor inbound, prompts, setup, runbook | planned | child 0001-t2, 0001-t3 (dependency) | codex/gpt-6.2-sol | orch/0001-t4-prompts | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | | 2026-11-22 |
@@ -27,6 +27,8 @@ Next ID: 0002
 
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Status |
 |---|---|---|---|---|---|---|---|
+| S4 | risk | Remove `repo` from the policy defaults schema; it has no meaning there | PR #1 review r2 (pullrequestreview-6009264145) | S | low | reviewer | new |
+| S5 | risk | Repo-binding check should read the resolved policy, so a project inheriting `merge_deploys_prod: true` from defaults must still name a repo | PR #1 review r2 | S | medium | reviewer | new |
 | S1 | improvement | Prune resolved alerts from state so it does not grow without bound | PR #1 review r1 (pullrequestreview-6009255260); alerts kept forever with ids reserved | S | low | reviewer | new |
 | S2 | improvement | Add `buddy state dryrun clear` to remove the override and fall back to policy | PR #1 review r1 | S | low | reviewer | new |
 | S3 | improvement | Clearer validation errors for malformed audit lines | PR #1 review r1 | S | low | reviewer | new |
@@ -35,6 +37,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-22 0001-t1 in-review→ready — review r2 approve at c5e0809 (pullrequestreview-6009264145); asked Shaun to approve merge
 2026-11-22 0001-t1 changes-requested→in-review — fix pushed at c5e0809, 22 tests pass; review r2 delegated (0001-t1-review-r2)
 2026-11-22 0001-t1 in-review→changes-requested — review r1 at df7913f: resolveProject lets the caller pick a more permissive project; implementer resumed (0001-t1-fix-r1)
 2026-11-22 0001-t1 dispatched→in-review — PR #1 at df7913f, 19 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0001-t1-review-r1)

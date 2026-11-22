@@ -202,6 +202,10 @@ humanSpoke(s: State, threadId: string, at: string): void  // autoCount = 0
     threads, `checks.total > 0`, `merge` mode, `merge_deploys_prod` and
     dry-run. `reasons` lists every failed condition, not just the first.
   - `buddy gate merge --pr <url> --project <name> [--alert <id> --code-file <path>]`:
+    resolves the policy with `resolveProject(policy, { repo: facts.repo })`
+    only. `--project` is a label for the audit entry and never selects a
+    policy; a name-only lookup would let the caller pick a lenient project
+    (PR #1 review).
     verifies the code with `verifyAlertCode` before treating the call as
     human; merges when allowed; audits every call (`done`, `would` for
     dry-run auto, `refused`); resolves the alert on success. The code is read
