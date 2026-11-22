@@ -11,7 +11,7 @@ Next ID: 0002
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0001-t4 | Supervisor inbound, prompts, setup, runbook | changes-requested | child 0001-t4-fix-r2 | codex/gpt-6.2-sol | orch/0001-t4-prompts | [#4](https://github.com/pepperhorn/mybuddy/pull/4) | /home/shaun/.t3/worktrees/mybuddy/t3-533d3e47-2a2b50da71fa5a6d (head 2c9c629) | task `node:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t4-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t4-impl-r1` | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | return handoff at 3e156a0: docs/handoffs/2026-11-22-0001-t4-prompts--codex-to-lead.md | 2026-11-22 |
+| 0001-t4 | Supervisor inbound, prompts, setup, runbook | in-review | review 0001-t4-review-r3 | codex/gpt-6.2-sol | orch/0001-t4-prompts | [#4](https://github.com/pepperhorn/mybuddy/pull/4) | /home/shaun/.t3/worktrees/mybuddy/t3-533d3e47-2a2b50da71fa5a6d (head e0a1f6c) | task `node:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t4-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t4-impl-r1` | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | return handoff at 3e156a0: docs/handoffs/2026-11-22-0001-t4-prompts--codex-to-lead.md | 2026-11-22 |
 
 ## Done / closed
 
@@ -41,6 +41,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-22 0001-t4 changes-requested→in-review — fix pushed at e0a1f6c, 234 tests pass; review r3 delegated (0001-t4-review-r3)
 2026-11-22 0001-t4 in-review→changes-requested — review r2 at 2c9c629 (pullrequestreview-6009946376): round-1 findings fixed; new regression, a sweep stopped between reconcile and action skips the thread next time; plus documentation of limits, recovery steps and recommendation truncation; implementer resumed (0001-t4-fix-r2)
 2026-11-22 0001-t4 changes-requested→in-review — fix pushed at 2c9c629, 224 tests pass; review r2 delegated (0001-t4-review-r2)
 2026-11-22 0001-t4 in-review→changes-requested — review r1 at 3e156a0 (pullrequestreview-6009895901): `buddy log` can forge markers reconcile accepts; `y` to a question does not carry the approved answer; plus false reused-marker pauses, unclear marker collection, no thread note after an inbound merge, duplicate urgent alert. Owned files widened; implementer resumed (0001-t4-fix-r1)
