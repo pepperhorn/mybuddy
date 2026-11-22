@@ -46,5 +46,12 @@ None.
 ---
 ## Receiver ack
 
+I will implement the Telegram client, alert delivery and reminders, quiet-hours
+flush, dry-run digest, and owner-checked update parsing for T2. I will stay
+within the listed files and verify against AC3, AC9, and the T2 criteria using
+synthetic inputs and injected transport. I will keep approval codes in outgoing
+Telegram text and persist only their hashes. No open questions.
+
+
 ---
 ## Return (implementer → lead; fill in when done, or in a separate …-to-lead.md)
