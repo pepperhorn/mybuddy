@@ -115,14 +115,51 @@ projects:
     expect(resolveProject(policy, { project: "toString" })).toEqual(policy.defaults);
   });
 
+  test("an unmatched repo uses the default merge limit for any project name", async () => {
+    const policy = loadPolicy(await policyFile(`
+projects:
+  lax:
+    repo: acme/lax
+    merge_max_lines: 5000
+  unbound:
+    merge_max_lines: 4000
+`));
+    for (const project of ["lax", "unbound"]) {
+      expect(resolveProject(policy, { project, repo: "acme/other" }).merge_max_lines).toBe(100);
+    }
+  });
+
+  test("a matching repo applies its overrides regardless of the supplied project name", async () => {
+    const policy = loadPolicy(await policyFile(`
+projects:
+  studio:
+    repo: Acme/Studio
+    merge_max_lines: 250
+  lax:
+    repo: acme/lax
+    merge_max_lines: 5000
+`));
+    expect(resolveProject(policy, { project: "lax", repo: "acme/STUDIO" })).toMatchObject({
+      repo: "Acme/Studio",
+      merge_max_lines: 250,
+    });
+  });
+
+  test("a production-deploying project must bind its repo", async () => {
+    const path = await policyFile("projects:\n  live:\n    merge_deploys_prod: true\n    merge: ask\n");
+    expect(() => loadPolicy(path)).toThrow(PolicyError);
+    expect(() => loadPolicy(path)).toThrow("projects.live.repo");
+  });
+
   test("projects with production deployment must override inherited or explicit auto merge", async () => {
+    const productionProject = "projects:\n  live:\n    repo: acme/live\n    merge_deploys_prod: true\n";
     for (const merge of ["", "    merge: auto\n"]) {
-      const path = await policyFile(`projects:\n  live:\n    merge_deploys_prod: true\n${merge}`);
+      const path = await policyFile(productionProject + merge);
       expect(() => loadPolicy(path)).toThrow(PolicyError);
       expect(() => loadPolicy(path)).toThrow("projects.live.merge");
     }
-    const path = await policyFile("projects:\n  live:\n    merge_deploys_prod: true\n    merge: ask\n");
-    expect(resolveProject(loadPolicy(path), { project: "live" }).merge).toBe("ask");
+    const path = await policyFile(productionProject + "    merge: ask\n");
+    expect(resolveProject(loadPolicy(path), { repo: "acme/live" }).merge).toBe("ask");
   });
 
   test("invalid or unknown fields are named at their full path", async () => {

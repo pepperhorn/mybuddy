@@ -6,7 +6,7 @@
 - **Branch** `orch/0001-t1-core`
 - **Worktree** `/home/shaun/.t3/worktrees/mybuddy/t3-907b1231-c131e4f696924764`
 - **Base** `f223268` (the dispatch commit on top of `543fa53`)
-- **PR** [Draft PR for this branch](https://github.com/pepperhorn/mybuddy/pulls?q=is%3Apr+head%3Aorch%2F0001-t1-core)
+- **PR** [Draft PR #1](https://github.com/pepperhorn/mybuddy/pull/1)
 - **Port** none
 - **Status** closed
 
@@ -45,10 +45,10 @@ bun install v1.4.4 (38afee6c8)
 Checked 7 installs across 8 packages (no changes)
 bun test v1.4.4 (38afee6c8)
 
- 19 pass
+ 22 pass
  0 fail
- 124 expect() calls
-Ran 19 tests across 1 file.
+ 129 expect() calls
+Ran 22 tests across 1 file.
 
 bunx tsc --noEmit exited 0 with no diagnostics.
 ```
@@ -56,7 +56,7 @@ bunx tsc --noEmit exited 0 with no diagnostics.
 ## Decisions and gotchas
 
 - State and audit use separate kernel `flock` locks on stable sidecar files via Bun FFI and glibc. The lock releases when the process exits, and a state update becomes visible at atomic rename. The implementation targets the current Linux/glibc host.
-- A configured repo match is case-insensitive and takes precedence over a project name. Project deny paths add to the global defaults. Production deployment combined with effective auto merge is a policy error, including when auto is inherited.
+- When the caller supplies a repo, only a case-insensitive repo match can apply project overrides. Unmatched repos use the global defaults. Project deny paths add to the global defaults. A project marked `merge_deploys_prod: true` must bind its repo, and effective auto merge remains a policy error for production deployment.
 - A resolved alert's code fails verification, and its ID remains reserved while the alert is retained. The three-character base36 suffix provides 46,656 IDs. The raw code is returned to the alert sender for delivery and the state record stores the SHA-256 hash.
 - `state status` returns the persisted state snapshot. `isDryRun` combines the persisted override with policy. CLI mutations return the fields they changed, and `log` returns the audit entry it appended. Audit callers supply summaries suitable for recording.
 - GBrain project context came from `projects/mybuddy`. The approved repository spec and plan govern delivery.
@@ -70,4 +70,5 @@ None for T1.
 - **Outcome** done, ready for review
 - **Commits** `0a00ba7` acknowledgement, `5c0ef785f2fabd5f815ea7f5c2368b26cf84acc6` implementation, and this return handoff
 - **Follow-ups** T2 and T3 can consume the exported core interfaces once T1 merges.
+  - T2 and T3 callers must avoid nesting `withState`. A nested call in the same process waits 30 seconds for the outer call's lock, then fails. Pass the existing state into helpers that run inside a transaction.
 - **For GBrain** A killed writer releases the kernel lock while an uncommitted state change remains invisible. The cross-process fixture exercises this behavior on the target host.

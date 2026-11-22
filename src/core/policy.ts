@@ -104,6 +104,9 @@ export function loadPolicy(path?: string): Policy {
   requireNonAutoProdMerge(policy.defaults, "defaults");
   const repos = new Set<string>();
   for (const [name, override] of Object.entries(policy.projects)) {
+    if (override.merge_deploys_prod && !override.repo) {
+      throw new PolicyError(`projects.${name}.repo`, "Required when merge_deploys_prod is true");
+    }
     requireNonAutoProdMerge(resolveProject(policy, { project: name }), `projects.${name}`);
     if (override.repo) {
       const repo = override.repo.toLowerCase();
@@ -115,17 +118,19 @@ export function loadPolicy(path?: string): Policy {
 }
 
 export function resolveProject(p: Policy, key: { project?: string; repo?: string }): ProjectPolicy {
-  const repo = key.repo?.toLowerCase();
-  const byRepo = repo === undefined ? undefined : Object.values(p.projects).find(
-    (override) => override.repo?.toLowerCase() === repo,
-  );
-  const byProject = key.project && Object.hasOwn(p.projects, key.project) ? p.projects[key.project] : undefined;
-  // A configured repository match also applies when a caller supplies another project name.
-  const override = byRepo ?? byProject;
+  let override: Partial<ProjectPolicy> | undefined;
+  if (key.repo !== undefined) {
+    const repo = key.repo.toLowerCase();
+    // Repo-scoped decisions use only the override bound to that repository.
+    override = Object.values(p.projects).find((candidate) => candidate.repo?.toLowerCase() === repo);
+  } else if (key.project && Object.hasOwn(p.projects, key.project)) {
+    override = p.projects[key.project];
+  }
+  if (!override) return { ...p.defaults, deny_paths: [...p.defaults.deny_paths] };
   return {
     ...p.defaults,
     ...override,
-    deny_paths: [...new Set([...p.defaults.deny_paths, ...(override?.deny_paths ?? [])])],
+    deny_paths: [...new Set([...p.defaults.deny_paths, ...(override.deny_paths ?? [])])],
   };
 }
 
