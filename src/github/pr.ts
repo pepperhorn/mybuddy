@@ -109,8 +109,6 @@ interface Meta {
   headSha: string;
   baseSha: string;
   baseRef: string;
-  headRef: string;
-  isFork: boolean;
   defaultBranch: string;
   isDraft: boolean;
   state: "OPEN" | "MERGED" | "CLOSED";
@@ -122,7 +120,7 @@ interface Meta {
 const META_QUERY = `query($owner:String!,$name:String!,$number:Int!){
   repository(owner:$owner,name:$name){
     defaultBranchRef{name}
-    pullRequest(number:$number){number url state isDraft headRefOid baseRefOid baseRefName headRefName isCrossRepository additions deletions changedFiles}
+    pullRequest(number:$number){number url state isDraft headRefOid baseRefOid baseRefName additions deletions changedFiles}
   }
 }`;
 
@@ -150,8 +148,6 @@ async function fetchMeta(repo: string, number: number, gh: GhRunner): Promise<Me
     headSha: str(pr.headRefOid, "graphql"),
     baseSha: str(pr.baseRefOid, "graphql"),
     baseRef: str(pr.baseRefName, "graphql"),
-    headRef: str(pr.headRefName, "graphql"),
-    isFork: bool(pr.isCrossRepository, "graphql"),
     defaultBranch: str(obj(repository.defaultBranchRef, "graphql").name, "graphql"),
     isDraft: bool(pr.isDraft, "graphql"),
     state,
@@ -362,15 +358,13 @@ export async function refreshMutable(
 export interface MergeReadback {
   state: "OPEN" | "MERGED" | "CLOSED";
   baseRef: string;
-  headRef: string;
-  isFork: boolean;
 }
 
 /** What GitHub says about the PR now. Read after every merge attempt, whatever the CLI's exit code. */
 export async function readOutcome(facts: PrFacts, gh: GhRunner = defaultGh): Promise<MergeReadback> {
   const m = await fetchMeta(facts.repo, facts.number, gh);
   if (!samePr(m, facts)) throw new PrFactsError("gh returned a different pull request");
-  return { state: m.state, baseRef: m.baseRef, headRef: m.headRef, isFork: m.isFork };
+  return { state: m.state, baseRef: m.baseRef };
 }
 
 /**
@@ -398,22 +392,5 @@ export async function mergePr(
     return { exitOk: r.code === 0 };
   } catch {
     return { exitOk: false };
-  }
-}
-
-/**
- * Best-effort deletion of the merged PR's head branch, as its own step after a
- * confirmed merge. Same-repository branches only, and never the default branch.
- */
-export async function deleteHeadBranch(
-  facts: PrFacts, readback: MergeReadback, gh: GhRunner = defaultGh,
-): Promise<"deleted" | "failed" | "skipped"> {
-  if (readback.isFork || readback.headRef === facts.defaultBranch || readback.headRef === readback.baseRef) return "skipped";
-  const ref = readback.headRef.split("/").map(encodeURIComponent).join("/");
-  try {
-    const r = await gh(["api", "--hostname", HOST, "-X", "DELETE", `repos/${facts.repo}/git/refs/heads/${ref}`]);
-    return r.code === 0 ? "deleted" : "failed";
-  } catch {
-    return "failed";
   }
 }

@@ -8,7 +8,7 @@ import type { Alert, AuditEntry, Policy } from "../core/types";
 import { gateAction } from "../gate/action";
 import { parseFlags, required } from "../gate/args";
 import { decideMerge, DRY_RUN_REASON } from "../gate/merge";
-import { defaultGh, deleteHeadBranch, getPr, mergePr, parsePrUrl, PrFactsError, readOutcome, refreshMutable, revalidatePr, type GhRunner, type MergeReadback } from "../github/pr";
+import { defaultGh, getPr, mergePr, parsePrUrl, PrFactsError, readOutcome, refreshMutable, revalidatePr, type GhRunner, type MergeReadback } from "../github/pr";
 
 export interface GateDeps {
   gh?: GhRunner;
@@ -205,12 +205,9 @@ async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult>
         return { exit: 1, out: { ...base, merged: true, alarm: "merged into unexpected base", ...(entry ? { auditId: entry.id } : {}) } };
       }
       const entry = await finish("done", `merged (${pp.merge_method})${exitOk ? "" : "; gh exited non-zero"}`);
-      // Confirmed merge into the expected base. Branch cleanup is a separate best-effort step.
-      const cleanup = await deleteHeadBranch(facts, readback, gh);
-      if (cleanup === "failed") await finish("error", "branch cleanup failed after a confirmed merge");
       return {
         exit: entry ? 0 : 1,
-        out: { ...base, merged: true, cleanup, ...(entry ? { auditId: entry.id } : { alarm: "completion not recorded" }) },
+        out: { ...base, merged: true, ...(entry ? { auditId: entry.id } : { alarm: "completion not recorded" }) },
       };
     }
 

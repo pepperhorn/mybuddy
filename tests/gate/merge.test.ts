@@ -117,7 +117,7 @@ describe("buddy gate merge", () => {
     const fake = fakeGh();
     const r = await runGate(["merge", "--pr", PR_URL, "--project", "app"], { gh: fake.gh, policyPath: await policyFile() });
     expect(r.exit).toBe(0);
-    expect(r.out).toMatchObject({ allowed: true, merged: true, mode: "auto", cleanup: "deleted" });
+    expect(r.out).toMatchObject({ allowed: true, merged: true, mode: "auto" });
     expect(fake.merges).toEqual([["pr", "merge", "7", "--repo", "github.com/acme/app", "--squash", "--match-head-commit", SHA]]);
     const log = await readAudit();
     expect(log.map((e) => e.outcome)).toEqual(["asked", "done"]);

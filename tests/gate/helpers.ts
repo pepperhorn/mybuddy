@@ -55,8 +55,6 @@ export interface FakeOptions {
   mergeCode?: number;
   /** Whether a `gh pr merge` call actually merges the PR on GitHub (default: when it exits 0). */
   mergeLands?: boolean;
-  /** Exit code of the branch-deletion call. */
-  deleteCode?: number;
   /** Per-call check runs for the head commit (0 = first read); the last repeats. Overrides `runs`. */
   runsAt?: Record<string, unknown>[][];
   /** Per-call review threads (0 = first read); the last repeats. Overrides `threadPages`. */
@@ -83,7 +81,7 @@ export function fakeGh(o: FakeOptions = {}): { gh: GhRunner; calls: string[][]; 
   const rows = filePages.flat() as { additions?: number; deletions?: number }[];
   let metas = 0;
   const viewAt = (i: number) => ({
-    number: 7, url: PR_URL, headRefOid: SHA, baseRefOid: BASE_SHA, baseRefName: "main", headRefName: "feature/x", isCrossRepository: false, isDraft: false, state: "OPEN",
+    number: 7, url: PR_URL, headRefOid: SHA, baseRefOid: BASE_SHA, baseRefName: "main", isDraft: false, state: "OPEN",
     additions: rows.reduce((n, r) => n + (r.additions ?? 0), 0),
     deletions: rows.reduce((n, r) => n + (r.deletions ?? 0), 0),
     changedFiles: rows.length,
@@ -125,7 +123,7 @@ export function fakeGh(o: FakeOptions = {}): { gh: GhRunner; calls: string[][]; 
     const path = args[args.length - 1];
     if (a === "api" && args.includes("DELETE")) {
       deletes.push(args);
-      return { code: o.deleteCode ?? 0, stdout: "", stderr: "" };
+      return { code: 0, stdout: "", stderr: "" };
     }
     let m: RegExpExecArray | null;
     if (a === "api" && (m = /\/commits\/([^/]+)\/check-runs/.exec(path))) {

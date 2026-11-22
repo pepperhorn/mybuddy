@@ -6,7 +6,7 @@
 - **Branch:** orch/0001-t3-gates · **Worktree:** created by T3 (`git rev-parse --show-toplevel` in the PR comment)
 - **PR:** see PR body
 - **Base commit:** d13b955
-- **Status:** open (review rounds 1, 2 and 3 addressed)
+- **Status:** open (review rounds 1 to 4 addressed)
 
 ## Return
 - **Outcome:** done (spec AC4, AC5, AC7, AC9; every named T3 test)
@@ -70,3 +70,6 @@ Probe tests are in `tests/gate/round3.test.ts` (14 of 15 fail on the round-2 hea
    - The human alert is resolved once the PR is confirmed `MERGED` (including the unexpected-base alarm case, because the merge happened), not before.
 
 Decisions to note: a merge that did not land returns exit 1 with `merged: false` instead of throwing, so callers must read `merged`/`alarm` rather than rely on exceptions. The branch is deleted by name, so a branch re-pushed after the merge would be deleted too (the lead's spec has no tip check); adding a "tip still equals the merged head" check is a cheap follow-up if wanted. The non-blocking suggestion to fsync the state directory when `audit.jsonl` is first created is in `src/core/audit.ts`, which this task does not own.
+
+## Review round 4 (branch cleanup removed)
+Per the lead's decision the gate has no code path that deletes anything. Removed: `deleteHeadBranch`, the `cleanup` output field and its audit entry, the `headRef`/`isFork` metadata fields that only served it, and the cleanup tests. `src/` contains no `DELETE`, `delete-branch` or `git/refs`; `tests/gate/round4.test.ts` asserts that, and that across done (CLI exit zero and non-zero), unexpected base, not merged, read-back failed and completion-not-written outcomes the fake runner receives no DELETE request and no `--delete-branch`. Head-branch deletion is left to GitHub's "Automatically delete head branches" repository setting. Everything else is unchanged from `cb82d8d`: in-lock revalidation, read-back after every attempt, outcomes, exit codes, attempt/completion entries (the source diff against `cb82d8d` is only the removal). This supersedes the round-3 notes on cleanup (the `cleanup` field and the tip-check follow-up no longer apply).

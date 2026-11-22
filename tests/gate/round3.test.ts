@@ -88,15 +88,14 @@ describe("finding 2: the merge outcome is read back after every attempt", () => 
     expect(fake.merges[0]).not.toContain("--delete-branch");
   });
 
-  test("CLI exits non-zero but the PR is merged into the expected base: done, linked, with cleanup (the reviewer's probe, expected base)", async () => {
+  test("CLI exits non-zero but the PR is merged into the expected base: done, linked, (the reviewer's probe, expected base)", async () => {
     const fake = fakeGh({ mergeCode: 1, mergeLands: true });
     const r = await merge(fake);
-    expect(r).toMatchObject({ exit: 0, out: { merged: true, cleanup: "deleted" } });
+    expect(r).toMatchObject({ exit: 0, out: { merged: true } });
     const log = await readAudit();
     expect(log.map((e) => e.outcome)).toEqual(["asked", "done"]);
     expect(log[1].did).toContain(`attempt ${log[0].id}`);
     expect(log[1].did).toContain("non-zero");
-    expect(fake.deletes).toHaveLength(1);
   });
 
   test("CLI exits non-zero and the PR is merged into another base: alarm, exit 1, linked error (the reviewer's probe)", async () => {
@@ -137,36 +136,5 @@ describe("finding 2: the merge outcome is read back after every attempt", () => 
     expect((await readState()).alerts[a.id].status).toBe("open");
     await merge(fakeGh(), a.flags);
     expect((await readState()).alerts[a.id].status).toBe("resolved");
-  });
-
-  test("branch cleanup runs only after a confirmed merge, same-repo, via the host-pinned API", async () => {
-    const fake = fakeGh({ view: { headRefName: "feature/my branch" } });
-    const r = await merge(fake);
-    expect(r.out).toMatchObject({ cleanup: "deleted" });
-    expect(fake.deletes).toEqual([["api", "--hostname", "github.com", "-X", "DELETE", "repos/acme/app/git/refs/heads/feature/my%20branch"]]);
-    const order = fake.calls.map((c) => (c[1] === "merge" ? "merge" : c.includes("DELETE") ? "delete" : ""));
-    expect(order.indexOf("delete")).toBeGreaterThan(order.indexOf("merge"));
-  });
-
-  test("cleanup fails after a confirmed merge: reported and audited, exit and outcome unchanged", async () => {
-    const fake = fakeGh({ deleteCode: 1 });
-    const r = await merge(fake);
-    expect(r).toMatchObject({ exit: 0, out: { merged: true, cleanup: "failed" } });
-    const log = await readAudit();
-    expect(log.map((e) => e.outcome)).toEqual(["asked", "done", "error"]);
-    expect(log[2].did).toContain("branch cleanup failed");
-    expect(log[1].did).toContain(`attempt ${log[0].id}`);
-  });
-
-  test("cleanup is never called for a fork branch or the default branch", async () => {
-    const fork = fakeGh({ view: { isCrossRepository: true } });
-    expect((await merge(fork)).out).toMatchObject({ merged: true, cleanup: "skipped" });
-    expect(fork.deletes).toHaveLength(0);
-    const onDefault = fakeGh({ view: { headRefName: "main" } });
-    expect((await merge(onDefault)).out).toMatchObject({ merged: true, cleanup: "skipped" });
-    expect(onDefault.deletes).toHaveLength(0);
-    const defaultNamed = fakeGh({ view: { headRefName: "develop" }, defaultBranch: "develop", views: [{ baseRefName: "develop" }] });
-    expect((await merge(defaultNamed)).out).toMatchObject({ cleanup: "skipped" });
-    expect(defaultNamed.deletes).toHaveLength(0);
   });
 });
