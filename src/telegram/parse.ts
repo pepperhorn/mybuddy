@@ -21,14 +21,20 @@ export class NotFromOwner extends Error {
 }
 
 const ownerMessage = z.object({
-  message: z.object({
+  message: z.looseObject({
     from: z.object({ id: z.int().positive() }),
+    chat: z.object({ id: z.int() }),
     text: z.string().optional(),
     reply_to_message: z.unknown().optional(),
   }),
 });
-const repliedMessage = z.object({ text: z.string(), message_id: z.int().optional() });
+const repliedMessage = z.object({
+  from: z.object({ is_bot: z.literal(true) }),
+  text: z.string(),
+  message_id: z.int().positive(),
+});
 const typedId = /^#?(a[0-9a-z]{3})(?=\s|$)\s*/i;
+const commandPrefix = /^#?a[0-9a-z]{2,3}\s+(?=\/)/i;
 const headerId = /^#(a[0-9a-z]{3})(?=\s|$)/;
 const reference = /(?:^|\n)ref: ([a-f0-9]{32})$/;
 
@@ -46,14 +52,26 @@ function command(text: string): Parsed["verb"] {
 export function parseUpdate(update: unknown, s: State): Parsed {
   const parsed = ownerMessage.safeParse(update);
   if (!parsed.success) throw new NotFromOwner();
-  const { from, reply_to_message } = parsed.data.message;
-  if (from.id !== readTelegramConfig().user_id) throw new NotFromOwner();
-  const text = (parsed.data.message.text ?? "").trim();
+  const message = parsed.data.message;
+  const { from, chat, reply_to_message } = message;
+  const config = readTelegramConfig();
+  if (from.id !== config.user_id || chat.id !== config.chat_id) throw new NotFromOwner();
+  const text = (message.text ?? "").trim();
   const unknown: Parsed = { fromUserId: from.id, text, verb: "unknown" };
+  if (Object.keys(message).some((key) => key.startsWith("forward_from") ||
+      key === "forward_origin" || key === "forward_date" || key === "via_bot")) return unknown;
+
+  const commandText = text.replace(commandPrefix, "");
+  const verb = command(commandText);
+  if (verb !== "unknown") return { fromUserId: from.id, text: commandText, verb };
+
   const prefix = typedId.exec(text);
+  const instruction = prefix ? text.slice(prefix[0].length) : text;
+  if (!instruction) return unknown;
+
   const explicitId = prefix?.[1].toLowerCase();
   let alertId = explicitId;
-  let code: string | undefined;
+  let repliedText: string | undefined;
   let repliedId: number | undefined;
 
   if (reply_to_message !== undefined) {
@@ -65,21 +83,19 @@ export function parseUpdate(update: unknown, s: State): Parsed {
       if (!explicitId) return unknown;
       const block = body.split("\n\n").slice(1).find((part) => headerId.exec(part)?.[1] === explicitId);
       if (!block) return unknown;
-      code = reference.exec(block)?.[1];
+      repliedText = block;
     } else {
       alertId = headerId.exec(body)?.[1];
       if (explicitId && alertId !== explicitId) return unknown;
-      code = reference.exec(body)?.[1];
+      repliedText = body;
     }
   }
-  if (!alertId) return { ...unknown, verb: command(text) };
+  if (!alertId) return unknown;
   const alert = s.alerts[alertId];
   if (!alert || alert.status === "resolved" || s.heldAlerts.includes(alertId)) return unknown;
-  if (reply_to_message !== undefined && alert.telegramMessageId !== undefined &&
-      alert.telegramMessageId !== repliedId) return unknown;
+  if (repliedId !== undefined && alert.telegramMessageId !== repliedId) return unknown;
 
-  const instruction = prefix ? text.slice(prefix[0].length) : text;
-  if (!instruction) return unknown;
+  const code = repliedText === undefined ? undefined : reference.exec(repliedText)?.[1];
   const action = instruction.toLowerCase();
   const result = { fromUserId: from.id, text: instruction, alertId, ...(code === undefined ? {} : { code }) };
   if (/^(y|yes|approve|merge|ok)$/.test(action)) return { ...result, verb: "yes" };

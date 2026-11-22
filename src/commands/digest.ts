@@ -8,27 +8,35 @@ import { singleLine } from "../telegram/text";
 export async function run(args: string[], send: SendMessage = sendMessage): Promise<CommandResult> {
   if (args.length !== 0) throw new Error("Usage: digest");
   return withState(async (s: State & { digestThroughAuditId?: string }) => {
-    const entries = await readAudit();
-    const start = entries.findIndex((e) => e.id === s.digestThroughAuditId) + 1;
-    let message = "Mybuddy dry-run digest";
-    let lastId: string | undefined;
-    let count = 0;
+    const audit = await readAudit();
+    const start = audit.findIndex((entry) => entry.id === s.digestThroughAuditId) + 1;
+    const entries = audit.slice(start).filter((entry) => entry.outcome === "would");
+    const last = entries.at(-1);
+    if (!last) return { exit: 0, out: { sent: false, count: 0 } };
 
-    for (const entry of entries.slice(start)) {
-      if (entry.outcome !== "would") continue;
+    const lines = ["Mybuddy dry-run digest"];
+    let length = lines[0].length;
+
+    for (const entry of entries) {
       const context = [entry.project, entry.threadId].filter(Boolean).join(" / ");
-      const bullet = singleLine(
-        `${entry.at} ${context ? context + " — " : ""}${entry.did} (${entry.rule}). ${entry.saw}`, 650,
+      const line = "• " + singleLine(
+        `${entry.at} ${context ? context + " — " : ""}${entry.did} (${entry.rule}). ${entry.saw}`, 200,
       );
-      const candidate = message + "\n• " + bullet;
-      if (candidate.length > TELEGRAM_TEXT_LIMIT) break;
-      message = candidate;
-      lastId = entry.id;
-      count++;
+      if (length + 1 + line.length > TELEGRAM_TEXT_LIMIT) break;
+      lines.push(line);
+      length += 1 + line.length;
     }
-    if (!lastId) return { exit: 0, out: { sent: false, count: 0 } };
-    const { messageId } = await send(message);
-    s.digestThroughAuditId = lastId;
-    return { exit: 0, out: { sent: true, count, messageId } };
+    let omitted = entries.length - (lines.length - 1);
+    if (omitted > 0) {
+      while (length + 1 + `…and ${omitted} more`.length > TELEGRAM_TEXT_LIMIT) {
+        length -= 1 + lines.pop()!.length;
+        omitted++;
+      }
+      lines.push(`…and ${omitted} more`);
+    }
+
+    const { messageId } = await send(lines.join("\n"));
+    s.digestThroughAuditId = last.id;
+    return { exit: 0, out: { sent: true, count: entries.length, messageId } };
   });
 }

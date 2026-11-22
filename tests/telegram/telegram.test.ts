@@ -47,8 +47,8 @@ const alertArgs = (thread = "thread-a", fingerprint = "head-a") => [
   "https://github.com/acme/studio/pull/12", "--head", "head-sha",
 ];
 const update = (text: string, original?: string, messageId?: number) => ({
-  message: { from: { id: 42 }, text, ...(original === undefined ? {} : {
-    reply_to_message: { text: original, message_id: messageId },
+  message: { chat: { id: 42 }, from: { id: 42 }, text, ...(original === undefined ? {} : {
+    reply_to_message: { from: { id: 99, is_bot: true }, text: original, message_id: messageId },
   }) },
 });
 const codeFrom = (text: string) => text.match(/\nref: (\w+)$/)![1];
@@ -195,17 +195,17 @@ test("digest includes only new would entries and retains the cursor on failed se
 
 test("parser maps commands and approval aliases, preserves relay text, and uses codes only from reply-to", async () => {
   const { alert, code } = await withState((s) => createAlert(s, {
-    threadId: "thread-a", project: "studio", kind: "attention", action: { type: "none" }, fingerprint: "x",
+    threadId: "thread-a", project: "studio", kind: "attention", action: { type: "none" }, fingerprint: "x", telegramMessageId: 7,
   }));
   const s = await readState();
   const original = `#${alert.id} · studio · title\nask\nref: ${code}`;
   for (const word of ["y", "yes", "approve", "merge", "OK"]) {
-    expect(parseUpdate(update(word, original), s)).toEqual({ fromUserId: 42, text: word, alertId: alert.id, code, verb: "yes" });
+    expect(parseUpdate(update(word, original, 7), s)).toEqual({ fromUserId: 42, text: word, alertId: alert.id, code, verb: "yes" });
     expect(parseUpdate(update(`#${alert.id} ${word}`), s)).toEqual({ fromUserId: 42, text: word, alertId: alert.id, verb: "yes" });
   }
   for (const word of ["n", "no", "deny"]) expect(parseUpdate(update(`${alert.id} ${word}`), s).verb).toBe("no");
   for (const [word, minutes] of [["snooze 2h", 120], ["snooze 30m", 30]] as const) {
-    expect(parseUpdate(update(word, original), s)).toMatchObject({ verb: "snooze", snoozeMinutes: minutes });
+    expect(parseUpdate(update(word, original, 7), s)).toMatchObject({ verb: "snooze", snoozeMinutes: minutes });
   }
   for (const [word, verb] of [["/status", "status"], ["/pause", "pause"], ["/resume", "resume"],
     ["/dryrun on", "dryrun_on"], ["/dryrun off", "dryrun_off"], ["ordinary text", "unknown"]] as const) {
@@ -215,14 +215,72 @@ test("parser maps commands and approval aliases, preserves relay text, and uses 
   expect(parseUpdate(update("ordinary text", "unrelated reply"), s).verb).toBe("unknown");
   expect(parseUpdate(update("a000 y"), s).verb).toBe("unknown");
   s.alerts[alert.id].status = "resolved";
-  expect(parseUpdate(update("y", original), s)).toEqual({ fromUserId: 42, text: "y", verb: "unknown" });
+  expect(parseUpdate(update("y", original, 7), s)).toEqual({ fromUserId: 42, text: "y", verb: "unknown" });
 });
 
 test("parser throws NotFromOwner for a non-message or a different sender", async () => {
   const s = await readState();
   expect(() => parseUpdate({ edited_message: update("/pause").message }, s)).toThrow(NotFromOwner);
-  expect(() => parseUpdate({ message: { from: { id: 43 }, text: "/pause" } }, s)).toThrow(NotFromOwner);
+  expect(() => parseUpdate({ message: { ...update("/pause").message, from: { id: 43 } } }, s)).toThrow(NotFromOwner);
   expect(() => parseUpdate(null, s)).toThrow(NotFromOwner);
+});
+
+async function approvalFixture(telegramMessageId?: number) {
+  const { alert, code } = await withState((s) => createAlert(s, {
+    threadId: "thread-a", project: "studio", kind: "approval", action: { type: "approve" },
+    fingerprint: "pending", telegramMessageId,
+  }));
+  return { id: alert.id, original: `#${alert.id} · studio · title\nref: ${code}`, state: await readState() };
+}
+
+test("the owner replying in a group with a colliding message id is rejected", async () => {
+  const { id, state } = await approvalFixture(7);
+  const spoofed = update("y", `#${id} · studio · harmless\nref: ${"0".repeat(32)}`, 7).message;
+  const group = { ...spoofed, chat: { id: -100123, type: "supergroup" }, reply_to_message: {
+    ...spoofed.reply_to_message, from: { id: 123, is_bot: false },
+  } };
+  expect(() => parseUpdate({ message: group }, state)).toThrow(NotFromOwner);
+  const { chat, ...withoutChat } = spoofed;
+  expect(() => parseUpdate({ message: withoutChat }, state)).toThrow(NotFromOwner);
+});
+
+test("a non-bot or unverifiable reply contributes neither an alert id nor a code", async () => {
+  const { original, state } = await approvalFixture(7);
+  const reply = update("y", original, 7).message;
+  const unknown = { fromUserId: 42, text: "y", verb: "unknown" } as const;
+  for (const from of [{ id: 99, is_bot: false }, undefined]) {
+    expect(parseUpdate({ message: { ...reply, reply_to_message: { ...reply.reply_to_message, from } } }, state))
+      .toEqual(unknown);
+  }
+  expect(parseUpdate(update("y", original, 8), state)).toEqual(unknown);
+  expect(parseUpdate(update("y", original), state)).toEqual(unknown);
+});
+
+test("a reply to an alert without a stored Telegram id contributes neither an alert id nor a code", async () => {
+  const { original, state } = await approvalFixture();
+  expect(parseUpdate(update("y", original, 7), state)).toEqual({ fromUserId: 42, text: "y", verb: "unknown" });
+});
+
+test("commands take precedence over reply, typed id and alert state", async () => {
+  const { id, original, state } = await approvalFixture(7);
+  for (const [text, verb] of [["/status", "status"], ["/pause", "pause"], ["/resume", "resume"],
+    ["/dryrun on", "dryrun_on"], ["/dryrun off", "dryrun_off"]] as const) {
+    const expected = { fromUserId: 42, text, verb };
+    expect(parseUpdate(update(text, original, 7), state)).toEqual(expected);
+    expect(parseUpdate(update(`#${id} ${text}`), state)).toEqual(expected);
+    expect(parseUpdate(update(`#${id} ${text}`, original, 8), state)).toEqual(expected);
+    expect(parseUpdate(update(`#a41 ${text}`), state)).toEqual(expected);
+  }
+});
+
+test.each(["forward_origin", "forward_from", "forward_from_chat", "forward_from_message_id",
+  "forward_date", "via_bot"])("messages with %s cannot act as owner instructions", async (field) => {
+  const { id, original, state } = await approvalFixture(7);
+  for (const text of [`#${id} y`, "/pause"]) {
+    const { message } = update(text, original, 7);
+    expect(parseUpdate({ message: { ...message, [field]: null } }, state))
+      .toEqual({ fromUserId: 42, text, verb: "unknown" });
+  }
 });
 
 test.each([false, true])("normal CLI output keeps alert codes private when send fails: %s", async (reject) => {
@@ -289,18 +347,25 @@ test("a snoozed alert remains deduplicated and receives its pending reminder aft
   expect(Object.values((await readState()).alerts)[0]).toMatchObject({ status: "open", remindedAt: "2026-11-22T06:00:00.000Z" });
 });
 
-test("a digest resumes from the last delivered entry when entries exceed one message", async () => {
-  for (let i = 0; i < 8; i++) {
-    await audit({ saw: "x".repeat(700), did: `Decision ${i}.`, rule: "dry-run", outcome: "would" });
-  }
+test("a digest counts overflow once and catches up even when the next audit batch is large", async () => {
+  const entry = { saw: "x".repeat(700) + "\nsecond line", did: "Would act", rule: "dry-run", outcome: "would" } as const;
+  for (let i = 0; i < 30; i++) await audit({ ...entry, did: `Decision ${i}.` });
+  await expect(digest([], send)).resolves.toMatchObject({ out: { sent: true, count: 30 } });
   await digest([], send);
-  await digest([], send);
+  expect(messages).toHaveLength(1);
+  const lines = messages[0].text.split("\n");
+  const listed = lines.slice(1, -1);
+  expect(messages[0].text.length).toBeLessThanOrEqual(4096);
+  expect(listed).toHaveLength(20);
+  expect(listed.every((line) => line.startsWith("• ") && line.length <= 202)).toBe(true);
+  expect(lines.at(-1)).toBe("…and 10 more");
+
+  await audit({ ...entry, did: "New decision" });
   await digest([], send);
   expect(messages).toHaveLength(2);
-  expect(messages.every(({ text }) => text.length <= 4096)).toBe(true);
-  for (let i = 0; i < 8; i++) {
-    expect(messages.filter(({ text }) => text.includes(`Decision ${i}.`))).toHaveLength(1);
-  }
+  expect(messages[1].text).toContain("New decision");
+  expect(messages[1].text).not.toContain("Decision ");
+  expect(messages[1].text).not.toContain("…and");
 });
 
 test("delivery is retained if the audit append fails", async () => {
