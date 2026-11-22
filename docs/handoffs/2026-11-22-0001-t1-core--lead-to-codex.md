@@ -46,5 +46,11 @@ None.
 ---
 ## Receiver ack
 
+Acknowledged by Codex on 2026-11-22. I will build the Bun CLI scaffold and
+the plan's shared policy, state, audit, alert and counter interfaces. I will
+implement the state and log commands, verify the state lock across processes,
+and keep changes within the T1 file list. I will commit a return handoff and
+open the requested draft PR. No open questions.
+
 ---
 ## Return (implementer → lead; fill in when done, or in a separate …-to-lead.md)
