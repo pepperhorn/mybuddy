@@ -11,7 +11,7 @@ Next ID: 0002
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0001-t3 | Supervisor gates and reconciliation | changes-requested | child 0001-t3-fix-r2 | claudeAgent/claude-sonnet-5-5 | orch/0001-t3-gates | [#2](https://github.com/pepperhorn/mybuddy/pull/2) | /home/shaun/.t3/worktrees/mybuddy/t3-1533d22d-33c9cacff9f1b6b3 (head f63e6c5) | task `node:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t3-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t3-impl-r1` | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | return handoff at dc9251d: docs/handoffs/2026-11-22-0001-t3-gates--claude-to-lead.md | 2026-11-22 |
+| 0001-t3 | Supervisor gates and reconciliation | in-review | review 0001-t3-review-r3 | claudeAgent/claude-sonnet-5-5 | orch/0001-t3-gates | [#2](https://github.com/pepperhorn/mybuddy/pull/2) | /home/shaun/.t3/worktrees/mybuddy/t3-1533d22d-33c9cacff9f1b6b3 (head 9e72385) | task `node:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t3-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t3-impl-r1` | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | return handoff at dc9251d: docs/handoffs/2026-11-22-0001-t3-gates--claude-to-lead.md | 2026-11-22 |
 | 0001-t4 | Supervisor inbound, prompts, setup, runbook | planned | child 0001-t3 (dependency) | codex/gpt-6.2-sol | orch/0001-t4-prompts | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | | 2026-11-22 |
 
 ## Done / closed
@@ -40,6 +40,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-22 0001-t3 changes-requested→in-review — fix pushed at 9e72385, 124 tests pass; review r3 delegated (0001-t3-review-r3)
 2026-11-22 0001-t2 in-review→ready→merged→closed — review r3 approve at 70dccab (pullrequestreview-6009716961); PR #3 squash-merged as 5fa4ee7 under Shaun's 0001 merge approval; verify passes on main
 2026-11-22 0001-t3 in-review→changes-requested — review r2 at f63e6c5 (pullrequestreview-6009713769): checks not bound to the head SHA, diff evidence not bound to base/head commits, merge could run before a durable audit record, ambiguous zero-check result, usage failures unaudited; implementer resumed (0001-t3-fix-r2). Lead accepted the residual base-retarget race with a post-merge alarm
 2026-11-22 0001-t2 changes-requested→in-review — fix pushed at 70dccab, 56 tests pass; review r3 delegated (0001-t2-review-r3)
