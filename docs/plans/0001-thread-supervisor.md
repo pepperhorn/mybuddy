@@ -216,7 +216,8 @@ humanSpoke(s: State, threadId: string, at: string): void  // autoCount = 0
     capability is `ask`; under dry-run audits `would` and returns
     `{allowed: false, dryRun: true}` without bumping; otherwise audits `done`
     and returns `{allowed: true, marker: "[mybuddy #<auditId>]"}`.
-    `--human --alert <id>` (a relayed Telegram decision) skips the capability
+    `--human --alert <id> --code-file <path>` (a relayed Telegram decision; the
+    code must verify with `verifyAlertCode`, as for merges) skips the capability
     mode, cap and dry-run checks, calls `humanSpoke`, and still audits.
   - `buddy reconcile --thread <id> --markers <id,id,…>`: any marker id with
     no audit entry sets `paused = true`, audits it, and returns
