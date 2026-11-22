@@ -102,7 +102,7 @@ Related words: **"park"** means write a handoff addressed to `future` and set th
 ## 6. Definition of done (implementer)
 
 - [ ] Acceptance criteria in the handoff are met
-- [ ] Verification commands pass: `TODO: set verify command`
+- [ ] Verification commands pass: `bun test && bunx tsc --noEmit`
 - [ ] Only the files you own were changed (`git diff --stat main...HEAD`)
 - [ ] Return handoff written and committed on your branch
 - [ ] Branch pushed and draft PR opened; its body links the handoffs and pastes the verification output

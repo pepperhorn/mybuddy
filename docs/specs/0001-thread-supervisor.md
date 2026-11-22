@@ -1,6 +1,8 @@
-# Mybuddy: T3 Code thread supervisor — design
+# 0001 — Mybuddy: T3 Code thread supervisor
 
-Date: 2026-11-22. Status: awaiting approval.
+- **Status:** approved (Shaun, 2026-11-22)
+- **Ledger:** 0001 · **Plan:** ../plans/0001-thread-supervisor.md
+- **Author:** lead · **Date:** 2026-11-22
 
 ## Intent
 
@@ -285,3 +287,34 @@ Sweep and inbound runs can overlap, so `buddy state` writes take a file lock.
 - Sweep cost: a run every 10 minutes uses tokens even when nothing changed.
   The unchanged-thread check keeps runs short; the interval is a policy
   setting.
+
+## Acceptance criteria
+
+- [ ] AC1 — `policy.yaml` loads and validates; per-project overrides resolve
+  over the defaults in this spec; an invalid file fails with a named field.
+- [ ] AC2 — State writes are locked read-modify-write; two concurrent writers
+  lose no update. Every decision appends one line to `audit.jsonl`.
+- [ ] AC3 — `buddy notify` sends one Telegram message per situation, appends a
+  random code to the message, stores only its hash, never prints the code,
+  does not resend for an unchanged situation, and reminds once after 4 hours.
+- [ ] AC4 — `buddy gate merge` merges only when every condition in "Policy"
+  holds, judged from GitHub's data. With a valid alert code it applies the
+  "What a Telegram `y` overrides" rules and refuses if the head SHA changed.
+  It is the only code that runs `gh pr merge`.
+- [ ] AC5 — `buddy gate approve` and `buddy gate answer` enforce the capability
+  setting, pause, dry-run and the shared cap of 3, and reset the cap only
+  when Shaun speaks.
+- [ ] AC6 — Inbound handling turns a Telegram update into exactly one action
+  per "Inbound", merges only for a reply-to with a matching code, and asks
+  which alert when the text is ambiguous.
+- [ ] AC7 — `buddy reconcile` pauses the supervisor and sends an urgent alert
+  when a `[mybuddy]` message has no audit entry.
+- [ ] AC8 — `prompts/sweep.md` and `prompts/inbound.md` implement "Sweep" and
+  "Inbound" using only `buddy` and the T3 tools; `scripts/setup.ts` registers
+  the Telegram webhook and sends a test message; `README.md` is the runbook.
+- [ ] AC9 — `bun test && bunx tsc --noEmit` passes; no secret value appears
+  in the repo, in command output, or in the audit log.
+
+## Open questions
+
+None.
