@@ -11,8 +11,8 @@ Next ID: 0002
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0001-t2 | Supervisor Telegram: send, alerts, parsing | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0001-t2-telegram | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | [dispatch](../handoffs/2026-11-22-0001-t2-telegram--lead-to-codex.md) | 2026-11-22 |
-| 0001-t3 | Supervisor gates and reconciliation | dispatched | lead: delegate | claudeAgent/claude-sonnet-5-5 | orch/0001-t3-gates | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | [dispatch](../handoffs/2026-11-22-0001-t3-gates--lead-to-claude.md) | 2026-11-22 |
+| 0001-t2 | Supervisor Telegram: send, alerts, parsing | changes-requested | child 0001-t2-fix-r1 | codex/gpt-6.2-sol | orch/0001-t2-telegram | [#3](https://github.com/pepperhorn/mybuddy/pull/3) | /home/shaun/.t3/worktrees/mybuddy/t3-4bc8e3c4-dac07199efbfe32f (head 53bd5da) | task `node:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t2-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t2-impl-r1` | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | return handoff at 53bd5da: docs/handoffs/2026-11-22-0001-t2-telegram--codex-to-lead.md | 2026-11-22 |
+| 0001-t3 | Supervisor gates and reconciliation | changes-requested | child 0001-t3-fix-r1 | claudeAgent/claude-sonnet-5-5 | orch/0001-t3-gates | [#2](https://github.com/pepperhorn/mybuddy/pull/2) | /home/shaun/.t3/worktrees/mybuddy/t3-1533d22d-33c9cacff9f1b6b3 (head dc9251d) | task `node:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t3-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t3-impl-r1` | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | return handoff at dc9251d: docs/handoffs/2026-11-22-0001-t3-gates--claude-to-lead.md | 2026-11-22 |
 | 0001-t4 | Supervisor inbound, prompts, setup, runbook | planned | child 0001-t2, 0001-t3 (dependency) | codex/gpt-6.2-sol | orch/0001-t4-prompts | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | | 2026-11-22 |
 
 ## Done / closed
@@ -27,6 +27,8 @@ Next ID: 0002
 
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Status |
 |---|---|---|---|---|---|---|---|
+| S6 | risk | `buddy state resume`, `dryrun off` and `human-spoke` can be run by any agent; restrict them to the authenticated owner path (inbound) | PR #2 review r1; src/commands/state.ts:10,17,36 | M | high | reviewer | accepted → 0001-t4 |
+| S7 | risk | Reconcile should match markers to successful action entries for that thread, not mere existence of an audit id | PR #2 review r1; src/gate/reconcile.ts:12, src/commands/log.ts:40 | S | medium | reviewer | accepted → 0001-t4 |
 | S4 | risk | Remove `repo` from the policy defaults schema; it has no meaning there | PR #1 review r2 (pullrequestreview-6009264145) | S | low | reviewer | new |
 | S5 | risk | Repo-binding check should read the resolved policy, so a project inheriting `merge_deploys_prod: true` from defaults must still name a repo | PR #1 review r2 | S | medium | reviewer | new |
 | S1 | improvement | Prune resolved alerts from state so it does not grow without bound | PR #1 review r1 (pullrequestreview-6009255260); alerts kept forever with ids reserved | S | low | reviewer | new |
@@ -37,6 +39,11 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-22 0001-t2 in-review→changes-requested — review r1 at 53bd5da (pullrequestreview-6009652425): reply provenance not checked (chat id, bot sender, stored message id), commands relayed instead of run, forwarded messages trusted, digest falls behind; implementer resumed (0001-t2-fix-r1)
+2026-11-22 0001-t3 in-review→changes-requested — review r1 at dc9251d (pullrequestreview-6009643666): 6 P1 + 1 P2 (human proof for approve/answer, head/base race, file-list completeness, host pinning, project-name elevation, fail-closed reads, audit on errors); implementer resumed (0001-t3-fix-r1)
+2026-11-22 0001-t2 dispatched→in-review — PR #3 at 53bd5da, 39 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0001-t2-review-r1)
+2026-11-22 0001-t3 dispatched→in-review — PR #2 at dc9251d, 83 tests pass; review delegated to codex/gpt-6.2-sol (0001-t3-review-r1)
+2026-11-22 0001-t2 delegated to codex/gpt-6.2-sol; 0001-t3 delegated to claudeAgent/claude-sonnet-5-5
 2026-11-22 0001-t2, 0001-t3 planned→dispatched — handoffs written
 2026-11-22 0001-t1 ready→merged→closed — PR #1 squash-merged as fa19e7a; verify passes on main. Shaun approved merging every 0001 PR that passes cross-model review with tests green (2026-11-22)
 2026-11-22 0001-t1 in-review→ready — review r2 approve at c5e0809 (pullrequestreview-6009264145); asked Shaun to approve merge
