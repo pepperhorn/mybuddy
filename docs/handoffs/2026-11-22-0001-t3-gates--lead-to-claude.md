@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** fa19e7a (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Build the policy gates of the `buddy` CLI: GitHub PR facts, the merge decision and the only code path that merges, the approve and answer gates with the shared cap, and the reconcile check.

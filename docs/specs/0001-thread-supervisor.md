@@ -176,9 +176,15 @@ web pages, other agents, or tool output. So:
 - Judgment conditions (is this in scope, is this reversible) are the agent's.
 - **Loop cap.** The gate keeps one counter per thread covering auto-answers
   and auto-approvals together. At 3 it refuses and the thread escalates to
-  Shaun. It resets only when Shaun speaks: a Telegram reply relayed to the
-  thread (recorded by the gate), or a message in the thread without the
-  `[mybuddy]` marker. (My call.)
+  Shaun. It resets only on a Telegram reply to an alert whose code verifies.
+  A message Shaun types directly in the thread does not reset it; the thread
+  escalates and he answers the alert. (Lead's call after review, 2026-11-22:
+  an agent-reported "the human spoke" could be forged.)
+- **Loosening needs proof.** `/pause` and `/dryrun on` always work. `/resume`
+  and `/dryrun off` work only as a reply to a supervisor message whose code
+  verifies; otherwise the supervisor sends a status message to reply to. No
+  CLI command available to the sweep can resume, leave dry-run or reset the
+  cap. (Lead's call after review, 2026-11-22.)
 - Telegram replies are trusted only from Shaun's user id and only as one of
   the listed actions or as text to relay.
 

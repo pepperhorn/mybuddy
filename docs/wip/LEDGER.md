@@ -11,13 +11,13 @@ Next ID: 0002
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0001-t3 | Supervisor gates and reconciliation | in-review | review 0001-t3-review-r5 | claudeAgent/claude-sonnet-5-5 | orch/0001-t3-gates | [#2](https://github.com/pepperhorn/mybuddy/pull/2) | /home/shaun/.t3/worktrees/mybuddy/t3-1533d22d-33c9cacff9f1b6b3 (head 3b8c4e1) | task `node:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t3-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t3-impl-r1` | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | return handoff at dc9251d: docs/handoffs/2026-11-22-0001-t3-gates--claude-to-lead.md | 2026-11-22 |
-| 0001-t4 | Supervisor inbound, prompts, setup, runbook | planned | child 0001-t3 (dependency) | codex/gpt-6.2-sol | orch/0001-t4-prompts | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | | 2026-11-22 |
+| 0001-t4 | Supervisor inbound, prompts, setup, runbook | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0001-t4-prompts | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | [dispatch](../handoffs/2026-11-22-0001-t4-prompts--lead-to-codex.md) | 2026-11-22 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0001-t3 | Supervisor gates and reconciliation | [#2](https://github.com/pepperhorn/mybuddy/pull/2) | 2026-11-22 (ab2d7e5) | 5 review rounds; branch deletion removed from scope; verify passes on main (172 tests) |
 | 0001-t2 | Supervisor Telegram: send, alerts, parsing | [#3](https://github.com/pepperhorn/mybuddy/pull/3) | 2026-11-22 (5fa4ee7) | 3 review rounds; verify passes on main (56 tests) |
 | 0001-t1 | Supervisor core: policy, state, audit, CLI | [#1](https://github.com/pepperhorn/mybuddy/pull/1) | 2026-11-22 (fa19e7a) | 2 review rounds; verify passes on main (22 tests) |
 
@@ -41,6 +41,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-22 0001-t4 planned→dispatched — handoff written, includes follow-ups S6, S7, S8
+2026-11-22 0001-t3 in-review→ready→merged→closed — review r5 approve at 3b8c4e1 (pullrequestreview-6009782760); PR #2 squash-merged as ab2d7e5 under Shaun's 0001 merge approval; verify passes on main
 2026-11-22 0001-t3 changes-requested→in-review — cleanup removed at 3b8c4e1, 172 tests pass; review r5 delegated (0001-t3-review-r5)
 2026-11-22 0001-t3 in-review→changes-requested — review r4 at cb82d8d (pullrequestreview-6009773292): round-3 findings fixed; two new ones, both in branch cleanup. Lead decision: remove branch deletion from the gate entirely (spec and plan updated); implementer resumed (0001-t3-fix-r4)
 2026-11-22 0001-t3 changes-requested→in-review — fix pushed at cb82d8d, 173 tests pass; review r4 delegated (0001-t3-review-r4)
