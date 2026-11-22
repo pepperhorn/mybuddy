@@ -46,8 +46,8 @@ None for T2.
 ## Return
 
 - **Outcome:** done
-- **Commits:** `301584c` receiver acknowledgment, `de4c190` implementation, `53bd5da` initial return, and the review fixes in the commit containing this update.
-- **Verification output:** 49 pass, 0 fail, 287 assertions across two files. TypeScript exited 0. The diff is limited to owned paths. Tests used mocked Telegram transport and synthetic chat settings.
+- **Commits:** `301584c` receiver acknowledgment, `de4c190` implementation, `53bd5da` initial return, `04eb9f0` first review fixes, and the second review fix in the commit containing this update.
+- **Verification output:** 56 pass, 0 fail, 315 assertions across two files. TypeScript exited 0. The diff is limited to owned paths. Tests used mocked Telegram transport and synthetic chat settings.
 - **Decisions made:**
   - Reply to a singleton alert with the response alone, or reply to a quiet-hours batch with the alert ID and response, for example `#a123 y`. Parsing checks the configured sender and chat. Quoted alerts require a bot sender and an exact match to a stored Telegram message ID. Typed IDs without a reply carry no approval code. The merge gate remains responsible for verifying the hash.
   - Held alerts receive a new approval code at delivery because the initial plaintext code was discarded. Reminders point to the original message to preserve its code. A flush with no held alerts can send one due reminder because the sweep skips unchanged threads.
@@ -64,3 +64,9 @@ The [changes-requested review](https://github.com/pepperhorn/mybuddy/pull/3#pull
 2. Supported commands take precedence over alert replies and typed IDs. The tests cover all five command forms, including a reply with a mismatched message ID and the short example `#a41`.
 3. Forwarded and via-bot messages yield `unknown` with neither an alert ID nor a code. The tests cover forwarding metadata by field presence and exercise both approvals and commands.
 4. The digest includes as many short activity lines as fit and accounts for every omitted entry in the footer and cursor. A 30-entry fixture verifies a single digest followed by a clean run and delivery of a newly appended entry.
+
+## PR #3 round 2 review fix
+
+The [second review](https://github.com/pepperhorn/mybuddy/pull/3#pullrequestreview-6009694175) found that malformed or noncanonical slash commands could become alert relays. Slash input is now handled before alert parsing, including after an alert ID. Command matching trims and collapses whitespace, ignores case, and removes a Telegram `@botname` suffix from the command word. Unknown or malformed slash input yields `unknown` without an alert ID or approval code.
+
+Seven regression cases failed before the fix. They cover plain input, a reply to an open alert, an alert ID prefix, and both reply and prefix together.

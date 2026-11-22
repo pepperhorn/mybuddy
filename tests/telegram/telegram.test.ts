@@ -273,6 +273,28 @@ test("commands take precedence over reply, typed id and alert state", async () =
   }
 });
 
+const slashCases = [
+  ["/pause@botname", "pause"],
+  ["/dryrun  on", "dryrun_on"],
+  ["/dryrun", "unknown"],
+  ["/status please", "unknown"],
+  ["  /DRYRUN@MyBuddy_Bot\t OFF  ", "dryrun_off"],
+  ["/dryrun maybe", "unknown"],
+  ["/unexpected", "unknown"],
+] as const;
+
+test.each(slashCases)("slash input %s stays on the command path", async (text, verb) => {
+  const { id, original, state } = await approvalFixture(7);
+  const prefixed = `#${id} ${text}`;
+  const trimmed = text.trim();
+  expect(parseUpdate(update(text), state)).toEqual({ fromUserId: 42, text: trimmed, verb });
+  expect(parseUpdate(update(text, original, 7), state)).toEqual({ fromUserId: 42, text: trimmed, verb });
+  for (const input of [update(prefixed), update(prefixed, original, 7)]) {
+    const expectedText = verb === "unknown" ? prefixed.trim() : trimmed;
+    expect(parseUpdate(input, state)).toEqual({ fromUserId: 42, text: expectedText, verb });
+  }
+});
+
 test.each(["forward_origin", "forward_from", "forward_from_chat", "forward_from_message_id",
   "forward_date", "via_bot"])("messages with %s cannot act as owner instructions", async (field) => {
   const { id, original, state } = await approvalFixture(7);

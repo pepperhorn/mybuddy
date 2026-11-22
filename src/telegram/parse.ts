@@ -39,7 +39,8 @@ const headerId = /^#(a[0-9a-z]{3})(?=\s|$)/;
 const reference = /(?:^|\n)ref: ([a-f0-9]{32})$/;
 
 function command(text: string): Parsed["verb"] {
-  switch (text.toLowerCase()) {
+  const normalized = text.trim().replace(/\s+/gu, " ").replace(/^(\/\w+)@\w+(?= |$)/, "$1").toLowerCase();
+  switch (normalized) {
     case "/status": return "status";
     case "/pause": return "pause";
     case "/resume": return "resume";
@@ -62,8 +63,10 @@ export function parseUpdate(update: unknown, s: State): Parsed {
       key === "forward_origin" || key === "forward_date" || key === "via_bot")) return unknown;
 
   const commandText = text.replace(commandPrefix, "");
-  const verb = command(commandText);
-  if (verb !== "unknown") return { fromUserId: from.id, text: commandText, verb };
+  if (commandText.startsWith("/")) {
+    const verb = command(commandText);
+    return verb === "unknown" ? unknown : { fromUserId: from.id, text: commandText, verb };
+  }
 
   const prefix = typedId.exec(text);
   const instruction = prefix ? text.slice(prefix[0].length) : text;
