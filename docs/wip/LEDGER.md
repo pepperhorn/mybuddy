@@ -11,7 +11,7 @@ Next ID: 0002
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0001-t1 | Supervisor core: policy, state, audit, CLI | dispatched | child 0001-t1-impl-r1 | codex/gpt-6.2-sol | orch/0001-t1-core | | | task `node:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t1-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t1-impl-r1` | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | [dispatch](../handoffs/2026-11-22-0001-t1-core--lead-to-codex.md) | 2026-11-22 |
+| 0001-t1 | Supervisor core: policy, state, audit, CLI | in-review | review 0001-t1-review-r1 | codex/gpt-6.2-sol | orch/0001-t1-core | [#1](https://github.com/pepperhorn/mybuddy/pull/1) | /home/shaun/.t3/worktrees/mybuddy/t3-907b1231-c131e4f696924764 (head df7913f) | task `node:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t1-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab30c2104-78d5-435d-9516-77ee8e27f9df%3Adelegate-task%3A0001-t1-impl-r1` | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | return handoff at df7913f: docs/handoffs/2026-11-22-0001-t1-core--codex-to-lead.md | 2026-11-22 |
 | 0001-t2 | Supervisor Telegram: send, alerts, parsing | planned | child 0001-t1 (dependency) | codex/gpt-6.2-sol | orch/0001-t2-telegram | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | | 2026-11-22 |
 | 0001-t3 | Supervisor gates and reconciliation | planned | child 0001-t1 (dependency) | claudeAgent/claude-sonnet-5-5 | orch/0001-t3-gates | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | | 2026-11-22 |
 | 0001-t4 | Supervisor inbound, prompts, setup, runbook | planned | child 0001-t2, 0001-t3 (dependency) | codex/gpt-6.2-sol | orch/0001-t4-prompts | | | | [spec](../specs/0001-thread-supervisor.md) | [plan](../plans/0001-thread-supervisor.md) | | 2026-11-22 |
@@ -32,6 +32,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-22 0001-t1 dispatched→in-review — PR #1 at df7913f, 19 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0001-t1-review-r1)
 2026-11-22 0001-t1 dispatched — delegated to codex/gpt-6.2-sol (0001-t1-impl-r1)
 2026-11-22 0001-t1 planned→dispatched — handoff written
 2026-11-22 0001 proposed→planned — spec approved by Shaun; plan has 4 tasks
