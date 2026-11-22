@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** fa19e7a (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Build the Telegram side of the `buddy` CLI: a client that sends messages, the `notify` command that creates alerts with a hidden code and avoids repeats, the `digest` command, and a parser that turns a Telegram update into a typed action.
@@ -45,6 +45,13 @@ None.
 
 ---
 ## Receiver ack
+
+I will implement the Telegram client, alert delivery and reminders, quiet-hours
+flush, dry-run digest, and owner-checked update parsing for T2. I will stay
+within the listed files and verify against AC3, AC9, and the T2 criteria using
+synthetic inputs and injected transport. I will keep approval codes in outgoing
+Telegram text and persist only their hashes. No open questions.
+
 
 ---
 ## Return (implementer → lead; fill in when done, or in a separate …-to-lead.md)

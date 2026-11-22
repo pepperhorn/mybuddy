@@ -1,0 +1,213 @@
+import { createHash, randomBytes } from "node:crypto";
+import { parseArgs } from "node:util";
+import { z } from "zod";
+import type { CommandResult } from "../cli";
+import { createAlert } from "../core/alerts";
+import { audit } from "../core/audit";
+import { inQuietHours, loadPolicy } from "../core/policy";
+import { withState } from "../core/state";
+import type { Alert, AlertAction, AuditEntry, Policy, State } from "../core/types";
+import { sendMessage, TELEGRAM_TEXT_LIMIT, type SendMessage } from "../telegram/client";
+import { batchHeading, singleLine } from "../telegram/text";
+
+const fields = z.object({
+  thread: z.string().trim().min(1),
+  project: z.string().trim().min(1),
+  title: z.string().trim().min(1),
+  kind: z.enum(["question", "approval", "merge", "attention"]),
+  ask: z.string().trim().min(1),
+  recommend: z.string().trim().min(1),
+  fingerprint: z.string().trim().min(1),
+  action: z.enum(["none", "merge", "approve", "answer"]).default("none"),
+  pr: z.string().trim().min(1).optional(),
+  head: z.string().trim().min(1).optional(),
+  request: z.string().trim().min(1).optional(),
+  urgent: z.boolean().optional(),
+});
+type Fields = z.infer<typeof fields>;
+const displayFields = z.object({ title: z.string(), ask: z.string(), recommend: z.string() });
+
+function actionFrom({ action, pr, head, request }: Fields): AlertAction {
+  if (action === "merge" && pr && head && request === undefined) {
+    return { type: "merge", prUrl: pr, headSha: head };
+  }
+  if (action === "answer" && request && pr === undefined && head === undefined) {
+    return { type: "answer", requestId: request };
+  }
+  if ((action === "approve" || action === "none") &&
+      pr === undefined && head === undefined && request === undefined) return { type: action };
+  throw new Error("Expected --action merge with --pr and --head, answer with --request, approve, or none");
+}
+
+function alertText(alert: Alert, code: string, batch = false): string {
+  const display = displayFields.safeParse(alert);
+  if (!display.success) throw new Error("Missing display fields for Telegram alert");
+  const { title, ask, recommend } = display.data;
+  const reply = batch ? `Reply: #${alert.id} y / n / or text to send to the thread`
+    : "Reply: y / n / or text to send to the thread";
+  return [
+    `#${alert.id} · ${singleLine(alert.project, 100)} · "${singleLine(title, 160)}"`,
+    singleLine(ask, 850),
+    `Recommend: ${singleLine(recommend, 240)}`,
+    reply,
+    `ref: ${code}`,
+  ].join("\n");
+}
+
+type Decision = Omit<AuditEntry, "id" | "at">;
+type Notification = { out: object; decision?: Decision };
+
+function alertResult(
+  alertId: string, sent: boolean, deduped: boolean, held: boolean, decision?: Decision,
+): Notification {
+  return { out: { alertId, sent, deduped, held }, decision };
+}
+
+function alertDecision(alert: Alert, did: string, rule: string): Decision {
+  return {
+    threadId: alert.threadId, project: alert.project,
+    saw: `Telegram alert #${alert.id} (${alert.kind})`, did, rule, outcome: "asked",
+  };
+}
+
+function reminderDue(alert: Alert, now: Date, reminderHours: number): boolean {
+  const available = alert.status === "open" ||
+    (alert.status === "snoozed" && Date.parse(alert.snoozeUntil ?? "") <= now.getTime());
+  return available && !alert.remindedAt && alert.telegramMessageId !== undefined &&
+    now.getTime() - Date.parse(alert.sentAt) >= reminderHours * 3_600_000;
+}
+
+async function remind(alert: Alert, now: Date, send: SendMessage): Promise<Decision> {
+  await send(`Reminder for #${alert.id}. Reply to the original alert above.`, {
+    replyTo: alert.telegramMessageId,
+  });
+  alert.status = "open";
+  delete alert.snoozeUntil;
+  alert.remindedAt = now.toISOString();
+  return alertDecision(alert, "Sent the unanswered-alert reminder", "telegram.reminder");
+}
+
+async function flush(s: State, policy: Policy, now: Date, send: SendMessage): Promise<Notification> {
+  if (inQuietHours(policy, now)) return { out: { sent: false, count: 0 } };
+  const held = [...new Set(s.heldAlerts)].map((id) => s.alerts[id]).filter((a) => a?.status === "open");
+  s.heldAlerts = held.map((a) => a.id);
+  if (held.length === 0) {
+    // The sweep skips unchanged threads and still calls --flush.
+    const due = Object.values(s.alerts).find((alert) => reminderDue(alert, now, policy.reminder_hours));
+    if (!due) return { out: { sent: false, count: 0 } };
+    const decision = await remind(due, now, send);
+    return { out: { sent: true, count: 1, reminded: due.id }, decision };
+  }
+
+  const batch = held.length > 1;
+  let message = batch ? batchHeading : "";
+  const delivered: Alert[] = [];
+  for (const alert of held) {
+    // The initial code was discarded when this alert was held. Only its
+    // replacement hash is persisted once Telegram accepts the outgoing batch.
+    const code = randomBytes(16).toString("hex");
+    const block = alertText(alert, code, batch);
+    const candidate = message ? message + "\n\n" + block : block;
+    if (candidate.length > TELEGRAM_TEXT_LIMIT) break;
+    message = candidate;
+    alert.codeHash = createHash("sha256").update(code).digest("hex");
+    delivered.push(alert);
+  }
+
+  const { messageId } = await send(message);
+  for (const alert of delivered) {
+    alert.telegramMessageId = messageId;
+    alert.sentAt = now.toISOString();
+  }
+  s.heldAlerts = s.heldAlerts.slice(delivered.length);
+  return {
+    out: { sent: true, count: delivered.length, messageId },
+    decision: {
+      saw: "Quiet hours ended", did: `Sent ${delivered.length} held Telegram alerts`,
+      rule: "telegram.quiet_hours", outcome: "asked",
+    },
+  };
+}
+
+async function notifyAlert(
+  s: State, args: Fields, action: AlertAction, quiet: boolean, now: Date,
+  reminderHours: number, send: SendMessage,
+): Promise<Notification> {
+  const active = Object.values(s.alerts).filter((a) => a.threadId === args.thread && a.status !== "resolved");
+  const existing = active.find((a) => a.fingerprint === args.fingerprint);
+  if (existing) {
+    const held = s.heldAlerts.includes(existing.id);
+    if (held) return alertResult(existing.id, false, true, true);
+    if (!quiet && reminderDue(existing, now, reminderHours)) {
+      const decision = await remind(existing, now, send);
+      return alertResult(existing.id, true, true, false, decision);
+    }
+    return alertResult(existing.id, false, true, false);
+  }
+
+  const { alert, code } = createAlert(s, {
+    threadId: args.thread, project: args.project, kind: args.kind, action, fingerprint: args.fingerprint,
+  });
+  Object.assign(alert, { title: args.title, ask: args.ask, recommend: args.recommend });
+  for (const superseded of active) superseded.status = "resolved";
+  const supersededIds = new Set(active.map((a) => a.id));
+  s.heldAlerts = s.heldAlerts.filter((id) => !supersededIds.has(id));
+  alert.sentAt = now.toISOString();
+  if (quiet) {
+    s.heldAlerts.push(alert.id);
+    return alertResult(alert.id, false, false, true,
+      alertDecision(alert, "Held Telegram alert", "telegram.quiet_hours"));
+  }
+  const { messageId } = await send(alertText(alert, code));
+  alert.telegramMessageId = messageId;
+  return alertResult(alert.id, true, false, false,
+    alertDecision(alert, "Sent Telegram alert", args.urgent ? "telegram.urgent" : "telegram.alert"));
+}
+
+async function commitNotification(fn: (state: State) => Promise<Notification>): Promise<CommandResult> {
+  const { out, decision } = await withState(fn);
+  // Preserve Telegram delivery state even if writing the audit log subsequently fails.
+  if (decision) await audit(decision);
+  return { exit: 0, out };
+}
+
+export async function run(
+  args: string[],
+  deps: { policy?: Policy; now?: Date; send?: SendMessage } = {},
+): Promise<CommandResult> {
+  const send = deps.send ?? sendMessage;
+  if (args[0] === "--text" && args.length === 2) return { exit: 0, out: await send(args[1]) };
+
+  const isFlush = args.length === 1 && args[0] === "--flush";
+  const policy = deps.policy ?? loadPolicy();
+  if (isFlush) return commitNotification((s) => {
+    const now = deps.now ?? new Date();
+    return flush(s, policy, now, send);
+  });
+
+  let values: unknown;
+  try {
+    const parsed = parseArgs({
+      args, tokens: true,
+      options: {
+        thread: { type: "string" }, project: { type: "string" }, title: { type: "string" },
+        kind: { type: "string" }, ask: { type: "string" }, recommend: { type: "string" },
+        fingerprint: { type: "string" }, action: { type: "string" }, pr: { type: "string" },
+        head: { type: "string" }, request: { type: "string" }, urgent: { type: "boolean" },
+      },
+    });
+    const names = parsed.tokens.map((token) => token.kind === "option" && token.name);
+    if (new Set(names).size !== names.length) throw new Error();
+    values = parsed.values;
+  } catch {
+    throw new Error("Invalid or duplicate notify options");
+  }
+  const parsed = fields.safeParse(values);
+  if (!parsed.success) throw new Error(`Missing or invalid --${String(parsed.error.issues[0].path[0])}`);
+  const input = parsed.data;
+  const action = actionFrom(input);
+  return commitNotification((s) => {
+    const now = deps.now ?? new Date();
+    return notifyAlert(s, input, action, !input.urgent && inQuietHours(policy, now), now, policy.reminder_hours, send);
+  });
+}
