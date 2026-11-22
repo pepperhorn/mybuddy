@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** fa19e7a (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Build the Telegram side of the `buddy` CLI: a client that sends messages, the `notify` command that creates alerts with a hidden code and avoids repeats, the `digest` command, and a parser that turns a Telegram update into a typed action.
