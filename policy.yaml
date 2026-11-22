@@ -1,0 +1,22 @@
+dry_run: true
+sweep_interval_minutes: 10
+reminder_hours: 4
+digest_times: ["09:00", "17:00"]
+ignore_projects: []
+defaults:
+  answer_questions: auto
+  approve_work: auto
+  merge: auto
+  merge_max_lines: 100
+  merge_method: squash
+  merge_deploys_prod: false
+  deny_paths:
+    - ".github/workflows/**"
+    - "**/migrations/**"
+    - "**/.env*"
+    - "**/*secret*"
+    - "**/Dockerfile*"
+    - "**/docker-compose*.yml"
+    - "**/coolify*"
+  auto_cap: 3
+projects: {}
