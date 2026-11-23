@@ -7,7 +7,7 @@
 - **Dispatch** [0002 lead to Codex](2026-11-24-0002-thread-position-edges--lead-to-codex.md)
 - **Branch** `orch/0002-thread-position-edges`
 - **Worktree** `/home/shaun/.t3/worktrees/mybuddy/t3-87276894-1968bb4533c4436e`
-- **PR** [Branch PR lookup](https://github.com/pepperhorn/mybuddy/pulls?q=is%3Apr+head%3Aorch%2F0002-thread-position-edges)
+- **PR** [Draft PR #5](https://github.com/pepperhorn/mybuddy/pull/5)
 - **Base** `ee39ea6` with dispatch at `e61e102`
 - **Implementation** `9034377`
 - **Status** ready for review
