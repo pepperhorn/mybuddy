@@ -11,7 +11,7 @@ Next ID: 0003
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0002 | [quick] Threads are never skipped at position edge cases (S10, S11) | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0002-thread-position-edges | | | | | | [quick](../handoffs/2026-11-24-0002-thread-position-edges--lead-to-codex.md) | 2026-11-24 |
+| 0002 | [quick] Threads are never skipped at position edge cases (S10, S11) | dispatched | child 0002-impl-r1 | codex/gpt-6.2-sol | orch/0002-thread-position-edges | | | task `node:delegated-task:command%3Amcp%3A0c058c2c-30d4-4b93-af58-7636b9c89e09%3Adelegate-task%3A0002-impl-r1`; thread `thread:delegated-task:command%3Amcp%3A0c058c2c-30d4-4b93-af58-7636b9c89e09%3Adelegate-task%3A0002-impl-r1` | | | [quick](../handoffs/2026-11-24-0002-thread-position-edges--lead-to-codex.md) | 2026-11-24 |
 
 ## Done / closed
 
@@ -45,6 +45,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0002 delegated to codex/gpt-6.2-sol (0002-impl-r1)
 2026-11-24 0002 proposed→dispatched — Shaun chose "fix first, then dry-run"; S10 and S11 as one quick item
 2026-11-24 0001 cleanup — Shaun approved: branches orch/0001-t1..t4 deleted locally and on origin (worktrees were already gone); webhook secret MYBUDDY_WEBHOOK_SECRET created in Infisical personal[prod]:/claude-telegram
 2026-11-22 0001-t4 in-review→ready→merged→closed — review r3 approve at e0a1f6c (pullrequestreview-6009991899); PR #4 squash-merged as c173081 under Shaun's 0001 merge approval; verify passes on main. All four 0001 tasks merged; go-live setup (Telegram chat, webhook secret, scheduled tasks) waits on Shaun
