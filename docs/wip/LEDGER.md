@@ -11,7 +11,7 @@ Next ID: 0003
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0002 | [quick] Threads are never skipped at position edge cases (S10, S11) | changes-requested | child 0002-fix-r1 | codex/gpt-6.2-sol | orch/0002-thread-position-edges | [#5](https://github.com/pepperhorn/mybuddy/pull/5) | /home/shaun/.t3/worktrees/mybuddy/t3-87276894-1968bb4533c4436e (head ec8f604) | task `node:delegated-task:command%3Amcp%3A0c058c2c-30d4-4b93-af58-7636b9c89e09%3Adelegate-task%3A0002-impl-r1`; thread `thread:delegated-task:command%3Amcp%3A0c058c2c-30d4-4b93-af58-7636b9c89e09%3Adelegate-task%3A0002-impl-r1` | | | return handoff at ec8f604: docs/handoffs/2026-11-24-0002-thread-position-edges--codex-to-lead.md | 2026-11-24 |
+| 0002 | [quick] Threads are never skipped at position edge cases (S10, S11) | in-review | review 0002-review-r2 | codex/gpt-6.2-sol | orch/0002-thread-position-edges | [#5](https://github.com/pepperhorn/mybuddy/pull/5) | /home/shaun/.t3/worktrees/mybuddy/t3-87276894-1968bb4533c4436e (head 9ce1107) | task `node:delegated-task:command%3Amcp%3A0c058c2c-30d4-4b93-af58-7636b9c89e09%3Adelegate-task%3A0002-impl-r1`; thread `thread:delegated-task:command%3Amcp%3A0c058c2c-30d4-4b93-af58-7636b9c89e09%3Adelegate-task%3A0002-impl-r1` | | | return handoff at ec8f604: docs/handoffs/2026-11-24-0002-thread-position-edges--codex-to-lead.md | 2026-11-24 |
 
 ## Done / closed
 
@@ -45,6 +45,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0002 changes-requested→in-review — fix pushed at 9ce1107, 244 tests pass; review r2 delegated (0002-review-r2)
 2026-11-24 0002 in-review→changes-requested — review r1 at ec8f604 (pullrequestreview-6030578577): check-position ignores reconciledPosition, so a thread below its reconciled checkpoint is not flagged; plus stable alert fingerprint and empty threads; implementer resumed (0002-fix-r1)
 2026-11-24 0002 dispatched→in-review — PR #5 at ec8f604, 240 tests pass; lead authorised narrow edits to src/core/state.ts and counter.ts; review delegated to claudeAgent/claude-opus-5-5 (0002-review-r1)
 2026-11-24 0002 delegated to codex/gpt-6.2-sol (0002-impl-r1)
