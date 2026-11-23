@@ -185,7 +185,13 @@ and consumed reconciliation markers. `buddy reconcile --thread <id>
 --markers <ids> --position <n>` saves checked markers with
 `reconciledPosition`. `buddy state set-position <thread> <n>` advances
 `lastPosition` after the sweep finishes the disposition. Re-checking an
-already reconciled range with its known markers is safe. `audit.jsonl`
+already reconciled range with its known markers is safe. With no
+`lastPosition`, the sweep reads from the start. Legacy rows with
+`lastPosition: 0` and no `reconciledPosition` also start there.
+`buddy state check-position <thread> <latest|none>` classifies the latest
+position against the saved disposition checkpoint. A missing latest position
+or one below the checkpoint triggers an attention alert and leaves both
+positions unchanged. `audit.jsonl`
 records decisions and identifies their origin. A thread marker comes from
 the command that authorized the action. `buddy log` creates informational
 entries.

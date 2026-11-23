@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { run as notify } from "../../src/commands/notify";
 import { createAlert, findOpenByFingerprint, verifyAlertCode } from "../../src/core/alerts";
 import { audit, readAudit } from "../../src/core/audit";
 import { bumpAuto, humanSpoke } from "../../src/core/counter";
@@ -232,8 +233,8 @@ describe("state and audit", () => {
     for (const contents of [
       "{broken",
       "{}",
-      '{"paused":false,"threads":{"a":{"autoCount":2}},"alerts":{},"heldAlerts":[]}',
-      '{"paused":false,"threads":{"__proto__":{"autoCount":2}},"alerts":{},"heldAlerts":[]}',
+      '{"paused":false,"threads":{"a":{"lastPosition":-1,"autoCount":2}},"alerts":{},"heldAlerts":[]}',
+      '{"paused":false,"threads":{"__proto__":{"lastPosition":"0","autoCount":2}},"alerts":{},"heldAlerts":[]}',
     ]) {
       await writeFile(path, contents);
       await expect(readState()).rejects.toThrow("state.json");
@@ -356,6 +357,65 @@ describe("alerts and counter", () => {
 });
 
 describe("CLI", () => {
+  test.each(["none", "6"])("latest position %s is inconsistent with a saved checkpoint at 7", async (latest) => {
+    await withState((s) => { s.threads.test = { lastPosition: 7, reconciledPosition: 8, autoCount: 0 }; });
+    const path = join(dir, "state.json");
+    const before = await readFile(path, "utf8");
+    expect(await cli("state", "check-position", "test", latest)).toEqual({ exit: 0, out: { status: "inconsistent" } });
+    expect(await readFile(path, "utf8")).toBe(before);
+    const alertArgs = [
+      "--thread", "test", "--project", "studio", "--title", "Fixture thread",
+      "--kind", "attention", "--ask", "The thread's position is inconsistent.",
+      "--recommend", "Inspect the thread's activity and saved checkpoint.",
+      "--fingerprint", `position-inconsistent:7:${latest}`,
+    ];
+    const messages: string[] = [];
+    const deps = {
+      policy: loadPolicy(await policyFile("{}")),
+      now: new Date("2026-11-24T12:00:00Z"),
+      send: async (message: string) => {
+        messages.push(message);
+        return { messageId: 1 };
+      },
+    };
+    expect(await notify(alertArgs, deps)).toMatchObject({ exit: 0, out: { sent: true } });
+    expect(await notify(alertArgs, deps)).toMatchObject({ exit: 0, out: { sent: false, deduped: true } });
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain("The thread's position is inconsistent.");
+    expect((await readState()).threads.test).toEqual({ lastPosition: 7, reconciledPosition: 8, autoCount: 0 });
+  });
+
+  test("check-position recognizes unchanged and changed dispositions using lastPosition", async () => {
+    await withState((s) => { s.threads.test = { lastPosition: 7, reconciledPosition: 8, autoCount: 0 }; });
+    expect(await cli("state", "check-position", "test", "7")).toEqual({ exit: 0, out: { status: "unchanged" } });
+    expect(await cli("state", "check-position", "test", "8")).toEqual({ exit: 0, out: { status: "changed" } });
+  });
+
+  test("a brand-new thread is uncheckpointed even if an auto counter was created", async () => {
+    const check = (latest: string) => cli("state", "check-position", "test", latest);
+    expect(await check("0")).toEqual({ exit: 0, out: { status: "new" } });
+    expect(Object.keys((await readState()).threads)).toEqual([]);
+    expect(await check("none")).toEqual({ exit: 0, out: { status: "inconsistent" } });
+    await withState((s) => { bumpAuto(s, "test", 3); });
+    expect((await readState()).threads.test).toEqual({ autoCount: 1 });
+    expect(await check("0")).toEqual({ exit: 0, out: { status: "new" } });
+    expect((await cli("state", "set-position", "test", "0")).exit).toBe(2);
+  });
+
+  test("legacy zero without reconciliation is read as no checkpoint", async () => {
+    const path = join(dir, "state.json");
+    const legacy = '{"paused":false,"threads":{"test":{"lastPosition":0,"autoCount":2}},"alerts":{},"heldAlerts":[]}';
+    await writeFile(path, legacy);
+    expect((await cli("state", "status")).out.threads.test).toEqual({ autoCount: 2 });
+    expect(await cli("state", "check-position", "test", "0")).toEqual({ exit: 0, out: { status: "new" } });
+    expect(await readFile(path, "utf8")).toBe(legacy);
+
+    expect((await cli("reconcile", "--thread", "test", "--markers", "", "--position", "0")).exit).toBe(0);
+    expect(await cli("state", "check-position", "test", "0")).toEqual({ exit: 0, out: { status: "new" } });
+    expect((await cli("state", "set-position", "test", "0")).exit).toBe(0);
+    expect(await cli("state", "check-position", "test", "0")).toEqual({ exit: 0, out: { status: "unchanged" } });
+  });
+
   test("state commands persist state across invocations from another directory", async () => {
     const status = async () => (await cli("state", "status")).out;
     expect((await status()).paused).toBe(false);
@@ -395,6 +455,8 @@ describe("CLI", () => {
     for (const args of [
       ["missing"], ["../core/state"], ["state", "pause", "extra"],
       ["state", "set-position", "test", "1e3"], ["state", "dryrun", "bad"],
+      ["state", "check-position", "test"], ["state", "check-position", "test", "none", "extra"],
+      ["state", "check-position", "test", "-1"], ["state", "check-position", "test", "9007199254740992"],
       ["log", "--saw", "needs review", "--did", "held", "--rule", "ask", "--outcome", "invalid"],
     ]) {
       expect(await cli(...args)).toEqual({ exit: 1, out: { error: expect.any(String) } });

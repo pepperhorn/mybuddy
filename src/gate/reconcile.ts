@@ -22,8 +22,8 @@ export async function reconcile(thread: string, markers: string[], position: num
       (await readAudit()).filter((e) => marksThreadAction(e, thread)).map((e) => e.id));
     const state = threadState(s, thread);
     const seen = new Set(state.reconciledMarkers ?? []);
-    const reconciledPosition = state.reconciledPosition ??
-      (state.reconciledMarkers !== undefined ? state.lastPosition : -1);
+    const legacyPosition = state.reconciledMarkers === undefined ? undefined : state.lastPosition;
+    const reconciledPosition = state.reconciledPosition ?? legacyPosition ?? -1;
     const replayed = position <= reconciledPosition;
     const batch = new Set<string>();
     const unknown: string[] = [];
@@ -59,7 +59,7 @@ export async function reconcile(thread: string, markers: string[], position: num
 export async function skipReconciliation(threadId: string, position: number): Promise<CommandResult> {
   return withState(async (s) => {
     const thread = threadState(s, threadId);
-    const previous = thread.reconciledPosition ?? thread.lastPosition;
+    const previous = thread.reconciledPosition ?? thread.lastPosition ?? -1;
     if (position < previous) {
       return { exit: 2, out: { reason: "Cannot move the reconciled position backward", reconciledPosition: previous } };
     }

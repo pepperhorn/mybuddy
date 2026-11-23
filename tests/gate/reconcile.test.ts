@@ -5,6 +5,7 @@ import { auditGate, auditInbound, readAudit } from "../../src/core/audit";
 import { readState } from "../../src/core/state";
 import { run } from "../../src/commands/reconcile";
 import { runGate } from "../../src/commands/gate";
+import { run as state } from "../../src/commands/state";
 import { parseMarkers } from "../../src/gate/reconcile";
 import { ctx, fakeGh, policyFile, PR_URL, useTempState } from "./helpers";
 
@@ -54,7 +55,7 @@ describe("buddy reconcile", () => {
 
   test("an empty marker list is ok; missing flags are errors", async () => {
     expect((await run(args("", 2), send)).exit).toBe(0);
-    expect((await readState()).threads.t1).toMatchObject({ lastPosition: 0, reconciledPosition: 2 });
+    expect((await readState()).threads.t1).toEqual({ autoCount: 0, reconciledPosition: 2, reconciledMarkers: [] });
     await expect(run(["--thread", "t1", "--markers", ""])).rejects.toThrow();
     await expect(run(args("", -1))).rejects.toThrow();
     await expect(run(["--thread", "t1"])).rejects.toThrow();
@@ -102,7 +103,7 @@ test("same-position marker retry is safe and saves the position with the marker"
   const a = await action("answer");
   expect((await run(args(a.id, 10), send)).exit).toBe(0);
   for (const pos of [10, 9]) expect(await run(args(a.id, pos), send)).toMatchObject({ exit: 0, out: { replayed: true } });
-  expect((await readState()).threads.t1).toMatchObject({ lastPosition: 0, reconciledPosition: 10, reconciledMarkers: [a.id] });
+  expect((await readState()).threads.t1).toMatchObject({ reconciledPosition: 10, reconciledMarkers: [a.id] });
 });
 
 test("legacy entries with no origin default to agent and cannot authorize a post", async () => {
@@ -121,7 +122,7 @@ test("a failed batch preserves both the previous checkpoint and marker set", asy
   const b = await action("answer");
   expect((await run(args(a.id, 7), send)).exit).toBe(0);
   expect((await run(args(`${b.id},ghost`, 8), send)).exit).toBe(2);
-  expect((await readState()).threads.t1).toMatchObject({ lastPosition: 0, reconciledPosition: 7, reconciledMarkers: [a.id] });
+  expect((await readState()).threads.t1).toMatchObject({ reconciledPosition: 7, reconciledMarkers: [a.id] });
 });
 
 test("a confirmed sweep merge is reconcilable only in its linked thread", async () => {
@@ -157,25 +158,28 @@ test("an alarming merge with a thread returns no usable marker", async () => {
 });
 
 test("a sweep cut off after reconcile still handles the same thread on the next run", async () => {
-  const { run: state } = await import("../../src/commands/state");
   const prior = await action("answer");
-  const latest = 12;
+  const latest = 0;
   expect((await run(args(prior.id, latest), send)).exit).toBe(0);
   // The first sweep stops before taking an action or calling state set-position.
   const pending = (await readState()).threads.t1;
-  expect(latest).toBeGreaterThan(pending.lastPosition);
+  expect(pending.lastPosition).toBeUndefined();
   expect(pending).toMatchObject({ reconciledPosition: latest, reconciledMarkers: [prior.id] });
+  expect(await state(["check-position", "t1", String(latest)])).toEqual({ exit: 0, out: { status: "new" } });
 
-  expect(await run(args(prior.id, latest), send)).toMatchObject({ exit: 0, out: { replayed: true } });
+  // The disposition includes position zero again. Marker collection starts after
+  // reconciledPosition, so the retry submits an empty batch.
+  expect(await run(args("", latest), send)).toMatchObject({ exit: 0, out: { replayed: true } });
   expect((await readState()).paused).toBe(false);
 
   // A fresh decision finishes on the second run, then advances lastPosition.
   const decision = await runGate(["approve", "--thread", "t1", "--project", "studio", "--summary", "Complete fixture disposition"],
     { policyPath: await policyFile() });
   expect(decision).toMatchObject({ exit: 0, out: { allowed: true } });
-  expect((await readState()).threads.t1.lastPosition).toBe(0);
+  expect((await readState()).threads.t1.lastPosition).toBeUndefined();
   expect((await state(["set-position", "t1", String(latest)])).exit).toBe(0);
   expect((await readState()).threads.t1).toMatchObject({ lastPosition: latest, reconciledPosition: latest });
+  expect(await state(["check-position", "t1", String(latest)])).toEqual({ exit: 0, out: { status: "unchanged" } });
 });
 
 test("operator skip advances only the marker checkpoint and records agent provenance", async () => {
@@ -188,7 +192,8 @@ test("operator skip advances only the marker checkpoint and records agent proven
   expect(skip).toMatchObject({ exit: 0, out: { reconciledPosition: 9, paused: true } });
   const saved = await readState();
   expect(saved.paused).toBe(true);
-  expect(saved.threads.t1).toMatchObject({ lastPosition: 0, reconciledPosition: 9, reconciledMarkers: [prior.id] });
+  expect(saved.threads.t1).toMatchObject({ reconciledPosition: 9, reconciledMarkers: [prior.id] });
+  expect(saved.threads.t1.lastPosition).toBeUndefined();
   const entry = (await readAudit()).at(-1)!;
   expect(entry).toMatchObject({ origin: "agent", outcome: "done", rule: "reconcile.skip", threadId: "t1" });
   expect(entry).not.toHaveProperty("action");
@@ -196,8 +201,7 @@ test("operator skip advances only the marker checkpoint and records agent proven
 });
 
 test("state set-position refuses to claim uninspected work was handled", async () => {
-  const { run: state } = await import("../../src/commands/state");
   expect((await run(args("", 8), send)).exit).toBe(0);
   expect((await state(["set-position", "t1", "9"])).exit).toBe(2);
-  expect((await readState()).threads.t1).toMatchObject({ lastPosition: 0, reconciledPosition: 8 });
+  expect((await readState()).threads.t1).toEqual({ autoCount: 0, reconciledPosition: 8, reconciledMarkers: [] });
 });
