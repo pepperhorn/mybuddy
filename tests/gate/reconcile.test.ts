@@ -165,7 +165,9 @@ test("a sweep cut off after reconcile still handles the same thread on the next 
   const pending = (await readState()).threads.t1;
   expect(pending.lastPosition).toBeUndefined();
   expect(pending).toMatchObject({ reconciledPosition: latest, reconciledMarkers: [prior.id] });
-  expect(await state(["check-position", "t1", String(latest)])).toEqual({ exit: 0, out: { status: "new" } });
+  expect(await state(["check-position", "t1", String(latest)])).toEqual({
+    exit: 0, out: { status: "new", lastPosition: null, reconciledPosition: latest },
+  });
 
   // The disposition includes position zero again. Marker collection starts after
   // reconciledPosition, so the retry submits an empty batch.
@@ -179,7 +181,9 @@ test("a sweep cut off after reconcile still handles the same thread on the next 
   expect((await readState()).threads.t1.lastPosition).toBeUndefined();
   expect((await state(["set-position", "t1", String(latest)])).exit).toBe(0);
   expect((await readState()).threads.t1).toMatchObject({ lastPosition: latest, reconciledPosition: latest });
-  expect(await state(["check-position", "t1", String(latest)])).toEqual({ exit: 0, out: { status: "unchanged" } });
+  expect(await state(["check-position", "t1", String(latest)])).toEqual({
+    exit: 0, out: { status: "unchanged", lastPosition: latest, reconciledPosition: latest },
+  });
 });
 
 test("operator skip advances only the marker checkpoint and records agent provenance", async () => {

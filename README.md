@@ -188,10 +188,12 @@ and consumed reconciliation markers. `buddy reconcile --thread <id>
 already reconciled range with its known markers is safe. With no
 `lastPosition`, the sweep reads from the start. Legacy rows with
 `lastPosition: 0` and no `reconciledPosition` also start there.
-`buddy state check-position <thread> <latest|none>` classifies the latest
-position against the saved disposition checkpoint. A missing latest position
-or one below the checkpoint triggers an attention alert and leaves both
-positions unchanged. `audit.jsonl`
+`buddy state check-position <thread> <latest|none>` returns a status and both
+saved checkpoints, with `null` for an absent checkpoint. A latest position below
+either checkpoint, or a missing latest position for a thread with saved state,
+triggers one attention alert per thread with the usual reminder. The sweep
+leaves both checkpoints unchanged in these cases. A thread with no activity
+and no saved row is empty and skipped. `audit.jsonl`
 records decisions and identifies their origin. A thread marker comes from
 the command that authorized the action. `buddy log` creates informational
 entries.

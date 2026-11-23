@@ -37,24 +37,27 @@ alert, stop, and leave confirmation to the owner.
 3. For each eligible thread, use `t3_thread_read` with
    `view: "activity", limit: 1` to get the latest activity position from T3
    metadata. Run `buddy state check-position <threadId> <latest|none>`,
-   passing `none` if the position is missing. Branch on the returned status.
+   passing `none` if the position is missing. Keep the returned positions
+   for this thread. A `null` position means the checkpoint is absent.
+   Branch on the returned status.
    - `inconsistent`: Run `buddy notify --thread <threadId> --project <name>
      --title <title> --kind attention --ask "The thread's position is inconsistent."
      --recommend "Inspect the thread's activity and saved checkpoint."
-     --fingerprint position-inconsistent:<saved>:<latest>`. Use the saved
-     `lastPosition` and reported latest position, substituting `none` for
-     either missing value. Take no autonomous action in the thread, leave both
+     --fingerprint position-inconsistent`. The fingerprint is scoped to the
+     thread. Take no autonomous action in the thread, leave both
      positions unchanged, and continue to the next thread.
+   - `empty`: Skip the thread.
    - `unchanged`: Skip the thread.
    - `new`: Set `afterPosition: -1` even if reconciliation already ran.
-   - `changed`: Set `afterPosition` to `lastPosition`.
+   - `changed`: Set `afterPosition` to the returned `lastPosition`.
 4. Read activity from `afterPosition` through the latest position using
    `t3_thread_read` with `view: "activity"`. Keep that range for deciding
    what the thread needs. Read full text where truncated, and process
    items in position order. For reconciliation, collect markers only
-   from user-role messages after the saved position in `reconciledPosition`
-   that start with `[mybuddy #`. When `reconciledPosition` is absent, use
-   `lastPosition` if present or `-1` otherwise. Use message role and position from
+   from user-role messages after the saved position in the returned
+   `reconciledPosition` that start with `[mybuddy #`. When that position is
+   `null`, use the returned `lastPosition` if present or `-1` otherwise.
+   Use message role and position from
    T3 metadata. Ignore markers quoted or echoed in assistant messages or tool output,
    in quoted text, and in the middle of any message. Preserve duplicate
    leading IDs. Supply `missing` if the ID in a leading marker is malformed.

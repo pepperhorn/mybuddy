@@ -18,10 +18,12 @@ test("sweep branches on check-position before reconciling or taking action", asy
   const sweep = await prompt("sweep.md");
   const check = sweep.slice(sweep.indexOf("3. For each eligible thread"), sweep.indexOf("\n4."));
   expect(check).toContain("buddy state check-position <threadId> <latest|none>");
-  expect(check).toMatch(/`inconsistent`[\s\S]*buddy notify[\s\S]*--kind attention[\s\S]*--fingerprint position-inconsistent:<saved>:<latest>[\s\S]*leave both\s+positions unchanged[\s\S]*continue to the next thread/);
+  expect(check).toMatch(/`inconsistent`[\s\S]*buddy notify[\s\S]*--kind attention[\s\S]*--fingerprint position-inconsistent`[\s\S]*leave both\s+positions unchanged[\s\S]*continue to the next thread/);
+  expect(check).toContain("- `empty`: Skip the thread.");
   expect(check).toMatch(/`unchanged`[^\n]*Skip/);
   expect(check).toMatch(/`new`[^\n]*`afterPosition: -1`/);
-  expect(check).toMatch(/`changed`[^\n]*`lastPosition`/);
+  expect(check).toMatch(/`changed`[^\n]*returned `lastPosition`/);
+  expect(sweep).toMatch(/returned\s+`reconciledPosition`/);
 });
 
 test("sweep reserves inbound for the webhook task and the runbook states the trust boundary", async () => {

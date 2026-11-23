@@ -8,6 +8,7 @@
 - **Branch** `orch/0002-thread-position-edges`
 - **Worktree** `/home/shaun/.t3/worktrees/mybuddy/t3-87276894-1968bb4533c4436e`
 - **PR** [Draft PR #5](https://github.com/pepperhorn/mybuddy/pull/5)
+- **Review addressed** [Round one](https://github.com/pepperhorn/mybuddy/pull/5#pullrequestreview-6030578577)
 - **Base** `ee39ea6` with dispatch at `e61e102`
 - **Implementation** `9034377`
 - **Status** ready for review
@@ -24,7 +25,9 @@ Cover S10 and S11 so the sweep surfaces inconsistent positions and resumes a fir
 
 ## Acceptance
 
-- [x] A missing or lower latest position returns `inconsistent`. The sweep uses a thread-scoped attention alert fingerprint based on the saved and reported positions and skips autonomous work. The fake sender received one alert per repeated fixture, and both positions stayed fixed.
+- [x] A latest position below either checkpoint returns `inconsistent`. Regression tests cover both a reconciliation-only row (latest 3, reconciled 5) and a partially handled row (latest 6, handled 4, reconciled 9), with byte-identical state files after the check. A latest position equal to the reconciled position is `changed` when the handled position is lower.
+- [x] The sweep uses the positions returned by `check-position` and one stable fingerprint per thread. A fake sender confirmed one alert and one reminder while the reported position changed. Both checkpoints stayed fixed.
+- [x] Missing activity with no saved row returns `empty` and the sweep skips the thread. Missing activity with a saved row returns `inconsistent`, including rows with only an auto counter.
 - [x] A new row has no disposition checkpoint. An interrupted first sweep remains eligible to read from `afterPosition: -1` even after reconciliation. Marker collection starts after the reconciliation checkpoint, and the zero-position retry replays cleanly before committing its disposition.
 - [x] A legacy zero with no reconciliation checkpoint reads as uncheckpointed. A zero saved after reconciliation counts as a completed checkpoint.
 - [x] Confirmed the sweep's commands and flags against the command implementations. Tests exercise the position CLI, reconcile retry, and the alert arguments. The production diff preserves gate decisions, Telegram handling, and audit origins. State writes retain the existing lock.
@@ -42,25 +45,26 @@ git diff --stat main...HEAD
 bun install v1.4.4 (38afee6c8)
 Checked 7 installs across 8 packages (no changes)
 
- 240 pass
+ 244 pass
  0 fail
- 1114 expect() calls
-Ran 240 tests across 13 files. [6.48s]
+ 1140 expect() calls
+Ran 244 tests across 13 files. [7.02s]
 ```
 
-TypeScript exited 0 with no output. The focused regressions produced 10 failures before implementation. The Telegram and GitHub action tests use fixtures.
+TypeScript exited 0 with no output. The focused review regressions produced 11 failures on the previous implementation. The Telegram and GitHub action tests use fixtures.
 
 ## Decisions made
 
 - Omit `lastPosition` from uncheckpointed rows. Normalize legacy zero with absent `reconciledPosition` on read so `state status`, reconciliation, and checkpointing agree. Read-only checks leave the file untouched.
-- Classify missing latest activity as inconsistent even for an uncheckpointed thread. The sweep needs a concrete latest position to bound its read.
-- Use the existing alert deduplication and reminder behavior.
+- Compare the latest position with the higher of the two saved checkpoints before checking whether the disposition is new, changed, or unchanged. Return both checkpoints with `null` for absent values.
+- Distinguish empty threads by row presence. A row with only an auto counter still represents an existing thread.
+- Use the literal `position-inconsistent` fingerprint. The existing notifier scopes it by thread and handles the single reminder.
 
 ## Known gotchas and GBrain
 
 GBrain project page `projects/mybuddy` records the supervisor design and the distinction between completed code and live operation. The [PR #4 review](https://github.com/pepperhorn/mybuddy/pull/4#pullrequestreview-6009991899) explains S10 and S11 and the two independent checkpoints.
 
-For the lead to record after merge, reconciliation progress and completed disposition remain independent even at position zero. A missing latest position is reported for operator attention.
+For the lead to record after merge, reconciliation progress and completed disposition remain independent even at position zero. A regression below either checkpoint or a missing latest position on a saved thread is reported for operator attention.
 
 ## Open questions
 

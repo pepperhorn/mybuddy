@@ -32,12 +32,18 @@ export async function run([action, ...args]: string[]): Promise<CommandResult> {
       if (args.length !== 2 || !threadId || (rawPosition !== "none" && latest === undefined)) {
         throw new Error("Usage: state check-position <thread> <latest|none>");
       }
-      const saved = (await readState()).threads[threadId]?.lastPosition;
-      if (latest === undefined || (saved !== undefined && latest < saved)) {
-        return { exit: 0, out: { status: "inconsistent" } };
+      const thread = (await readState()).threads[threadId];
+      const lastPosition = thread?.lastPosition ?? null;
+      const reconciledPosition = thread?.reconciledPosition ?? null;
+      const positions = { lastPosition, reconciledPosition };
+      if (latest === undefined) {
+        return { exit: 0, out: { status: thread ? "inconsistent" : "empty", ...positions } };
       }
-      if (saved === undefined) return { exit: 0, out: { status: "new" } };
-      return { exit: 0, out: { status: latest === saved ? "unchanged" : "changed" } };
+      if (latest < Math.max(lastPosition ?? -1, reconciledPosition ?? -1)) {
+        return { exit: 0, out: { status: "inconsistent", ...positions } };
+      }
+      if (lastPosition === null) return { exit: 0, out: { status: "new", ...positions } };
+      return { exit: 0, out: { status: latest === lastPosition ? "unchanged" : "changed", ...positions } };
     }
     case "set-position": {
       const [threadId, rawPosition] = args;
