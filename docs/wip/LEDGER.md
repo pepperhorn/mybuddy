@@ -5,12 +5,13 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0002
+Next ID: 0003
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0002 | [quick] Threads are never skipped at position edge cases (S10, S11) | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0002-thread-position-edges | | | | | | [quick](../handoffs/2026-11-24-0002-thread-position-edges--lead-to-codex.md) | 2026-11-24 |
 
 ## Done / closed
 
@@ -27,8 +28,8 @@ Next ID: 0002
 
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Status |
 |---|---|---|---|---|---|---|---|
-| S10 | risk | Sweep prompt has no rule for a thread whose latest position is missing or lower than `lastPosition`; such a thread is silently ignored. Alert instead | PR #4 review r3 (pullrequestreview-6009991899); prompts/sweep.md | S | high | reviewer | new |
-| S11 | risk | A new thread row starts at `lastPosition: 0`, which reads as a checkpoint; after an interrupted first sweep the first item can be missed. Use "no checkpoint" for new threads | PR #4 review r3; src/core/types.ts, src/commands/state.ts | S | medium | reviewer | new |
+| S10 | risk | Sweep prompt has no rule for a thread whose latest position is missing or lower than `lastPosition`; such a thread is silently ignored. Alert instead | PR #4 review r3 (pullrequestreview-6009991899); prompts/sweep.md | S | high | reviewer | accepted → 0002 |
+| S11 | risk | A new thread row starts at `lastPosition: 0`, which reads as a checkpoint; after an interrupted first sweep the first item can be missed. Use "no checkpoint" for new threads | PR #4 review r3; src/core/types.ts, src/commands/state.ts | S | medium | reviewer | accepted → 0002 |
 | S12 | risk | `reconcile --skip-to` drops valid markers in the skipped range from the seen list and accepts an unknown thread or a position past the thread's end | PR #4 review r3; src/commands/reconcile.ts | S | low | reviewer | new |
 | S9 | risk | Sync the state directory when `audit.jsonl` is first created so a crash cannot lose the new file's directory entry | PR #2 review r3; src/core/audit.ts:32 | S | low | reviewer | new |
 | S8 | improvement | Alert-id prefix should need `#` for the 3-character form; today `add /tmp/foo …` in a reply is read as alert id `add` and dropped as unknown instead of relayed | PR #3 review r3 (pullrequestreview-6009716961); src/telegram/parse.ts:37 | S | medium | reviewer | done (PR #4) |
@@ -44,6 +45,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0002 proposed→dispatched — Shaun chose "fix first, then dry-run"; S10 and S11 as one quick item
+2026-11-24 0001 cleanup — Shaun approved: branches orch/0001-t1..t4 deleted locally and on origin (worktrees were already gone); webhook secret MYBUDDY_WEBHOOK_SECRET created in Infisical personal[prod]:/claude-telegram
 2026-11-22 0001-t4 in-review→ready→merged→closed — review r3 approve at e0a1f6c (pullrequestreview-6009991899); PR #4 squash-merged as c173081 under Shaun's 0001 merge approval; verify passes on main. All four 0001 tasks merged; go-live setup (Telegram chat, webhook secret, scheduled tasks) waits on Shaun
 2026-11-22 0001-t4 changes-requested→in-review — fix pushed at e0a1f6c, 234 tests pass; review r3 delegated (0001-t4-review-r3)
 2026-11-22 0001-t4 in-review→changes-requested — review r2 at 2c9c629 (pullrequestreview-6009946376): round-1 findings fixed; new regression, a sweep stopped between reconcile and action skips the thread next time; plus documentation of limits, recovery steps and recommendation truncation; implementer resumed (0001-t4-fix-r2)
