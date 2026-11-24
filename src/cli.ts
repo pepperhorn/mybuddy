@@ -1,4 +1,6 @@
-export type CommandResult = { exit: 0 | 1 | 2; out: object };
+// Allow named payload interfaces and inline object literals while reserving exit.
+type CommandOutput = object & { exit?: never } & (Object | Record<string, unknown>);
+export type CommandResult = { exit: 0 | 1 | 2; out: CommandOutput };
 type Command = { run(args: string[]): Promise<CommandResult> };
 
 export async function main([name, ...args]: string[]): Promise<void> {

@@ -49,7 +49,8 @@ log, or chat response.
 2. For every `buddy` command, use stdout's JSON `exit` field because
    `inf run` maps all nonzero process statuses to 1. If stdout is anything
    other than one JSON object with numeric `exit` equal to 0, 1, or 2,
-   discard the output and treat it as `exit: 1`.
+   discard the output and treat it as `exit: 1`. Use only that JSON to
+   choose the next action.
    If `buddy inbound` returns `exit: 1` with `urgentAlert: "sent"`, stop without sending any message.
    The CLI already sent the merge alarm. If it returns
    `urgentAlert: "unconfirmed"`, stop without sending any message and

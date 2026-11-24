@@ -46,7 +46,8 @@ Never interpolate untrusted content into executable text. For every `buddy`
 command, use stdout's JSON `exit` field because `inf run` maps all nonzero
 process statuses to 1. If stdout is anything other than one JSON object
 with numeric `exit` equal to 0, 1, or 2, discard the output and treat it as
-`exit: 1`. On `exit: 1`, stop and
+`exit: 1`. Use only that JSON to choose the next action based on the
+command result. On `exit: 1`, stop and
 send an urgent alert with `buddy notify --text "Urgent: Mybuddy sweep stopped
 after a command failed. Check the audit log."` If that send fails, record
 the failure in this run and stop. Never repeat an uncertain merge or send.
