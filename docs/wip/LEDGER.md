@@ -11,13 +11,13 @@ Next ID: 0006
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0004 | [quick] Task prompt wording and main-checkout check (S13, S14) | in-review | review node:delegated-task:command%3Amcp%3A0544f304-826c-4a1b-acfa-2808b1338656%3Adelegate-task%3A0004-review-r2 | codex/gpt-6.2-sol | orch/0004-task-prompt-wording | [#7](https://github.com/pepperhorn/mybuddy/pull/7) | /home/shaun/.t3/worktrees/mybuddy/t3-ea0e40f8-4d42b09043dc536a (head a9d586c) | task `node:delegated-task:command%3Amcp%3Ab5d4a170-276a-4576-8cf9-a55d6456ebae%3Adelegate-task%3A0004-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab5d4a170-276a-4576-8cf9-a55d6456ebae%3Adelegate-task%3A0004-impl-r1` | | | return handoff at 7d32f49: docs/handoffs/2026-11-24-0004-task-prompt-wording--codex-to-lead.md | 2026-11-24 |
-| 0005 | [quick] Sweep prompt lists the values `buddy log` accepts | blocked | 0004 merge (same file, prompts/sweep.md) | | | | | | | | | 2026-11-24 |
+| 0005 | [quick] Sweep prompt lists the values `buddy log` accepts | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0005-sweep-log-values | | | | | | docs/handoffs/2026-11-24-0005-sweep-log-values--lead-to-codex.md | 2026-11-24 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0004 | [quick] Task prompt wording and main-checkout check (S13, S14) | [#7](https://github.com/pepperhorn/mybuddy/pull/7) | 2026-11-24 (18f1e69) | 2 review rounds; merged without asking under §5a (99 changed lines, approve, prompts and README only); verify passes on main (247 tests) |
 | 0003 | [quick] Sweep and status cover top-level threads only | [#6](https://github.com/pepperhorn/mybuddy/pull/6) | 2026-11-24 (931ae4b) | 1 review round; Shaun approved the merge (over the 100-line limit); verify passes on main (245 tests) |
 | 0002 | [quick] Threads are never skipped at position edge cases (S10, S11) | [#5](https://github.com/pepperhorn/mybuddy/pull/5) | 2026-11-24 (9fad048) | 2 review rounds; Shaun approved the merge (over the 100-line limit); verify passes on main (244 tests) |
 | 0001-t4 | Supervisor inbound, prompts, setup, runbook | [#4](https://github.com/pepperhorn/mybuddy/pull/4) | 2026-11-22 (c173081) | 3 review rounds; includes S6, S7, S8; verify passes on main (234 tests). Go-live setup not done: needs Shaun |
@@ -32,8 +32,8 @@ Next ID: 0006
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Status |
 |---|---|---|---|---|---|---|---|
 | S15 | risk | `buddy notify --text` skips dedup, so a failure that repeats every sweep sends an urgent alert every 10 minutes; add a fingerprint or rate limit for repeated urgent text alerts | PR #7 review r1 (pullrequestreview-6033760299); src/commands/notify.ts:187 | S | medium | reviewer | new |
-| S13 | improvement | README inbound task prompt says "read" prompts/inbound.md but not "follow"; add it, and restore "restrict access to the task" beside the optional header filter | PR #6 review r1 (pullrequestreview-6032324729); README.md setup step 3 | S | low | reviewer | accepted → 0004 |
-| S14 | risk | Both task prompts should check they run from the main checkout before doing anything | PR #6 review r1; prompts/sweep.md, prompts/inbound.md | S | medium | reviewer | accepted → 0004 |
+| S13 | improvement | README inbound task prompt says "read" prompts/inbound.md but not "follow"; add it, and restore "restrict access to the task" beside the optional header filter | PR #6 review r1 (pullrequestreview-6032324729); README.md setup step 3 | S | low | reviewer | done (PR #7) |
+| S14 | risk | Both task prompts should check they run from the main checkout before doing anything | PR #6 review r1; prompts/sweep.md, prompts/inbound.md | S | medium | reviewer | done (PR #7) |
 | S10 | risk | Sweep prompt has no rule for a thread whose latest position is missing or lower than `lastPosition`; such a thread is silently ignored. Alert instead | PR #4 review r3 (pullrequestreview-6009991899); prompts/sweep.md | S | high | reviewer | done (PR #5) |
 | S11 | risk | A new thread row starts at `lastPosition: 0`, which reads as a checkpoint; after an interrupted first sweep the first item can be missed. Use "no checkpoint" for new threads | PR #4 review r3; src/core/types.ts, src/commands/state.ts | S | medium | reviewer | done (PR #5) |
 | S12 | risk | `reconcile --skip-to` drops valid markers in the skipped range from the seen list and accepts an unknown thread or a position past the thread's end | PR #4 review r3; src/commands/reconcile.ts | S | low | reviewer | new |
@@ -51,6 +51,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0005 blocked→dispatched — 0004 merged; handoff written, includes path normalisation from PR #7 review r2
+2026-11-24 0004 in-review→ready→merged→closed — review r2 approve at a9d586c (pullrequestreview-6033788522); PR #7 squash-merged as 18f1e69 under §5a; verify passes on main (247 tests)
 2026-11-24 0005 proposed→blocked — trial sweep 2 (dry-run, 7 top-level threads) stopped at 04:40 UTC: `buddy log --outcome recorded` is a usage error (allowed: done, would, refused, asked, error) and the prompt does not list the values; it sent one urgent Telegram alert as designed. No positions advanced. Dispatch after 0004 merges
 2026-11-24 0004 changes-requested→in-review — fix pushed at a9d586c, 247 tests pass; review r2 delegated (0004-review-r2)
 2026-11-24 0004 in-review→changes-requested — review r1 at 7d32f49 (pullrequestreview-6033760299): checkout check does not limit where the path may come from and runs before the data rule; alert path on failure; brittle test; implementer resumed (0004-fix-r1)

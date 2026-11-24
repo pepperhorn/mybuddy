@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** 931ae4b (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Apply the two follow-ups from the review of PR #6 (https://github.com/pepperhorn/mybuddy/pull/6#pullrequestreview-6032324729), ledger S13 and S14.
