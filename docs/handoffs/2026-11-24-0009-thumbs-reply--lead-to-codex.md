@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** c8d08b3 (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Shaun asked (2026-11-24) that a thumbs-up counts as yes and a thumbs-down as no. This item covers the emoji sent as message text (for example as a reply to an alert). Telegram message *reactions* are a separate update type and are out of scope here.
