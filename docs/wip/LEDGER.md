@@ -12,8 +12,6 @@ Next ID: 0005
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0004 | [quick] Task prompt wording and main-checkout check (S13, S14) | dispatched | child node:delegated-task:command%3Amcp%3Ab5d4a170-276a-4576-8cf9-a55d6456ebae%3Adelegate-task%3A0004-impl-r1 | codex/gpt-6.2-sol | orch/0004-task-prompt-wording | | | task `node:delegated-task:command%3Amcp%3Ab5d4a170-276a-4576-8cf9-a55d6456ebae%3Adelegate-task%3A0004-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab5d4a170-276a-4576-8cf9-a55d6456ebae%3Adelegate-task%3A0004-impl-r1` | | | docs/handoffs/2026-11-24-0004-task-prompt-wording--lead-to-codex.md | 2026-11-24 |
-| S13 | improvement | README inbound task prompt says "read" prompts/inbound.md but not "follow"; add it, and restore "restrict access to the task" beside the optional header filter | PR #6 review r1 (pullrequestreview-6032324729); README.md setup step 3 | S | low | reviewer | accepted → 0004 |
-| S14 | risk | Both task prompts should check they run from the main checkout before doing anything | PR #6 review r1; prompts/sweep.md, prompts/inbound.md | S | medium | reviewer | accepted → 0004 |
 
 ## Done / closed
 
@@ -32,6 +30,8 @@ Next ID: 0005
 
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Status |
 |---|---|---|---|---|---|---|---|
+| S13 | improvement | README inbound task prompt says "read" prompts/inbound.md but not "follow"; add it, and restore "restrict access to the task" beside the optional header filter | PR #6 review r1 (pullrequestreview-6032324729); README.md setup step 3 | S | low | reviewer | accepted → 0004 |
+| S14 | risk | Both task prompts should check they run from the main checkout before doing anything | PR #6 review r1; prompts/sweep.md, prompts/inbound.md | S | medium | reviewer | accepted → 0004 |
 | S10 | risk | Sweep prompt has no rule for a thread whose latest position is missing or lower than `lastPosition`; such a thread is silently ignored. Alert instead | PR #4 review r3 (pullrequestreview-6009991899); prompts/sweep.md | S | high | reviewer | done (PR #5) |
 | S11 | risk | A new thread row starts at `lastPosition: 0`, which reads as a checkpoint; after an interrupted first sweep the first item can be missed. Use "no checkpoint" for new threads | PR #4 review r3; src/core/types.ts, src/commands/state.ts | S | medium | reviewer | done (PR #5) |
 | S12 | risk | `reconcile --skip-to` drops valid markers in the skipped range from the seen list and accepts an unknown thread or a position past the thread's end | PR #4 review r3; src/commands/reconcile.ts | S | low | reviewer | new |
