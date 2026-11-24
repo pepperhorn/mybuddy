@@ -8,7 +8,7 @@ import { createAlert, verifyAlertCode } from "../../src/core/alerts";
 import { audit, readAudit } from "../../src/core/audit";
 import { loadPolicy } from "../../src/core/policy";
 import { readState, withState } from "../../src/core/state";
-import { createTelegramClient } from "../../src/telegram/client";
+import { createTelegramApi, createTelegramClient, type SendMessage } from "../../src/telegram/client";
 import { NotFromOwner, parseUpdate } from "../../src/telegram/parse";
 
 const token = "123:synthetic-token";
@@ -18,7 +18,7 @@ const policy = loadPolicy();
 const quietPolicy = { ...policy, quiet_hours: { start: "22:00", end: "07:00", tz: "UTC" } };
 let dir: string;
 let priorDir: string | undefined;
-let messages: { text: string; replyTo?: number }[];
+let messages: ({ text: string } & Parameters<SendMessage>[1])[];
 
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), "mybuddy-telegram-"));
@@ -34,12 +34,14 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-async function send(text: string, opts?: { replyTo?: number }) {
+const send: SendMessage = async (text, opts) => {
   messages.push({ text, ...opts });
   return { messageId: messages.length };
-}
+};
 
-const options = (now = base, policyOverride = policy) => ({ now, policy: policyOverride, send });
+const options = (now = base, policyOverride = policy) => ({
+  now, policy: policyOverride, send, removeKeyboard: async () => {},
+});
 const alertArgs = (thread = "thread-a", fingerprint = "head-a") => [
   "--thread", thread, "--project", "studio", "--title", "Add export flow",
   "--kind", "merge", "--ask", "Wants to merge PR #12.", "--recommend", "merge.",
@@ -436,4 +438,65 @@ test("only a leading hash can introduce a typed alert id", async () => {
     .toMatchObject({ verb: "relay", alertId: id, text: "add /tmp/foo to the allowlist" });
   expect(parseUpdate(update(`${id} y`), state).verb).toBe("unknown");
   expect(parseUpdate(update(`#${id} y`), state).verb).toBe("yes");
+});
+
+const approve = { text: "Approve", callback_data: "y" } as const;
+const decline = { text: "Decline", callback_data: "n" } as const;
+
+test("Telegram API uses the inline keyboard, callback answer and markup removal payloads", async () => {
+  const requests: [string, unknown][] = [];
+  const api = createTelegramApi(async (url, request) => {
+    const method = url.split("/").at(-1)!;
+    requests.push([method, JSON.parse(String(request.body))]);
+    return Response.json({ ok: true, result: method === "answerCallbackQuery" ? true : { message_id: 1 } });
+  }, () => token);
+  await api.sendMessage("Alert", { keyboard: [[approve, decline]] });
+  await api.answerCallback("query", "Received");
+  await api.removeKeyboard(1);
+  expect(requests).toEqual([
+    ["sendMessage", { chat_id: 42, text: "Alert", reply_markup: { inline_keyboard: [[approve, decline]] } }],
+    ["answerCallbackQuery", { callback_query_id: "query", text: "Received" }],
+    ["editMessageReplyMarkup", { chat_id: 42, message_id: 1, reply_markup: { inline_keyboard: [] } }],
+  ]);
+});
+
+test("single alerts get only actionable buttons and superseding removes the old keyboard after commit", async () => {
+  const removed: number[] = [];
+  const deps = {
+    ...options(),
+    removeKeyboard: async (messageId: number) => {
+      const old = Object.values((await readState()).alerts).find((a) => a.telegramMessageId === messageId);
+      expect(old?.status).toBe("resolved");
+      removed.push(messageId);
+      throw new Error("Telegram edit unavailable");
+    },
+  };
+  await notify(alertArgs(), deps);
+  await notify(alertArgs("thread-a", "head-b"), deps);
+  const question = ["--thread", "question", "--project", "studio", "--title", "Question",
+    "--kind", "question", "--ask", "Choose one", "--fingerprint", "question", "--action", "answer", "--request", "r"];
+  await notify(question, deps);
+  const status = ["--thread", "mybuddy:status", "--project", "mybuddy", "--title", "Status",
+    "--kind", "attention", "--ask", "Status", "--recommend", "Confirm", "--fingerprint", "status", "--urgent"];
+  await notify(status, deps);
+  expect(messages.map((message) => message.keyboard)).toEqual([
+    [[approve, decline]], [[approve, decline]], [[decline]], undefined,
+  ]);
+  expect(removed).toEqual([1]);
+  for (const { text, keyboard } of messages) {
+    expect(JSON.stringify(keyboard ?? [])).not.toContain(codeFrom(text));
+  }
+});
+
+test("quiet-hours batches and reminders have no buttons, while a single flushed alert has buttons", async () => {
+  const quiet = options(base, quietPolicy);
+  const later = (hour: string) => options(new Date(`2026-11-22T${hour}:00:00Z`), quietPolicy);
+  await notify(alertArgs("thread-a"), quiet);
+  await notify(alertArgs("thread-b"), quiet);
+  await notify(["--flush"], later("07"));
+  await notify(["--flush"], later("11"));
+  expect(messages.map((message) => message.keyboard)).toEqual([undefined, undefined]);
+  await notify(alertArgs("thread-c"), quiet);
+  await notify(["--flush"], later("07"));
+  expect(messages.at(-1)?.keyboard).toEqual([[approve, decline]]);
 });

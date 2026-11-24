@@ -7,7 +7,8 @@ import { audit, type AuditDecision } from "../core/audit";
 import { inQuietHours, loadPolicy } from "../core/policy";
 import { withState } from "../core/state";
 import type { Alert, AlertAction, Policy, State } from "../core/types";
-import { sendMessage, TELEGRAM_TEXT_LIMIT, type SendMessage } from "../telegram/client";
+import { removeKeyboard, sendMessage, TELEGRAM_TEXT_LIMIT, type AlertButton, type RemoveKeyboard, type SendMessage } from "../telegram/client";
+import { redactCode, statusThread } from "../telegram/parse";
 import { batchHeading, singleLine } from "../telegram/text";
 
 const fields = z.object({
@@ -58,7 +59,31 @@ function alertText(alert: Alert, code: string, batch = false): string {
   ].join("\n");
 }
 
-type Notification = { out: object; decision?: AuditDecision };
+function sendAlert(s: State, alert: Alert, text: string, send: SendMessage) {
+  if (alert.threadId === statusThread) return send(text);
+
+  const buttons: AlertButton[] = [];
+  const action = alert.action.type;
+  const recommendation = alert.recommendation;
+  if (action === "merge" || action === "approve" ||
+      (recommendation?.trim() && redactCode(recommendation, s) === recommendation)) {
+    buttons.push({ text: "Approve", callback_data: "y" });
+  }
+  buttons.push({ text: "Decline", callback_data: "n" });
+  Object.assign(alert, { telegramKeyboard: true });
+  return send(text, { keyboard: [buttons] });
+}
+
+export async function clearAlertKeyboard(alert: Alert, remove: RemoveKeyboard): Promise<void> {
+  if (alert.telegramMessageId === undefined || !("telegramKeyboard" in alert) || alert.telegramKeyboard !== true) return;
+  try {
+    await remove(alert.telegramMessageId);
+  } catch {
+    // The alert is already resolved. Telegram may have removed the message.
+  }
+}
+
+type Notification = { out: object; decision?: AuditDecision; superseded?: Alert[] };
 
 function alertResult(
   alertId: string, sent: boolean, deduped: boolean, held: boolean, decision?: AuditDecision,
@@ -121,7 +146,7 @@ async function flush(s: State, policy: Policy, now: Date, send: SendMessage): Pr
     delivered.push(alert);
   }
 
-  const { messageId } = await send(message);
+  const { messageId } = await (batch ? send(message) : sendAlert(s, delivered[0], message, send));
   for (const alert of delivered) {
     alert.telegramMessageId = messageId;
     alert.sentAt = now.toISOString();
@@ -163,17 +188,18 @@ async function notifyAlert(
   alert.sentAt = now.toISOString();
   if (quiet) {
     s.heldAlerts.push(alert.id);
-    return alertResult(alert.id, false, false, true,
-      alertDecision(alert, "Held Telegram alert", "telegram.quiet_hours"));
+    return { ...alertResult(alert.id, false, false, true,
+      alertDecision(alert, "Held Telegram alert", "telegram.quiet_hours")), superseded: active };
   }
-  const { messageId } = await send(alertText(alert, code));
+  const { messageId } = await sendAlert(s, alert, alertText(alert, code), send);
   alert.telegramMessageId = messageId;
-  return alertResult(alert.id, true, false, false,
-    alertDecision(alert, "Sent Telegram alert", args.urgent ? "telegram.urgent" : "telegram.alert"));
+  return { ...alertResult(alert.id, true, false, false,
+    alertDecision(alert, "Sent Telegram alert", args.urgent ? "telegram.urgent" : "telegram.alert")), superseded: active };
 }
 
-async function commitNotification(fn: (state: State) => Promise<Notification>): Promise<CommandResult> {
-  const { out, decision } = await withState(fn);
+async function commitNotification(fn: (state: State) => Promise<Notification>, remove: RemoveKeyboard): Promise<CommandResult> {
+  const { out, decision, superseded = [] } = await withState(fn);
+  await Promise.all(superseded.map((alert) => clearAlertKeyboard(alert, remove)));
   // Preserve Telegram delivery state even if writing the audit log subsequently fails.
   if (decision) await audit(decision);
   return { exit: 0, out };
@@ -181,9 +207,10 @@ async function commitNotification(fn: (state: State) => Promise<Notification>): 
 
 export async function run(
   args: string[],
-  deps: { policy?: Policy; now?: Date; send?: SendMessage } = {},
+  deps: { policy?: Policy; now?: Date; send?: SendMessage; removeKeyboard?: RemoveKeyboard } = {},
 ): Promise<CommandResult> {
   const send = deps.send ?? sendMessage;
+  const remove = deps.removeKeyboard ?? removeKeyboard;
   if (args[0] === "--text" && args.length === 2) return { exit: 0, out: await send(args[1]) };
 
   const isFlush = args.length === 1 && args[0] === "--flush";
@@ -191,7 +218,7 @@ export async function run(
   if (isFlush) return commitNotification((s) => {
     const now = deps.now ?? new Date();
     return flush(s, policy, now, send);
-  });
+  }, remove);
 
   let values: unknown;
   try {
@@ -229,5 +256,5 @@ export async function run(
   return commitNotification((s) => {
     const now = deps.now ?? new Date();
     return notifyAlert(s, input, action, !input.urgent && inQuietHours(policy, now), now, policy.reminder_hours, send);
-  });
+  }, remove);
 }

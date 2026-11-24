@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
+import { verifyAlertCode } from "../core/alerts";
 import type { State } from "../core/types";
 import { readTelegramConfig } from "./client";
 import { batchHeading } from "./text";
@@ -37,6 +39,55 @@ const typedId = /^#(a[0-9a-z]{3})(?=\s|$)\s*/i;
 const commandPrefix = /^#(a[0-9a-z]{2,3})\s+(?=\/)/i;
 const headerId = /^#(a[0-9a-z]{3})(?=\s|$)/;
 const reference = /(?:^|\n)ref: ([a-f0-9]{32})$/;
+export const statusThread = "mybuddy:status";
+
+const callbackIdSchema = z.object({ id: z.string().min(1) });
+const callbackSchema = z.object({
+  from: z.object({ id: z.int().positive() }),
+  message: repliedMessage.extend({
+    chat: z.object({ id: z.int() }),
+    date: z.int().positive().optional(),
+  }).optional(),
+  data: z.enum(["y", "n"]),
+});
+
+export type CallbackUpdate = { id?: string; query: unknown };
+
+export function readCallback(update: unknown): CallbackUpdate | undefined {
+  if (!update || typeof update !== "object" || !("callback_query" in update)) return undefined;
+  const query = update.callback_query;
+  return { id: callbackIdSchema.safeParse(query).data?.id, query };
+}
+
+export function parseCallback(callback: CallbackUpdate, s: State): Parsed | "Ignored" | "Already handled" {
+  const parsed = callbackSchema.safeParse(callback.query);
+  if (!callback.id || !parsed.success) return "Ignored";
+  const { from, message, data } = parsed.data;
+  if (!message) return "Already handled";
+  const config = readTelegramConfig();
+  if (from.id !== config.user_id || message.chat.id !== config.chat_id) return "Ignored";
+
+  const context = alertContext(s, message, undefined);
+  if (!context) return "Already handled";
+  const alert = s.alerts[context.alertId];
+  if (alert.status !== "open" || alert.threadId === statusThread ||
+      Object.values(s.alerts).some((a) => a.id !== alert.id && a.telegramMessageId === message.message_id)) {
+    return "Already handled";
+  }
+  if (!context.code || !verifyAlertCode(s, context.alertId, context.code)) return "Ignored";
+
+  return { fromUserId: from.id, text: data, verb: data === "y" ? "yes" : "no", ...context };
+}
+
+export function redactCode(text: string, state: State, quoted?: string): string {
+  if (quoted) text = text.replaceAll(quoted, "[redacted]");
+  const hashes = new Set(Object.values(state.alerts).map((a) => a.codeHash));
+  for (const [, candidate] of text.matchAll(/(?=([0-9a-f]{32}))/gi)) {
+    const hash = createHash("sha256").update(candidate.toLowerCase()).digest("hex");
+    if (hashes.has(hash)) text = text.replaceAll(candidate, "[redacted]");
+  }
+  return text;
+}
 
 function command(text: string): Parsed["verb"] {
   const normalized = text.trim().replace(/\s+/gu, " ").replace(/^(\/\w+)@\w+(?= |$)/, "$1").toLowerCase();

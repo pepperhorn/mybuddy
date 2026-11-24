@@ -1,26 +1,25 @@
-import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { run as notify } from "./notify";
+import { clearAlertKeyboard, run as notify } from "./notify";
 import { verifyAlertCode } from "../core/alerts";
 import { auditInbound } from "../core/audit";
 import { humanSpoke } from "../core/counter";
 import { isDryRun, loadPolicy } from "../core/policy";
-import { withState } from "../core/state";
+import { readState, withState } from "../core/state";
 import type { Alert, Policy, State } from "../core/types";
 import { parseFlags, required } from "../gate/args";
 import { applyGate, type InboundGateDeps } from "../inbound/gated";
-import { sendMessage, type SendMessage } from "../telegram/client";
-import { NotFromOwner, parseUpdate } from "../telegram/parse";
+import { answerCallback, removeKeyboard, sendMessage, type AnswerCallback, type RemoveKeyboard, type SendMessage } from "../telegram/client";
+import { NotFromOwner, parseCallback, parseUpdate, readCallback, redactCode, statusThread, type CallbackUpdate } from "../telegram/parse";
 import { singleLine } from "../telegram/text";
 
 type Marked = { threadId: string; marker: string };
 type Next = { type: "none" | "status" } |
   (Marked & ({ type: "go_ahead" | "deny" } | { type: "relay" | "note"; text: string } | { type: "answer"; requestId: string; text: string }));
-type Result = { exit: 0 | 1 | 2; out: { reply: string; next: Next; urgentAlert?: "sent" | "unconfirmed" } };
-type Decision = Result | { notice: string } | { alert: Alert; code: string };
-type Deps = InboundGateDeps & { send?: SendMessage; now?: Date };
+type Result = { exit: 0 | 1 | 2; out: { reply: string; next: Next; urgentAlert?: "sent" | "unconfirmed"; callbackAnswer?: "failed" } };
+type Decision = ((Result & { resolvedAlert?: Alert }) | { notice: string } | { alert: Alert; code: string }) &
+  { callbackText?: string };
+type Deps = InboundGateDeps & { send?: SendMessage; now?: Date; answerCallback?: AnswerCallback; removeKeyboard?: RemoveKeyboard };
 
-const statusThread = "mybuddy:status";
 const statusConfirmation = "Reply to my status message with /resume (or /dryrun off) to confirm.";
 const replyToAlert = "Reply to the original alert message to approve it.";
 const noOpenAlerts = "No open alerts.";
@@ -44,21 +43,16 @@ function alertList(state: State): string {
   return lines.join("\n");
 }
 
-function redactCode(text: string, state: State, quoted?: string): string {
-  if (quoted) text = text.replaceAll(quoted, "[redacted]");
-  const hashes = new Set(Object.values(state.alerts).map((a) => a.codeHash));
-  for (const [, candidate] of text.matchAll(/(?=([0-9a-f]{32}))/gi)) {
-    const hash = createHash("sha256").update(candidate.toLowerCase()).digest("hex");
-    if (hashes.has(hash)) text = text.replaceAll(candidate, "[redacted]");
-  }
-  return text;
-}
-
-async function decide(input: unknown, policy: Policy, now: Date): Promise<Decision> {
+async function decide(input: unknown, policy: Policy, now: Date, callback?: CallbackUpdate): Promise<Decision> {
   return withState(async (s) => {
+    const tapped = callback === undefined ? undefined : parseCallback(callback, s);
+    if (typeof tapped === "string") {
+      await auditInbound({ saw: "Telegram callback", did: "ignored callback", rule: "inbound.callback", outcome: "refused" });
+      return { ...result(""), callbackText: tapped };
+    }
     let parsed;
     try {
-      parsed = parseUpdate(input, s);
+      parsed = tapped ?? parseUpdate(input, s);
     } catch (error) {
       if (!(error instanceof NotFromOwner)) throw error;
       await auditInbound({ saw: "Telegram update", did: "rejected non-owner or invalid update", rule: "inbound.owner", outcome: "refused" });
@@ -124,8 +118,8 @@ async function decide(input: unknown, policy: Policy, now: Date): Promise<Decisi
           if (!canRelay) return result("Please reply with the text you want to send to the thread.");
 
           alert.status = "resolved";
-          return result(`Sending the recommendation for #${id} to the thread.`,
-            { type: "relay", threadId, marker: `[mybuddy #${entry.id}]`, text });
+          return { ...result(`Sending the recommendation for #${id} to the thread.`,
+            { type: "relay", threadId, marker: `[mybuddy #${entry.id}]`, text }), resolvedAlert: alert };
         }
         // Approve and answer already reset the cap under the gate's own proof check.
         if (proven && threadAlert && action.type === "merge") {
@@ -146,7 +140,7 @@ async function decide(input: unknown, policy: Policy, now: Date): Promise<Decisi
           await record("dismissed alert");
           alert.status = "resolved";
           if (proven) humanSpoke(s, threadId, now.toISOString());
-          return result(`Dismissed #${id}.`);
+          return { ...result(`Dismissed #${id}.`), resolvedAlert: alert };
         }
         const entry = await record(
           threadAlert ? (deny ? "relay denial" : "relay owner message") : "handled status notice",
@@ -158,7 +152,7 @@ async function decide(input: unknown, policy: Policy, now: Date): Promise<Decisi
         if (proven) humanSpoke(s, threadId, now.toISOString());
         const marked = { threadId, marker: `[mybuddy #${entry.id}]` };
         return deny
-          ? result(`Denied #${id}.`, { type: "deny", ...marked })
+          ? { ...result(`Denied #${id}.`, { type: "deny", ...marked }), resolvedAlert: alert }
           : result(`Relaying your reply to #${id}.`, { type: "relay", ...marked, text: redactCode(parsed.text, s, code) });
       }
     }
@@ -215,6 +209,36 @@ async function gatedDecision({ alert, code }: { alert: Alert; code: string }, de
   return result(`The approval did not go through.${reason}`, { type: "none" }, gate.exit || 1);
 }
 
+async function acknowledgeCallback(id: string | undefined, text: string, answer: AnswerCallback): Promise<boolean> {
+  if (id === undefined) return true;
+  try {
+    await answer(id, text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function performDecision(decision: Decision, policy: Policy, now: Date, deps: Deps): Promise<Result> {
+  const remove = deps.removeKeyboard ?? removeKeyboard;
+  if ("notice" in decision) {
+    await notify(["--thread", statusThread, "--project", "mybuddy", "--kind", "attention", "--title", "Supervisor status",
+      "--ask", decision.notice, "--recommend", statusConfirmation,
+      "--fingerprint", decision.notice, "--urgent"], { policy, now, send: deps.send });
+    return result(statusConfirmation);
+  }
+  if ("alert" in decision) {
+    const gated = await gatedDecision(decision, deps);
+    if ("telegramKeyboard" in decision.alert && decision.alert.telegramKeyboard === true) {
+      const saved = (await readState().catch(() => undefined))?.alerts[decision.alert.id];
+      if (saved?.status === "resolved") await clearAlertKeyboard(saved, remove);
+    }
+    return gated;
+  }
+  if (decision.resolvedAlert) await clearAlertKeyboard(decision.resolvedAlert, remove);
+  return { exit: decision.exit, out: decision.out };
+}
+
 export async function run(args: string[], deps: Deps = {}): Promise<Result> {
   const flags = parseFlags(args, { "update-file": "string" });
   required(flags, ["update-file"], "inbound --update-file <path>");
@@ -225,14 +249,19 @@ export async function run(args: string[], deps: Deps = {}): Promise<Result> {
     throw new Error("Could not read a JSON Telegram update");
   }
   const now = deps.now ?? new Date();
-  const policy = loadPolicy(deps.policyPath);
-  const decision = await decide(update, policy, now);
-  if ("notice" in decision) {
-    await notify(["--thread", statusThread, "--project", "mybuddy", "--kind", "attention", "--title", "Supervisor status",
-      "--ask", decision.notice, "--recommend", statusConfirmation,
-      "--fingerprint", decision.notice, "--urgent"], { policy, now, send: deps.send });
-    return result(statusConfirmation);
+  const callback = readCallback(update);
+  const answer = deps.answerCallback ?? answerCallback;
+  let policy: Policy;
+  let decision: Decision;
+  try {
+    policy = loadPolicy(deps.policyPath);
+    decision = await decide(update, policy, now, callback);
+  } catch (error) {
+    await acknowledgeCallback(callback?.id, "Could not handle", answer);
+    throw error;
   }
-  if ("alert" in decision) return gatedDecision(decision, deps);
-  return decision;
+  const acknowledged = await acknowledgeCallback(callback?.id, decision.callbackText ?? "Received", answer);
+  const outcome = await performDecision(decision, policy, now, deps);
+  if (!acknowledged) outcome.out.callbackAnswer = "failed";
+  return outcome;
 }

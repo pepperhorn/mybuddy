@@ -46,7 +46,7 @@ async function alertFixture(action: AlertAction = { type: "approve" }, legacy = 
 async function inbound(input: unknown, deps?: Parameters<typeof run>[1]) {
   const file = join(ctx.dir, "update.json");
   await writeFile(file, JSON.stringify(input));
-  return run(["--update-file", file], deps);
+  return run(["--update-file", file], { removeKeyboard: async () => {}, ...deps });
 }
 
 test("merge approval calls the gate with open proof in a private temp file and confirms only a verified merge", async () => {
@@ -511,4 +511,139 @@ test("a full multiline 1500-character recommendation remains actionable after qu
   expect(messages).toHaveLength(2);
   expect(messages[1]).toContain(`Recommend: ${text}\n`);
   expect((await inbound(update("y", messages[1]))).out.next).toMatchObject({ type: "answer", text });
+});
+
+function callback(original: string, data = "y") {
+  return { callback_query: {
+    id: "fixture-query",
+    from: { id: 42 },
+    message: { message_id: 7, chat: { id: 42 }, from: { is_bot: true }, text: original, date: 1 },
+    data,
+  }};
+}
+
+test.each([
+  { type: "approve" } as const, answer, merge, { type: "none" } as const,
+].map((action) => [action.type, action] as const))("button decisions match proven replies on a %s alert", async (_, action) => {
+  const { id, original, code } = await alertFixture(action);
+  await withState((s) => {
+    Object.assign(s.alerts[id], { telegramKeyboard: true, recommendation });
+  });
+  const baseline = await readState();
+  for (const verb of ["y", "n"]) {
+    const removed: number[] = [];
+    const responses: string[][] = [];
+    const deps = {
+      answerCallback: async (...args: string[]) => { responses.push(args); },
+      removeKeyboard: async (messageId: number) => {
+        expect((await readState()).alerts[id].status).toBe("resolved");
+        removed.push(messageId);
+      },
+    };
+    const decideVia = async (input: unknown) => {
+      const fake = fakeGh();
+      await withState((s) => { Object.assign(s, structuredClone(baseline)); });
+      const result = await inbound(input, { ...deps, gh: fake.gh });
+      expect(fake.merges.map((args) => args.slice(-2))).toEqual(
+        verb === "y" && action.type === "merge" ? [["--match-head-commit", SHA]] : [],
+      );
+      const entry = (await readAudit()).at(-1)!;
+      if ("marker" in result.out.next) {
+        expect(result.out.next.marker).toBe(`[mybuddy #${entry.id}]`);
+        result.out.next.marker = "[mybuddy #fixture]";
+      }
+      const { origin, rule, outcome, action: loggedAction, saw } = entry;
+      const state = await readState();
+      expect(result.exit).toBe(0);
+      expect(state.alerts[id].status).toBe("resolved");
+      expect(state.threads["thread-1"].autoCount).toBe(0);
+      expect(JSON.stringify([result, entry, responses, state])).not.toContain(code);
+      return { result, audit: { origin, rule, outcome, loggedAction, saw } };
+    };
+    const replyDecision = await decideVia(update(verb, original));
+    expect(await decideVia(callback(original, verb))).toEqual(replyDecision);
+    expect(responses).toEqual([["fixture-query", "Received"]]);
+    expect(removed).toEqual([7, 7]);
+  }
+});
+
+test("ignores callbacks with invalid identity, data, message, proof or alert state", async () => {
+  const { id, code, original } = await alertFixture();
+  const { callback_query: good } = callback(original);
+  const inputs = [
+    { ...good, from: { id: 99 } },
+    { ...good, message: { ...good.message, chat: { id: 99 } } },
+    { ...good, data: "approve" },
+    { ...good, message: undefined },
+    { ...good, message: { ...good.message, date: 0 } },
+    { ...good, message: { ...good.message, text: "Supervisor status" } },
+    { ...good, message: { ...good.message, message_id: 8 } },
+    { ...good, message: { ...good.message, text: original.replace(code, "0".repeat(32)) } },
+    { ...good, data: "n", message: { ...good.message, text: original.split("\n")[0] } },
+  ];
+  const responses: string[] = [];
+  const deps = {
+    gate: async () => { throw new Error("unexpected gate call"); },
+    answerCallback: async (_: string, text: string) => { responses.push(text); },
+    removeKeyboard: async () => { throw new Error("unexpected keyboard removal"); },
+  };
+  const ignored = { exit: 0, out: { reply: "", next: { type: "none" } } } as const;
+  const open = await readState();
+  for (const query of inputs) {
+    expect(await inbound({ callback_query: query }, deps)).toEqual(ignored);
+    expect(await readState()).toEqual(open);
+  }
+  expect(responses).toHaveLength(inputs.length);
+  for (const setState of [
+    () => withState((s) => { s.heldAlerts.push(id); }),
+    () => withState((s) => { s.heldAlerts = []; s.alerts[id].status = "snoozed"; }),
+    () => withState((s) => { s.alerts[id].status = "resolved"; }),
+    () => withState((s) => { s.alerts[id].status = "open"; s.alerts[id].threadId = "mybuddy:status"; }),
+  ]) {
+    await setState();
+    expect(await inbound(callback(original), deps)).toEqual(ignored);
+    expect(responses.at(-1)).toBe("Already handled");
+  }
+  expect(JSON.stringify([responses, await readAudit()])).not.toContain(code);
+});
+
+test("callback acknowledgement and keyboard failures leave the action successful, and a second tap is silent", async () => {
+  const { id, original, code } = await alertFixture();
+  await withState((s) => { Object.assign(s.alerts[id], { telegramKeyboard: true }); });
+  let edits = 0;
+  const first = await inbound(callback(original), {
+    answerCallback: async () => { throw new Error(code); },
+    removeKeyboard: async () => { edits++; throw new Error(code); },
+  });
+  expect(first).toMatchObject({ exit: 0, out: { next: { type: "go_ahead" }, callbackAnswer: "failed" } });
+  expect(first.out.reply).toBe("Approval accepted.");
+  const second = await inbound(callback(original), {
+    answerCallback: async (query, text) => {
+      expect(query).toBe("fixture-query");
+      expect(text).toBe("Already handled");
+    },
+    removeKeyboard: async () => { edits++; },
+  });
+  expect(second).toEqual({ exit: 0, out: { reply: "", next: { type: "none" } } });
+  expect(edits).toBe(1);
+  expect(JSON.stringify([first, second, await readAudit()])).not.toContain(code);
+});
+
+test("a callback cannot merge if the alert resolves during GitHub reads or its stored head has changed", async () => {
+  for (const superseded of [true, false]) {
+    const { id, original } = await alertFixture(superseded ? merge : { ...merge, headSha: "0".repeat(40) });
+    const fake = fakeGh();
+    const decision = await inbound(callback(original), {
+      policyPath: await policyFile(),
+      answerCallback: async () => {},
+      gh: async (args) => {
+        if (superseded && fake.calls.length === 0) await withState((s) => { s.alerts[id].status = "resolved"; });
+        return fake.gh(args);
+      },
+    });
+    expect(decision).toMatchObject({ exit: 2, out: { next: { type: "none" } } });
+    expect(decision.out.reply).toContain(superseded ? "no longer open" : "head commit changed");
+    expect(fake.merges).toEqual([]);
+    await withState((s) => { s.alerts = {}; });
+  }
 });

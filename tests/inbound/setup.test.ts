@@ -5,7 +5,9 @@ const url = "https://example.test/hook/fixture-url";
 const botToken = "123:fixture-token";
 const webhookSecret = "fixture-header";
 
-function fixture(info: unknown = { url, allowed_updates: ["message"] }) {
+const allowedUpdates = ["message", "callback_query"];
+
+function fixture(info: unknown = { url, allowed_updates: ["callback_query", "message"] }) {
   const calls: { method: string; body: unknown }[] = [];
   const deps = {
     botToken, webhookSecret,
@@ -25,11 +27,11 @@ function fixture(info: unknown = { url, allowed_updates: ["message"] }) {
   return { deps, calls };
 }
 
-test("sets message-only webhook, reads it back, then sends a test", async () => {
+test("sets message and callback delivery, reads it back, then sends a test", async () => {
   const { deps, calls } = fixture();
   const out = await setupWebhook([url], deps);
   expect(calls.map((call) => call.method)).toEqual(["setWebhook", "getWebhookInfo", "sendMessage"]);
-  expect(calls[0].body).toEqual({ url, allowed_updates: ["message"], secret_token: webhookSecret });
+  expect(calls[0].body).toEqual({ url, allowed_updates: allowedUpdates, secret_token: webhookSecret });
   expect(calls[2].body).toContain("/status");
   expect(out).toEqual({ registered: true, messageId: 7 });
 });
@@ -40,7 +42,12 @@ test("remove clears the webhook without sending or needing the webhook secret", 
   expect(calls.map((call) => call.method)).toEqual(["deleteWebhook", "getWebhookInfo"]);
 });
 
-test.each([{ url: "https://example.test/other", allowed_updates: ["message"] }, { url, allowed_updates: ["callback_query"] }])
+test.each([
+  { url: "https://example.test/other", allowed_updates: allowedUpdates },
+  { url, allowed_updates: ["message"] },
+  { url, allowed_updates: ["message", "message"] },
+  { url, allowed_updates: [...allowedUpdates, "message_reaction"] },
+])
 ("unexpected webhook read-back stops before delivery", async (info) => {
   const { deps, calls } = fixture(info);
   await expect(setupWebhook([url], deps)).rejects.toThrow("Telegram webhook registration could not be verified");
