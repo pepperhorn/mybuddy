@@ -160,12 +160,87 @@ test("answers the request returned by the gate", async () => {
   expect(result.out.next).toEqual({ type: "answer", threadId: "thread-1", marker: "[mybuddy #gate-marker]", requestId: "gate-request", text: recommendation });
 });
 
-test("yes on an attention alert has no proposed action", async () => {
-  const { original } = await alertFixture({ type: "none" });
+test("yes on an attention alert without a recommendation asks for relay text", async () => {
+  const { id, original } = await alertFixture({ type: "none" });
   const result = await inbound(update("approve", original));
   expect(result.out.next).toEqual({ type: "none" });
-  expect(result.out.reply).toContain("no action to approve");
+  expect(result.out.reply).toBe("Please reply with the text you want to send to the thread.");
   expect((await readState()).threads["thread-1"].autoCount).toBe(0);
+  expect((await readState()).alerts[id].status).toBe("open");
+});
+
+test("verified yes relays an attention recommendation with a reconcilable marker and resolves the alert", async () => {
+  const { id, code, original } = await alertFixture({ type: "none" });
+  await withState((s) => { s.alerts[id].recommendation = recommendation; });
+  const now = new Date("2026-11-24T05:04:00Z");
+  const decision = await inbound(update("y", original), { now });
+  const [entry] = await readAudit();
+  expect(decision).toEqual({ exit: 0, out: {
+    reply: `Sending the recommendation for #${id} to the thread.`,
+    next: { type: "relay", threadId: "thread-1", marker: `[mybuddy #${entry.id}]`, text: recommendation },
+  } });
+  expect(entry).toMatchObject({ origin: "inbound", rule: "inbound.relay", action: "relay", outcome: "done" });
+  expect(JSON.stringify([decision, entry])).not.toContain(code);
+  const state = await readState();
+  expect(state.alerts[id].status).toBe("resolved");
+  expect(state.threads["thread-1"]).toMatchObject({ autoCount: 0, lastHumanAt: now.toISOString() });
+  expect((await reconcile(["--thread", "thread-1", "--markers", entry.id, "--position", "1"],
+    async () => ({ messageId: 1 }))).exit).toBe(0);
+  expect((await inbound(update("y", original))).out.next).toEqual({ type: "none" });
+});
+
+test("yes refuses attention recommendations without original alert proof", async () => {
+  const { id, code, original } = await alertFixture({ type: "none" });
+  await withState((s) => { s.alerts[id].recommendation = recommendation; });
+  for (const input of [update(`#${id} y`), update("y", original.replace(code, "0".repeat(32)))]) {
+    expect(await inbound(input)).toEqual({ exit: 2, out: {
+      reply: "Reply to the original alert message to approve it.", next: { type: "none" },
+    } });
+  }
+  const state = await readState();
+  expect(state.alerts[id].status).toBe("open");
+  expect(state.threads["thread-1"].autoCount).toBe(3);
+  expect((await readAudit()).map((entry) => entry.action)).toEqual([undefined, undefined]);
+});
+
+test("blank recommendations and recommendations containing any alert code need relay text", async () => {
+  const { id, code, original } = await alertFixture({ type: "none" });
+  const other = await alertFixture();
+  for (const text of ["  ", `Use ${code}`, `Use ${other.code.toUpperCase()}`]) {
+    await withState((s) => { s.alerts[id].recommendation = text; });
+    expect(await inbound(update("y", original))).toEqual({ exit: 0, out: {
+      reply: "Please reply with the text you want to send to the thread.", next: { type: "none" },
+    } });
+    expect((await readState()).alerts[id].status).toBe("open");
+  }
+  expect((await readAudit()).map((entry) => entry.action)).toEqual([undefined, undefined, undefined]);
+});
+
+test("no dismisses an attention alert without posting to the thread", async () => {
+  const { id, original } = await alertFixture({ type: "none" });
+  expect(await inbound(update("n", original))).toEqual({ exit: 0, out: {
+    reply: `Dismissed #${id}.`, next: { type: "none" },
+  } });
+  expect((await readState()).alerts[id].status).toBe("resolved");
+  const [entry] = await readAudit();
+  expect(entry.rule).toBe("inbound.no");
+  expect(entry).not.toHaveProperty("action");
+});
+
+test("yes and no on status notices keep their status behavior", async () => {
+  const { id, original } = await alertFixture({ type: "none" });
+  await withState((s) => {
+    s.alerts[id].threadId = "mybuddy:status";
+    s.alerts[id].recommendation = recommendation;
+  });
+  expect((await inbound(update("y", original))).out).toEqual({
+    reply: `Alert #${id} has no action to approve.`, next: { type: "none" },
+  });
+  expect((await readState()).alerts[id].status).toBe("open");
+  expect((await inbound(update("n", original))).out).toEqual({
+    reply: "Mybuddy: active. Dry run: on.", next: { type: "none" },
+  });
+  expect((await readState()).alerts[id].status).toBe("resolved");
 });
 
 test.each([true, false])("denial resolves, has a reconcilable marker, and only verified proof resets the cap (%s)", async (verified) => {
@@ -215,6 +290,23 @@ test("ambiguous text lists open alert ids and titles, and /status returns a stat
   expect(status.out.reply).toContain("Dry run: on");
 });
 
+test("a plain y explains how to reply and lists open alerts without their proof codes", async () => {
+  const { id, code } = await alertFixture();
+  await withState((s) => { Object.assign(s.alerts[id], { title: `Fixture thread ${code}` }); });
+  expect(await inbound(update("y"))).toEqual({ exit: 0, out: {
+    reply: `Reply to the alert message itself. Swipe or long-press the alert, then choose Reply and send y, n, or text.\n#${id} · Fixture thread [redacted]`,
+    next: { type: "none" },
+  } });
+  expect(await readAudit()).toEqual([{
+    id: expect.any(String), at: expect.any(String), origin: "inbound", saw: "Telegram unknown",
+    did: "asked which alert", rule: "inbound.unknown", outcome: "refused",
+  }]);
+});
+
+test("a plain y with no open alerts returns only the empty state", async () => {
+  expect(await inbound(update("y"))).toEqual({ exit: 0, out: { reply: "No open alerts.", next: { type: "none" } } });
+});
+
 test("pause and dryrun on need no proof; nonowners have no action or reply", async () => {
   expect((await inbound(update("/pause", undefined, 99))).out).toEqual({ reply: "", next: { type: "none" } });
   expect((await readState()).paused).toBe(false);
@@ -257,7 +349,7 @@ test("the real merge gate resolves a verified alert only after fake GitHub confi
   expect(fake.merges).toHaveLength(1);
   expect(fake.merges[0].slice(-2)).toEqual(["--match-head-commit", SHA]);
   expect((await readState()).alerts[id].status).toBe("resolved");
-  expect((await inbound(update("y", original), { gh: fake.gh })).out.reply).toContain("Which alert");
+  expect((await inbound(update("y", original), { gh: fake.gh })).out.reply).toBe("No open alerts.");
   expect(fake.merges).toHaveLength(1);
 });
 

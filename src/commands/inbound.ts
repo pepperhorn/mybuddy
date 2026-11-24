@@ -23,6 +23,7 @@ type Deps = InboundGateDeps & { send?: SendMessage; now?: Date };
 const statusThread = "mybuddy:status";
 const statusConfirmation = "Reply to my status message with /resume (or /dryrun off) to confirm.";
 const replyToAlert = "Reply to the original alert message to approve it.";
+const noOpenAlerts = "No open alerts.";
 
 function result(reply: string, next: Next = { type: "none" }, exit: Result["exit"] = 0): Result {
   return { exit, out: { reply, next } };
@@ -40,7 +41,7 @@ function alertList(state: State): string {
     return `#${alert.id} · ${singleLine(label, 120)}${alert.status === "snoozed" ? " (snoozed)" : ""}`;
   });
   if (active.length > lines.length) lines.push(`…and ${active.length - lines.length} more`);
-  return lines.length ? lines.join("\n") : "No open alerts.";
+  return lines.join("\n");
 }
 
 function redactCode(text: string, state: State, quoted?: string): string {
@@ -90,10 +91,13 @@ async function decide(input: unknown, policy: Policy, now: Date): Promise<Decisi
         return result(overview(s, policy));
       case "status":
         await record("requested status");
-        return result(redactCode(`${overview(s, policy)}\n${alertList(s)}`, s, code), { type: "status" });
-      case "unknown":
+        return result(redactCode(`${overview(s, policy)}\n${alertList(s) || noOpenAlerts}`, s, code), { type: "status" });
+      case "unknown": {
         await record("asked which alert", "refused");
-        return result(redactCode(`Which alert is this for? Use #alert-id before your reply.\n${alertList(s)}`, s));
+        const list = alertList(s);
+        if (!list) return result(noOpenAlerts);
+        return result(redactCode(`Reply to the alert message itself. Swipe or long-press the alert, then choose Reply and send y, n, or text.\n${list}`, s));
+      }
     }
 
     if (!alert) throw new Error("Missing alert for Telegram decision");
@@ -106,12 +110,25 @@ async function decide(input: unknown, policy: Policy, now: Date): Promise<Decisi
           await record("requested answer in words", "refused");
           return result("Please reply with the answer in words. I will relay it to the thread.");
         }
-        if (action.type !== "none" && !proven) {
+        if ((action.type !== "none" || threadAlert) && !proven) {
           await record("original alert reply required", "refused");
           return result(replyToAlert, { type: "none" }, 2);
         }
+        if (threadAlert && action.type === "none") {
+          const text = alert.recommendation;
+          const canRelay = typeof text === "string" && text.trim() !== "" && redactCode(text, s, code) === text;
+          const entry = canRelay
+            ? await record("relay owner recommendation", "done", "inbound.relay", "relay")
+            : await record("requested relay text", "refused");
+          humanSpoke(s, threadId, now.toISOString());
+          if (!canRelay) return result("Please reply with the text you want to send to the thread.");
+
+          alert.status = "resolved";
+          return result(`Sending the recommendation for #${id} to the thread.`,
+            { type: "relay", threadId, marker: `[mybuddy #${entry.id}]`, text });
+        }
         // Approve and answer already reset the cap under the gate's own proof check.
-        if (proven && threadAlert && (action.type === "merge" || action.type === "none")) {
+        if (proven && threadAlert && action.type === "merge") {
           humanSpoke(s, threadId, now.toISOString());
         }
         if (action.type !== "none" && code !== undefined) return { alert, code };
@@ -125,6 +142,12 @@ async function decide(input: unknown, policy: Policy, now: Date): Promise<Decisi
       case "no":
       case "relay": {
         const deny = verb === "no";
+        if (deny && threadAlert && action.type === "none") {
+          await record("dismissed alert");
+          alert.status = "resolved";
+          if (proven) humanSpoke(s, threadId, now.toISOString());
+          return result(`Dismissed #${id}.`);
+        }
         const entry = await record(
           threadAlert ? (deny ? "relay denial" : "relay owner message") : "handled status notice",
           "done", threadAlert ? "inbound.relay" : "inbound.status_notice",
