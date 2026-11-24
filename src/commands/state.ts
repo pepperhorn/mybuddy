@@ -1,6 +1,12 @@
 import type { CommandResult } from "../cli";
 import { readState, withState } from "../core/state";
 
+function parsePosition(raw: string | undefined): number | undefined {
+  if (raw === undefined || !/^\d+$/.test(raw)) return undefined;
+  const position = Number(raw);
+  return Number.isSafeInteger(position) ? position : undefined;
+}
+
 export async function run([action, ...args]: string[]): Promise<CommandResult> {
   switch (action) {
     case "status":
@@ -20,18 +26,37 @@ export async function run([action, ...args]: string[]): Promise<CommandResult> {
         s.dryRunOverride = true;
         return { exit: 0, out: { dryRunOverride: s.dryRunOverride } };
       });
+    case "check-position": {
+      const [threadId, rawPosition] = args;
+      const latest = parsePosition(rawPosition);
+      if (args.length !== 2 || !threadId || (rawPosition !== "none" && latest === undefined)) {
+        throw new Error("Usage: state check-position <thread> <latest|none>");
+      }
+      const thread = (await readState()).threads[threadId];
+      const lastPosition = thread?.lastPosition ?? null;
+      const reconciledPosition = thread?.reconciledPosition ?? null;
+      const positions = { lastPosition, reconciledPosition };
+      if (latest === undefined) {
+        return { exit: 0, out: { status: thread ? "inconsistent" : "empty", ...positions } };
+      }
+      if (latest < Math.max(lastPosition ?? -1, reconciledPosition ?? -1)) {
+        return { exit: 0, out: { status: "inconsistent", ...positions } };
+      }
+      if (lastPosition === null) return { exit: 0, out: { status: "new", ...positions } };
+      return { exit: 0, out: { status: latest === lastPosition ? "unchanged" : "changed", ...positions } };
+    }
     case "set-position": {
       const [threadId, rawPosition] = args;
-      const lastPosition = Number(rawPosition);
-      if (args.length !== 2 || !threadId || !/^\d+$/.test(rawPosition) || !Number.isSafeInteger(lastPosition)) {
+      const lastPosition = parsePosition(rawPosition);
+      if (args.length !== 2 || !threadId || lastPosition === undefined) {
         throw new Error("Usage: state set-position <thread> <non-negative integer>");
       }
       return withState((s) => {
         const thread = s.threads[threadId];
-        if (!thread || lastPosition > (thread.reconciledPosition ?? thread.lastPosition)) {
+        if (!thread || lastPosition > (thread.reconciledPosition ?? thread.lastPosition ?? -1)) {
           return { exit: 2, out: { reason: "Position has not been reconciled", threadId } };
         }
-        thread.lastPosition = Math.max(thread.lastPosition, lastPosition);
+        thread.lastPosition = Math.max(thread.lastPosition ?? -1, lastPosition);
         return { exit: 0, out: { threadId, lastPosition: thread.lastPosition } };
       });
     }

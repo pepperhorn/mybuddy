@@ -27,7 +27,7 @@ const alert = z.looseObject({
 });
 
 const thread = z.looseObject({
-  lastPosition: z.int().nonnegative(),
+  lastPosition: z.int().nonnegative().optional(),
   autoCount: z.int().nonnegative(),
   lastHumanAt: z.string().optional(),
 });
@@ -71,6 +71,12 @@ async function readStateAt(path: string): Promise<State> {
   validateState(data);
   Object.setPrototypeOf(data.threads, null);
   Object.setPrototypeOf(data.alerts, null);
+  for (const thread of Object.values(data.threads)) {
+    // Older versions initialized the disposition checkpoint to zero before reconciling.
+    if (thread.lastPosition === 0 && thread.reconciledPosition === undefined) {
+      delete thread.lastPosition;
+    }
+  }
   return data;
 }
 

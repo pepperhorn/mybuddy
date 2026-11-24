@@ -28,3 +28,7 @@ Close two ways the sweep can silently skip a thread (ledger S10 and S11, from th
 bun install
 bun test && bunx tsc --noEmit
 ```
+
+## Receiver ack
+
+I will add a CLI position check so the sweep alerts once per inconsistent position and leaves the thread and its positions alone. New and legacy uncheckpointed rows will read from the start, including when the first sweep stopped after reconciliation. I will cover the edge cases with local tests, keep gate decisions, Telegram handling and audit origins intact, and use the authorized one-line default-row change in `src/core/counter.ts`. No open questions.

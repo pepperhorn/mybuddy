@@ -2,7 +2,7 @@ import type { State, ThreadState } from "./types";
 
 export function threadState(s: State, threadId: string): ThreadState {
   if (Object.hasOwn(s.threads, threadId)) return s.threads[threadId];
-  const thread = { lastPosition: 0, autoCount: 0 };
+  const thread = { autoCount: 0 };
   Object.defineProperty(s.threads, threadId, {
     value: thread, enumerable: true, configurable: true, writable: true,
   });
