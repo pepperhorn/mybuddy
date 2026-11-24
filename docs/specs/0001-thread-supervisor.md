@@ -257,15 +257,14 @@ Reply handling:
 
 Every inbound message gets a short confirmation of what was done.
 
-#### Reactions (decided 2026-11-24)
+#### One-tap buttons (decided 2026-11-24)
 
-Shaun chose that a tapped 👍 reaction on an alert approves it, merges included, and 👎 declines it. Anything else he sends as a text reply.
+Shaun first chose tapped 👍 / 👎 reactions, then replaced that with buttons the same day. A reaction update carries no message text, so it cannot carry the alert's code, and every approval gate verifies that code against the alert's stored hash (`src/commands/gate.ts`, `src/gate/action.ts`). Accepting reactions would have meant gates that approve without the code. Reactions are not supported.
 
-- Telegram delivers a tap as a `message_reaction` update (`chat`, `message_id`, `user`, `old_reaction`, `new_reaction`). It carries no message text, so it cannot carry the alert's code.
-- Proof for a reaction is: the update's `user.id` and `chat.id` equal the configured owner and chat, and `message_id` equals the `telegramMessageId` of exactly one alert that is open and not held. That counts as proven for that alert, with the same effect as a proven `y` or `n` reply.
-- This is weaker than a reply: message ids are small integers, so anyone who can post to the webhook URL could fake a tap on an existing alert. The merge gate's own checks (original head, ready PR, checks, unpaused) still apply. Accepted by Shaun.
-- A reaction on a quiet-hours batch, a status message, a resolved alert, or any message that is not an alert does nothing and sends no reply. Removing a reaction does nothing. Only 👍 and 👎 count, and only when newly added.
-- Going live needs `message_reaction` in the webhook's allowed updates and a change to the webhook task's filters (they require `body.message.*` today). The lead does both after merge, with Shaun's OK, because dropping the filters lets a stranger's message start an inbound run that the CLI then rejects.
+- Each single alert is sent with an inline keyboard: **Approve** when a proven `y` would do something for that alert (a merge, approve or answer action, or a thread attention alert with a recommendation), and **Decline** always. Quiet-hours batches, reminders, digests and status messages carry no buttons.
+- A tap arrives as a `callback_query` update whose `message` is the full alert message, code included. `buddy inbound` treats it exactly as a reply to that message with the text `y` or `n`: same proof, same gates, same markers, same audit shape. The callback data holds only the verb, never the code or an id.
+- `buddy inbound` answers the callback query so the button stops spinning, and removes the keyboard from an alert once it is resolved. A tap on a resolved, held or unknown alert answers "Already handled" and does nothing else.
+- Going live needs `callback_query` in the webhook's allowed updates and a change to the webhook task's filters (they require `body.message.*` today). The lead does both after merge, with Shaun's OK, because dropping the filters lets a stranger's message start an inbound run that the CLI then rejects.
 
 ### State and audit
 
