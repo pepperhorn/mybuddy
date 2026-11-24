@@ -11,7 +11,7 @@ Next ID: 0005
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0004 | [quick] Task prompt wording and main-checkout check (S13, S14) | in-review | review node:delegated-task:command%3Amcp%3A0544f304-826c-4a1b-acfa-2808b1338656%3Adelegate-task%3A0004-review-r1 | codex/gpt-6.2-sol | orch/0004-task-prompt-wording | [#7](https://github.com/pepperhorn/mybuddy/pull/7) | /home/shaun/.t3/worktrees/mybuddy/t3-ea0e40f8-4d42b09043dc536a (head 7d32f49) | task `node:delegated-task:command%3Amcp%3Ab5d4a170-276a-4576-8cf9-a55d6456ebae%3Adelegate-task%3A0004-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab5d4a170-276a-4576-8cf9-a55d6456ebae%3Adelegate-task%3A0004-impl-r1` | | | return handoff at 7d32f49: docs/handoffs/2026-11-24-0004-task-prompt-wording--codex-to-lead.md | 2026-11-24 |
+| 0004 | [quick] Task prompt wording and main-checkout check (S13, S14) | changes-requested | child node:delegated-task:command%3Amcp%3A0544f304-826c-4a1b-acfa-2808b1338656%3Athread-send%3A0004-fix-r1 | codex/gpt-6.2-sol | orch/0004-task-prompt-wording | [#7](https://github.com/pepperhorn/mybuddy/pull/7) | /home/shaun/.t3/worktrees/mybuddy/t3-ea0e40f8-4d42b09043dc536a (head 7d32f49) | task `node:delegated-task:command%3Amcp%3Ab5d4a170-276a-4576-8cf9-a55d6456ebae%3Adelegate-task%3A0004-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab5d4a170-276a-4576-8cf9-a55d6456ebae%3Adelegate-task%3A0004-impl-r1` | | | return handoff at 7d32f49: docs/handoffs/2026-11-24-0004-task-prompt-wording--codex-to-lead.md | 2026-11-24 |
 
 ## Done / closed
 
@@ -30,6 +30,7 @@ Next ID: 0005
 
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Status |
 |---|---|---|---|---|---|---|---|
+| S15 | risk | `buddy notify --text` skips dedup, so a failure that repeats every sweep sends an urgent alert every 10 minutes; add a fingerprint or rate limit for repeated urgent text alerts | PR #7 review r1 (pullrequestreview-6033760299); src/commands/notify.ts:187 | S | medium | reviewer | new |
 | S13 | improvement | README inbound task prompt says "read" prompts/inbound.md but not "follow"; add it, and restore "restrict access to the task" beside the optional header filter | PR #6 review r1 (pullrequestreview-6032324729); README.md setup step 3 | S | low | reviewer | accepted → 0004 |
 | S14 | risk | Both task prompts should check they run from the main checkout before doing anything | PR #6 review r1; prompts/sweep.md, prompts/inbound.md | S | medium | reviewer | accepted → 0004 |
 | S10 | risk | Sweep prompt has no rule for a thread whose latest position is missing or lower than `lastPosition`; such a thread is silently ignored. Alert instead | PR #4 review r3 (pullrequestreview-6009991899); prompts/sweep.md | S | high | reviewer | done (PR #5) |
@@ -49,6 +50,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0004 in-review→changes-requested — review r1 at 7d32f49 (pullrequestreview-6033760299): checkout check does not limit where the path may come from and runs before the data rule; alert path on failure; brittle test; implementer resumed (0004-fix-r1)
 2026-11-24 0004 dispatched→in-review — PR #7 at 7d32f49 (95 changed lines), 247 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0004-review-r1)
 2026-11-24 0004 delegated to codex/gpt-6.2-sol (0004-impl-r1)
 2026-11-24 0004 proposed→dispatched — Shaun accepted the PR #6 follow-ups (S13, S14)
