@@ -48,3 +48,9 @@ bun test && bunx tsc --noEmit
 - GBrain: nothing specific used.
 
 ## Receiver ack
+
+Accepted. I’ll route an authenticated, newly added 👍 or 👎 on a single open,
+unheld alert through the proven-reply path, including the stored-head merge
+check. Ignored reactions will be audited and silent. I’ll update the webhook
+registration and read-back expectations, test locally, and open a draft PR.
+Go-live belongs to the lead. No open questions.
