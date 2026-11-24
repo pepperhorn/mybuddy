@@ -5,12 +5,13 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0003
+Next ID: 0004
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0003 | [quick] Sweep and status cover top-level threads only | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0003-sweep-top-level-threads | | | | | | docs/handoffs/2026-11-24-0003-sweep-top-level-threads--lead-to-codex.md | 2026-11-24 |
 
 ## Done / closed
 
@@ -45,6 +46,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0003 proposed→dispatched — trial sweep found 246 of 254 unsettled threads are child threads; quick fix under §5a. Go-live so far: webhook task created and registered with Telegram (inbound works); sweep task created, disabled until 0003 merges
 2026-11-24 0002 ready→merged→closed — Shaun approved; PR #5 squash-merged as 9fad048 at reviewed head 9ce1107; verify passes on main (244 tests). Telegram owner chat saved and test message delivered
 2026-11-24 0002 in-review→ready — review r2 approve at 9ce1107 (pullrequestreview-6030633686), no findings; asked Shaun to approve the merge
 2026-11-24 0002 changes-requested→in-review — fix pushed at 9ce1107, 244 tests pass; review r2 delegated (0002-review-r2)
