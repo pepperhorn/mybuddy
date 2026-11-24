@@ -6,7 +6,7 @@
 - **Dispatch and receiver ack:** [0011 brief](2026-11-25-0011-tap-receipt--lead-to-codex.md)
 - **Branch:** `orch/0011-tap-receipt` · **Worktree:** `t3-75d824ea-a97dfb189c94095a`
 - **Base:** `87a48da` · **Ack:** `b80a500` · **Implementation:** `4072afb`
-- **PR:** pending publication
+- **PR:** [#14](https://github.com/pepperhorn/mybuddy/pull/14) · **Outcome:** done
 
 ## Goal and scope
 Give each owner button tap with a message a visible reply to that alert before gate work. Changed only `src/commands/inbound.ts`, `tests/inbound/inbound.test.ts`, the Telegram section of `README.md`, and the two 0011 handoffs. No gate, core, Telegram-client, policy, or prompt changes.
