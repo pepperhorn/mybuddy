@@ -78,8 +78,8 @@ export function parseUpdate(update: unknown, s: State): Parsed {
 
   const action = instruction.toLowerCase();
   const result = { fromUserId: from.id, text: instruction, ...context };
-  if (/^(y|yes|approve|merge|ok)$/.test(action)) return { ...result, verb: "yes" };
-  if (/^(n|no|deny)$/.test(action)) return { ...result, verb: "no" };
+  if (/^(?:y|yes|approve|merge|ok|👍[\u{1F3FB}-\u{1F3FF}]?[\uFE0E\uFE0F]?)$/u.test(action)) return { ...result, verb: "yes" };
+  if (/^(?:n|no|deny|👎[\u{1F3FB}-\u{1F3FF}]?[\uFE0E\uFE0F]?)$/u.test(action)) return { ...result, verb: "no" };
   const duration = /^snooze\s+(\d+)([hm])$/.exec(action);
   if (duration) {
     const snoozeMinutes = Number(duration[1]) * (duration[2] === "h" ? 60 : 1);

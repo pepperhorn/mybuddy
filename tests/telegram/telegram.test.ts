@@ -233,6 +233,26 @@ async function approvalFixture(telegramMessageId?: number) {
   return { id: alert.id, original: `#${alert.id} · studio · title\nref: ${code}`, state: await readState() };
 }
 
+test("standalone thumbs match yes and no with optional skin tone and presentation selector", async () => {
+  const { id, original, state } = await approvalFixture(7);
+  for (const [thumb, verb] of [["👍", "yes"], ["👎", "no"]] as const) {
+    for (const tone of ["", "🏻", "🏼", "🏽", "🏾", "🏿"]) {
+      for (const selector of ["", "\uFE0E", "\uFE0F"]) {
+        const text = thumb + tone + selector;
+        expect(parseUpdate(update(` \t${text}\n`, original, 7), state))
+          .toMatchObject({ text, alertId: id, verb });
+        expect(parseUpdate(update(`#${id} ${text}`), state))
+          .toEqual({ fromUserId: 42, text, alertId: id, verb });
+      }
+    }
+    expect(parseUpdate(update(thumb), state).verb).toBe("unknown");
+  }
+  for (const text of ["👍 but rename it first", "no 👎", "👍 👎", "👍👍", "👍🏻🏿", "👌", "✅", "❌"]) {
+    expect(parseUpdate(update(text, original, 7), state)).toMatchObject({ text, verb: "relay" });
+    expect(parseUpdate(update(text), state).verb).toBe("unknown");
+  }
+});
+
 test("the owner replying in a group with a colliding message id is rejected", async () => {
   const { id, state } = await approvalFixture(7);
   const spoofed = update("y", `#${id} · studio · harmless\nref: ${"0".repeat(32)}`, 7).message;

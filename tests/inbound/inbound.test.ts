@@ -203,6 +203,33 @@ test("yes refuses attention recommendations without original alert proof", async
   expect((await readAudit()).map((entry) => entry.action)).toEqual([undefined, undefined]);
 });
 
+test("thumbs-up requires proof and then approves through the human gate", async () => {
+  const { id, code, original } = await alertFixture();
+  for (const input of [update(`#${id} 👍`), update("👍", original.replace(code, "0".repeat(32)))]) {
+    expect(await inbound(input, { gate: async () => { throw new Error("must not call gate"); } }))
+      .toEqual({ exit: 2, out: { reply: "Reply to the original alert message to approve it.", next: { type: "none" } } });
+  }
+  const state = await readState();
+  expect(state.alerts[id].status).toBe("open");
+  expect(state.threads["thread-1"].autoCount).toBe(3);
+  expect(await inbound(update("👍", original))).toMatchObject({
+    exit: 0, out: { next: { type: "go_ahead", threadId: "thread-1", marker: expect.any(String) } },
+  });
+  expect((await readState()).alerts[id].status).toBe("resolved");
+});
+
+test("proven thumbs-up sends the saved thread attention recommendation", async () => {
+  const { id, original } = await alertFixture({ type: "none" });
+  await withState((s) => { s.alerts[id].recommendation = recommendation; });
+  const decision = await inbound(update("👍", original));
+  const [entry] = await readAudit();
+  expect(decision).toEqual({ exit: 0, out: {
+    reply: `Sending the recommendation for #${id} to the thread.`,
+    next: { type: "relay", threadId: "thread-1", marker: `[mybuddy #${entry.id}]`, text: recommendation },
+  } });
+  expect((await readState()).alerts[id].status).toBe("resolved");
+});
+
 test("blank recommendations and recommendations containing any alert code need relay text", async () => {
   const { id, code, original } = await alertFixture({ type: "none" });
   const other = await alertFixture();
