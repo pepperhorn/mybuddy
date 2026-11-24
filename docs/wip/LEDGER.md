@@ -11,7 +11,7 @@ Next ID: 0011
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0010 | Tapped 👍 / 👎 reactions on an alert count as yes and no | dispatched | child 0010-impl-r1 | codex/gpt-6.2-sol | orch/0010-reaction-approval |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-24-0010-reaction-approval--lead-to-codex.md | 2026-11-24 |
+| 0010 | Tapped 👍 / 👎 reactions on an alert count as yes and no | blocked | human: choose reactions (gates must accept proof without the alert code) or approve/decline buttons (keep code proof) | codex/gpt-6.2-sol | orch/0010-reaction-approval | [#13](https://github.com/pepperhorn/mybuddy/pull/13) |  | task `node:delegated-task:command%3Amcp%3A5bf2bd7e-2032-41e2-8711-30ef2c0cab1c%3Adelegate-task%3A0010-impl-r1` | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-24-0010-reaction-approval--lead-to-codex.md | 2026-11-24 |
 
 ## Done / closed
 
@@ -60,6 +60,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0010 dispatched→blocked — implementer stopped at scope (draft PR #13, handoffs only): the merge/approve/answer gates verify the alert code against its stored hash (src/commands/gate.ts:138, src/gate/action.ts:71) and a reaction cannot supply it; asked Shaun to choose between weakening the gate proof and inline buttons that carry the code
 2026-11-24 0010 proposed→dispatched — Shaun chose "tapped reaction, including merges"; spec Inbound → Reactions added; go-live (allowed updates, webhook filters) stays with the lead after merge
 2026-11-24 0009 in-review→merged→closed — review r1 approve at 9b81482, no findings; squash-merged PR #12 at 579074e; main: 261 tests pass, tsc clean. Reactions still wait on Shaun's decision
 2026-11-24 0009 dispatched→in-review — PR #12 at 9b81482, 261 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0009-review-r1)
