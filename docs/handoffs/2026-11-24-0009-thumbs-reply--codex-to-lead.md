@@ -31,7 +31,7 @@ change and passed afterward. `git diff --check` passed.
 ## Return
 
 - **Outcome:** done · **Commits:** ack `6d84db9`, implementation `b35f119`
-- **PR:** Draft to be opened from `orch/0009-thumbs-reply`.
+- **PR:** [#12](https://github.com/pepperhorn/mybuddy/pull/12) (draft).
 - **Decisions made:** Match the full instruction after existing alert resolution. Accept one optional tone followed by one optional text or emoji presentation selector (U+FE0E or U+FE0F).
-- **Follow-up:** A three-way merge simulation with [PR #11](https://github.com/pepperhorn/mybuddy/pull/11) at `1640bb6` conflicts on the two README rows. Keep the emoji in the Reply column and PR #11’s wording in the Effect column when combining them.
+- **README conflict:** [PR #11](https://github.com/pepperhorn/mybuddy/pull/11) changed the same two rows. After it merged, I merged `origin/main` at `f31d43b` into this branch and resolved the conflict with the thumbs in Reply and PR #11’s wording in Effect.
 - **Open questions:** None. **GBrain:** `default:projects/mybuddy` supplies project context. The dispatch brief defines this change.

@@ -62,18 +62,19 @@ GitHub repository settings control head-branch cleanup.
 
 | Reply | Effect |
 | --- | --- |
-| `y`, 👍, `approve`, `merge` | Approve the recommendation. Reply to the original alert message for code proof. A question approval sends the recommendation shown in that alert. Question recommendations are sent in full up to 1,500 characters. If the alert has no saved answer, reply with the answer in words. |
-| `n`, 👎, `deny` | Resolve the alert and tell the thread Shaun declined. |
+| `y`, 👍, `approve`, `merge` | Reply to the original alert message for code proof. Y approves the proposed action. For a thread attention alert, Y sends its saved recommendation to the thread. A question approval sends the recommendation shown in the alert, up to 1,500 characters. If a question has no saved answer, reply with the answer in words. If a thread attention alert has no recommendation to send, reply with the text you want sent. |
+| `n`, 👎, `deny` | Resolve the alert. Mybuddy tells the thread Shaun declined a proposed action. A thread attention alert is dismissed without a thread message. |
 | `snooze 2h`, `snooze 30m` | Defer the alert. |
-| Other text tied to an alert | Relay it to the thread. A verified reply resets the action cap. A hand-typed ID can relay without resetting it. |
+| Other non-command text tied to a thread alert | Relay it to the thread. A verified reply resets the action cap. A hand-typed ID can relay without resetting it. |
 | `/status` | Show supervisor flags, alerts, and counts of top-level threads. |
 | `/pause`, `/dryrun on` | Pause or enable dry run immediately. |
 | `/resume`, `/dryrun off` | Reply to an open bot alert or a coded supervisor status message. With no valid reply, Mybuddy sends a status message to confirm. |
 
-For a quiet-hours batch, reply to the batch with the alert ID before the
-response, such as `#a123 y`. For a plain relay, denial, or snooze, you can
-type the ID and response without quoting the original. Use the original
-alert for an approval or a cap reset.
+Swipe or long-press the alert and choose Reply. For a quiet-hours batch,
+reply to the batch with the alert ID before the response, such as `#a123 y`.
+For a relay, denial, or snooze, you can send the ID and response as a
+standalone message, such as `#a123 n`.
+Reply to the original alert to approve an action, send its recommendation with `y`, or reset the action cap.
 
 ## Initial production setup
 
