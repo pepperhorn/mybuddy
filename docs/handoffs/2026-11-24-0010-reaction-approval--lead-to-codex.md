@@ -7,7 +7,7 @@
 - **PR:** https://github.com/pepperhorn/mybuddy/pull/13 (keep it; retitle it)
 - **Base commit:** merge `origin/main` into your branch first; this file on main replaces the round-1 brief
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Round 1 stopped correctly: a reaction cannot supply the alert code the gates verify. Shaun then chose buttons instead of reactions. Reactions are dropped. Implement the spec's "One-tap buttons" section; it is the contract. The gates stay untouched, because a `callback_query` update includes the whole alert message (code included), so a tap can go down the existing proven-reply path.
