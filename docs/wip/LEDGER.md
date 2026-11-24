@@ -11,7 +11,7 @@ Next ID: 0007
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0006 | [quick] Exit status survives the secrets wrapper | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0006-exit-code-in-json | | | | | | docs/handoffs/2026-11-24-0006-exit-code-in-json--lead-to-codex.md | 2026-11-24 |
+| 0006 | [quick] Exit status survives the secrets wrapper | dispatched | child node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0006-impl-r1 | codex/gpt-6.2-sol | orch/0006-exit-code-in-json | | | task `node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0006-impl-r1`; thread `thread:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0006-impl-r1` | | | docs/handoffs/2026-11-24-0006-exit-code-in-json--lead-to-codex.md | 2026-11-24 |
 
 ## Done / closed
 
@@ -55,6 +55,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0006 delegated to codex/gpt-6.2-sol (0006-impl-r1)
 2026-11-24 0006 proposed→dispatched — trial sweep 3 completed cleanly in 6 min (8 threads, 2 alerts, positions saved) but showed `inf run` turns exit 2 into 1 (measured), so refusals look like failures; quick fix under §5a, merge needs Shaun (CLI output change). Interval schedule stays off until it merges
 2026-11-24 0005 in-review→ready→merged→closed — review r1 approve at bc8c5fc (pullrequestreview-6033857801); PR #8 squash-merged as 8649955 under §5a; verify passes on main (248 tests)
 2026-11-24 0005 dispatched→in-review — PR #8 at bc8c5fc, 248 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0005-review-r1)
