@@ -5,13 +5,14 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0007
+Next ID: 0008
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0006 | [quick] Exit status survives the secrets wrapper | dispatched | child node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0006-impl-r1 | codex/gpt-6.2-sol | orch/0006-exit-code-in-json | | | task `node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0006-impl-r1`; thread `thread:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0006-impl-r1` | | | docs/handoffs/2026-11-24-0006-exit-code-in-json--lead-to-codex.md | 2026-11-24 |
+| 0007 | [quick] Telegram replies: clearer wording, Y on an attention alert sends its recommendation (S18) | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0007-telegram-reply-wording | | | | | | docs/handoffs/2026-11-24-0007-telegram-reply-wording--lead-to-codex.md | 2026-11-24 |
 
 ## Done / closed
 
@@ -32,7 +33,7 @@ Next ID: 0007
 
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Status |
 |---|---|---|---|---|---|---|---|
-| S18 | improvement | Decide how a plain Telegram `Y`/`N` (not a reply to an alert) is handled, and what `Y` does on an attention alert that has a recommendation; today both do nothing useful | Trial sweep 3, 2026-11-24: audit entries inbound.unknown ×2 and inbound.yes "no proposed action"; the sweep thread has asked Shaun both questions | M | high | lead | new (Shaun to decide) |
+| S18 | improvement | Decide how a plain Telegram `Y`/`N` (not a reply to an alert) is handled, and what `Y` does on an attention alert that has a recommendation; today both do nothing useful | Trial sweep 3, 2026-11-24: audit entries inbound.unknown ×2 and inbound.yes "no proposed action"; the sweep thread has asked Shaun both questions | M | high | lead | accepted → 0007 |
 | S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | new |
 | S17 | improvement | Tests should tie the `--kind` and `--action` lists in the prompts to the code in both directions | PR #8 review r1; tests/inbound/prompts.test.ts | S | low | reviewer | new |
 | S15 | risk | `buddy notify --text` skips dedup, so a failure that repeats every sweep sends an urgent alert every 10 minutes; add a fingerprint or rate limit for repeated urgent text alerts | PR #7 review r1 (pullrequestreview-6033760299); src/commands/notify.ts:187 | S | medium | reviewer | new |
@@ -55,6 +56,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0007 proposed→dispatched — Shaun decided S18 in the sweep thread (keep reply-only and fix the wording; Y on an attention alert sends its recommendation; N dismisses quietly); that thread handed the item to the lead with a draft handoff. Owned files narrowed to avoid overlap with 0006
 2026-11-24 0006 delegated to codex/gpt-6.2-sol (0006-impl-r1)
 2026-11-24 0006 proposed→dispatched — trial sweep 3 completed cleanly in 6 min (8 threads, 2 alerts, positions saved) but showed `inf run` turns exit 2 into 1 (measured), so refusals look like failures; quick fix under §5a, merge needs Shaun (CLI output change). Interval schedule stays off until it merges
 2026-11-24 0005 in-review→ready→merged→closed — review r1 approve at bc8c5fc (pullrequestreview-6033857801); PR #8 squash-merged as 8649955 under §5a; verify passes on main (248 tests)
