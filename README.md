@@ -60,6 +60,11 @@ GitHub repository settings control head-branch cleanup.
 
 ## Telegram
 
+Tap **Approve** or **Decline** on an individual alert. Approve appears
+when the alert has an action to approve or a recommendation to send.
+Quiet-hours batches, reminders, digests, status messages, and plain
+notices have no buttons. Telegram reactions do nothing.
+
 | Reply | Effect |
 | --- | --- |
 | `y`, 👍, `approve`, `merge` | Reply to the original alert message for code proof. Y approves the proposed action. For a thread attention alert, Y sends its saved recommendation to the thread. A question approval sends the recommendation shown in the alert, up to 1,500 characters. If a question has no saved answer, reply with the answer in words. If a thread attention alert has no recommendation to send, reply with the text you want sent. |
@@ -74,7 +79,7 @@ Swipe or long-press the alert and choose Reply. For a quiet-hours batch,
 reply to the batch with the alert ID before the response, such as `#a123 y`.
 For a relay, denial, or snooze, you can send the ID and response as a
 standalone message, such as `#a123 n`.
-Reply to the original alert to approve an action, send its recommendation with `y`, or reset the action cap.
+An Approve or Decline button uses the same alert proof as a reply to the original message.
 
 ## Initial production setup
 
@@ -103,16 +108,12 @@ on the task host so both tasks use the current policy and prompts.
    Work in the main Mybuddy checkout at <absolute path>, not in this thread's worktree: read prompts/sweep.md and policy.yaml from there and run every command from there. Read and follow prompts/sweep.md. Make no file changes in the checkout.
    ```
 3. Create a **webhook** task in a separate dedicated thread, also with
-   `freshSession: true`. Give it the prompt below and insert the
-   configured values into the webhook filters. All filters must match.
+   `freshSession: true`. Give it the prompt below. Accept both
+   `message` and `callback_query` updates. If updating an existing task,
+   remove the previous `body.message.*` filters so callbacks reach the CLI.
+   The CLI checks the configured owner and chat for both update types.
    Use `{{body.update_id}}` as the duplicate request key to suppress
-   Telegram retries. Omit coalescing so distinct replies stay distinct.
-
-   | Filter path | Operator | Value |
-   | --- | --- | --- |
-   | `body.message.from.id` | equals | Configured owner user ID |
-   | `body.message.chat.id` | equals | Configured chat ID |
-   | `body.message.text` | exists | — |
+   Telegram retries. Omit coalescing so distinct updates stay distinct.
 
    The T3 webhook URL token authenticates the request. For optional
    hardening, add an `equals` filter on
@@ -141,7 +142,7 @@ on the task host so both tasks use the current policy and prompts.
    inf run --projectId 2824165f-daae-422f-a625-3d82bff2ec3a --env prod --path /claude-telegram -- bun scripts/setup.ts "<webhook-url>"
    ```
 
-   The script sets message-only delivery, reads the registration back,
+   The script enables `message` and `callback_query` delivery, reads the registration back,
    and sends a test message. Have the owner send `/status` from the
    configured chat and verify the reply before enabling the sweep.
    A successful registration confirms Telegram's settings. The owner

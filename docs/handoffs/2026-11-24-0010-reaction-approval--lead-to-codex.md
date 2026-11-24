@@ -50,3 +50,9 @@ bun test && bunx tsc --noEmit
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+
+Accepted. The inline Approve and Decline buttons will carry only their verbs.
+I’ll bind each callback to the stored alert message and reuse the verified
+reply path, including the original-head merge check. Callback acknowledgement
+and keyboard removal will be best effort. I’ll verify with local fixtures and
+update draft PR #13. Go-live belongs to the lead. No open questions.

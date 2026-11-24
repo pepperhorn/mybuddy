@@ -9,6 +9,7 @@ type Deps = {
 };
 
 const infoSchema = z.object({ url: z.string(), allowed_updates: z.array(z.string()).optional() });
+const allowedUpdates = ["message", "callback_query"];
 
 function validateTarget(target: string): void {
   const parsed = URL.parse(target);
@@ -52,9 +53,11 @@ export async function setupWebhook(args: string[], deps: Deps) {
     return { registered: false };
   }
 
-  await telegram("setWebhook", { url: target, allowed_updates: ["message"], secret_token: webhookSecret }, z.literal(true));
+  await telegram("setWebhook", { url: target, allowed_updates: allowedUpdates, secret_token: webhookSecret }, z.literal(true));
   const info = await telegram("getWebhookInfo", {}, infoSchema);
-  if (info.url !== target || info.allowed_updates?.length !== 1 || info.allowed_updates[0] !== "message") {
+  const registeredUpdates = info.allowed_updates ?? [];
+  if (info.url !== target || registeredUpdates.length !== allowedUpdates.length ||
+      !allowedUpdates.every((update) => registeredUpdates.includes(update))) {
     throw new Error("Telegram webhook registration could not be verified");
   }
   try {

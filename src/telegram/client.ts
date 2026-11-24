@@ -12,6 +12,11 @@ const successfulResponse = z.object({
   ok: z.literal(true),
   result: z.object({ message_id: z.int().positive() }),
 });
+const successfulEdit = z.object({
+  ok: z.literal(true),
+  result: z.union([z.literal(true), successfulResponse.shape.result]),
+});
+const successfulAnswer = z.object({ ok: z.literal(true), result: z.literal(true) });
 
 export function readTelegramConfig(): z.infer<typeof configSchema> {
   try {
@@ -23,39 +28,69 @@ export function readTelegramConfig(): z.infer<typeof configSchema> {
 
 export const TELEGRAM_TEXT_LIMIT = 4096;
 
-export type SendMessage = (text: string, opts?: { replyTo?: number }) => Promise<{ messageId: number }>;
+export type AlertButton = { text: string; callback_data: "y" | "n" };
+export type SendMessage = (text: string, opts?: {
+  replyTo?: number;
+  keyboard?: AlertButton[][];
+}) => Promise<{ messageId: number }>;
+export type AnswerCallback = (id: string, text: string) => Promise<void>;
+export type RemoveKeyboard = (messageId: number) => Promise<void>;
 
-export function createTelegramClient(
+export function createTelegramApi(
   request: (url: string, options: RequestInit) => Promise<Response>,
   readToken: () => string | undefined = () => process.env.TELEGRAM_BOT_TOKEN,
-): SendMessage {
-  return async (text, opts) => {
-    if (!text.trim() || text.length > TELEGRAM_TEXT_LIMIT) {
-      throw new Error("Telegram message must contain 1–4096 characters");
-    }
-    const { chat_id } = readTelegramConfig();
+): { sendMessage: SendMessage; answerCallback: AnswerCallback; removeKeyboard: RemoveKeyboard } {
+  async function call<T>(method: string, body: object, schema: z.ZodType<T>): Promise<T> {
     const token = readToken();
     if (!token || !/^\d+:[\w-]+$/.test(token)) throw new Error("Missing or invalid TELEGRAM_BOT_TOKEN");
-
     try {
-      const response = await request(`https://api.telegram.org/bot${token}/sendMessage`, {
+      const response = await request(`https://api.telegram.org/bot${token}/${method}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          chat_id, text,
-          reply_parameters: opts?.replyTo === undefined ? undefined : { message_id: opts.replyTo },
-        }),
+        body: JSON.stringify(body),
         redirect: "error",
         signal: AbortSignal.timeout(10_000),
       });
       if (!response.ok) throw new Error();
-      const body = successfulResponse.parse(await response.json());
-      return { messageId: body.result.message_id };
+      return schema.parse(await response.json());
     } catch {
       // Telegram and transport errors can echo the request URL or message body.
-      throw new Error("Telegram sendMessage failed");
+      throw new Error(`Telegram ${method} failed`);
     }
+  }
+
+  const sendMessage: SendMessage = async (text, opts) => {
+    if (!text.trim() || text.length > TELEGRAM_TEXT_LIMIT) {
+      throw new Error("Telegram message must contain 1–4096 characters");
+    }
+    const { chat_id } = readTelegramConfig();
+    const body = await call("sendMessage", {
+      chat_id, text,
+      reply_parameters: opts?.replyTo === undefined ? undefined : { message_id: opts.replyTo },
+      reply_markup: opts?.keyboard === undefined ? undefined : { inline_keyboard: opts.keyboard },
+    }, successfulResponse);
+    return { messageId: body.result.message_id };
+  };
+  return {
+    sendMessage,
+    async answerCallback(id, text) {
+      await call("answerCallbackQuery", { callback_query_id: id, text }, successfulAnswer);
+    },
+    async removeKeyboard(messageId) {
+      await call("editMessageReplyMarkup", {
+        chat_id: readTelegramConfig().chat_id,
+        message_id: messageId,
+        reply_markup: { inline_keyboard: [] },
+      }, successfulEdit);
+    },
   };
 }
 
-export const sendMessage = createTelegramClient((url, options) => fetch(url, options));
+export function createTelegramClient(
+  request: Parameters<typeof createTelegramApi>[0],
+  readToken?: Parameters<typeof createTelegramApi>[1],
+): SendMessage {
+  return createTelegramApi(request, readToken).sendMessage;
+}
+
+export const { sendMessage, answerCallback, removeKeyboard } = createTelegramApi((url, options) => fetch(url, options));
