@@ -4,7 +4,7 @@
 - **Type** Return
 - **Ledger** [0010](../wip/LEDGER.md) · **Spec** [Inbound reactions](../specs/0001-thread-supervisor.md#reactions-decided-2026-11-24) · **Plan** None for this quick item
 - **Branch** `orch/0010-reaction-approval` · **Worktree** `/home/shaun/.t3/worktrees/mybuddy/t3-002a9806-26a6b82a12908322`
-- **PR** Draft pending creation
+- **PR** [Draft #13](https://github.com/pepperhorn/mybuddy/pull/13)
 - **Base commit** `6d2f5df` · **Receiver acknowledgement** `ead6ee9`
 - **Port** None
 - **Status** Blocked
