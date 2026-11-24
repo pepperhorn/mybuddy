@@ -11,7 +11,7 @@ Next ID: 0009
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0008 | [quick] README describes the new Telegram reply behaviour | dispatched | child 0008-impl-r1 | codex/gpt-6.2-sol | orch/0008-readme-reply-wording |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-24-0008-readme-reply-wording--lead-to-codex.md | 2026-11-24 |
+| 0008 | [quick] README describes the new Telegram reply behaviour | dispatched | child 0008-impl-r1 | codex/gpt-6.2-sol | orch/0008-readme-reply-wording |  |  | task `node:delegated-task:command%3Amcp%3A135302d6-baf3-4eb0-a90c-9e12c1003c8c%3Adelegate-task%3A0008-impl-r1` | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-24-0008-readme-reply-wording--lead-to-codex.md | 2026-11-24 |
 
 ## Done / closed
 
