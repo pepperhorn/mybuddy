@@ -11,7 +11,7 @@ Next ID: 0010
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0009 | [quick] Thumbs-up and thumbs-down emoji count as yes and no in Telegram replies | dispatched | child 0009-impl-r1 | codex/gpt-6.2-sol | orch/0009-thumbs-reply |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-24-0009-thumbs-reply--lead-to-codex.md | 2026-11-24 |
+| 0009 | [quick] Thumbs-up and thumbs-down emoji count as yes and no in Telegram replies | in-review | review 0009-review-r1 | codex/gpt-6.2-sol | orch/0009-thumbs-reply | [#12](https://github.com/pepperhorn/mybuddy/pull/12) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-24-0009-thumbs-reply--lead-to-codex.md | 2026-11-24 |
 
 ## Done / closed
 
@@ -59,6 +59,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0009 dispatched→in-review — PR #12 at 9b81482, 261 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0009-review-r1)
 2026-11-24 0008 in-review→merged→closed — review r1 approve at 1640bb6, no blocking findings; squash-merged PR #11 at 7811e53; main: 258 tests pass, tsc clean
 2026-11-24 sweep schedule enabled (every 10 min, dry_run: true) after trial sweep 4 completed cleanly in 2 min (4 eligible threads, 1 alert)
 2026-11-24 0009 proposed→dispatched — Shaun asked for thumbs-up/down as yes/no; emoji-as-text is this quick item; reactions wait on his decision (weaker proof)
