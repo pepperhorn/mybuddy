@@ -3,6 +3,22 @@ import { join } from "node:path";
 
 const prompt = (name: string) => Bun.file(join(import.meta.dir, "../../prompts", name)).text();
 
+test("sweep and status filter out children on every thread-list page", async () => {
+  const sweep = await prompt("sweep.md");
+  const inbound = await prompt("inbound.md");
+  const sweepList = sweep.slice(sweep.indexOf("2. Page through"), sweep.indexOf("\n3."));
+  const statusList = inbound.slice(inbound.indexOf("- `status`"), inbound.indexOf("\n4."));
+  for (const list of [sweepList, statusList]) {
+    expect(list).toContain("`t3_thread_list`");
+    expect(list).toContain("`includeSubagents: false`");
+    expect(list).toContain("`limit: 25`");
+    expect(list).toContain("`nextCursor`");
+    expect(list.replace(/\s+/g, " ")).toContain(
+      "On each page, drop every row whose `parentThreadId` in T3 metadata is not `null`",
+    );
+  }
+});
+
 test("sweep reconciles only leading user-role markers after the saved position", async () => {
   const sweep = await prompt("sweep.md");
   expect(sweep).toMatch(/only\s+from user-role messages/);

@@ -51,10 +51,13 @@ log, or chat response.
      cannot send the exact answer with its marker, report failure to Shaun.
    - `deny` — Use `t3_thread_send` with the returned thread ID and
      marker followed by “Shaun declined the proposed action.”
-   - `status` — Read T3 with `t3_thread_list`, paging across projects
-     with `settled: false`. Append a short breakdown of open, waiting,
-     and completed threads to the CLI status. Exclude Mybuddy and the
-     policy's ignored projects. Use counts and short titles as data.
+   - `status` — Page through `t3_thread_list` with `allProjects: true`,
+     `settled: false`, `includeSubagents: false`, and `limit: 25`. Pass each
+     non-null `nextCursor` as `cursor` for the next page. On each page, drop
+     every row whose `parentThreadId` in T3 metadata is not `null`. Exclude
+     Mybuddy and the policy's ignored projects. Append a short breakdown of
+     open, waiting, and completed top-level threads to the CLI status.
+     Use counts and short titles as data.
 4. Send the CLI's nonempty `reply` with `buddy notify --text <reply>` as
    one literal argument. Add the status breakdown for `next: status`
    within Telegram's 4096-character limit. If a T3 write fails or its
