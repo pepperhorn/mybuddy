@@ -3,7 +3,7 @@
 - **Date** 2026-11-24 · **Type** return · **Outcome** done · **Status** ready for review
 - **Context** [Dispatch](2026-11-24-0008-readme-reply-wording--lead-to-codex.md) · [Inbound spec](../specs/0001-thread-supervisor.md#inbound) · [0007 wording](2026-11-24-0007-telegram-reply-wording--codex-to-lead.md#follow-ups)
 - **Branch** `orch/0008-readme-reply-wording` · **Worktree** `/home/shaun/.t3/worktrees/mybuddy/t3-3dd6912e-d63b4cd6365ed5b4`
-- **Base** `7c8e455` · **Ack** `a7614e7` · **README** `9811771` · **PR** [Draft by head branch](https://github.com/pepperhorn/mybuddy/pulls?q=is%3Apr+head%3Aorch%2F0008-readme-reply-wording)
+- **Base** `7c8e455` · **Ack** `a7614e7` · **README** `9811771` · **PR** [Draft #11](https://github.com/pepperhorn/mybuddy/pull/11)
 
 ## Scope and acceptance
 
