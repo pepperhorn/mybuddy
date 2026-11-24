@@ -39,3 +39,10 @@ bun test && bunx tsc --noEmit
 - GBrain: nothing specific used.
 
 ## Receiver ack
+
+I’ll parse standalone 👍 and 👎 message text as the existing yes and no
+verbs, including optional skin tone and presentation selectors. I’ll cover
+alert-ID parsing, ordinary text handling, and proven and unproven inbound
+replies in tests, and add the aliases to the README’s Telegram table.
+The existing proof and action paths remain in scope only for verification.
+No open questions. GBrain project context: `default:projects/mybuddy`.

@@ -62,8 +62,8 @@ GitHub repository settings control head-branch cleanup.
 
 | Reply | Effect |
 | --- | --- |
-| `y`, `approve`, `merge` | Reply to the original alert message for code proof. Y approves the proposed action. For a thread attention alert, Y sends its saved recommendation to the thread. A question approval sends the recommendation shown in the alert, up to 1,500 characters. If a question has no saved answer, reply with the answer in words. If a thread attention alert has no recommendation to send, reply with the text you want sent. |
-| `n`, `deny` | Resolve the alert. Mybuddy tells the thread Shaun declined a proposed action. A thread attention alert is dismissed without a thread message. |
+| `y`, 👍, `approve`, `merge` | Reply to the original alert message for code proof. Y approves the proposed action. For a thread attention alert, Y sends its saved recommendation to the thread. A question approval sends the recommendation shown in the alert, up to 1,500 characters. If a question has no saved answer, reply with the answer in words. If a thread attention alert has no recommendation to send, reply with the text you want sent. |
+| `n`, 👎, `deny` | Resolve the alert. Mybuddy tells the thread Shaun declined a proposed action. A thread attention alert is dismissed without a thread message. |
 | `snooze 2h`, `snooze 30m` | Defer the alert. |
 | Other non-command text tied to a thread alert | Relay it to the thread. A verified reply resets the action cap. A hand-typed ID can relay without resetting it. |
 | `/status` | Show supervisor flags, alerts, and counts of top-level threads. |
