@@ -41,3 +41,5 @@ bun test && bunx tsc --noEmit
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+
+I will send one best-effort 👍 reply to the tapped message after callback acknowledgment and before decision work, only for the configured owner and chat. Gates, final confirmations and live setup stay unchanged. No open questions.
