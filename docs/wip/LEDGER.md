@@ -5,19 +5,20 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0008
+Next ID: 0009
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0006 | [quick] Exit status survives the secrets wrapper | ready | human: approve merge (changes CLI output; over the 100-line limit) | codex/gpt-6.2-sol | orch/0006-exit-code-in-json | [#9](https://github.com/pepperhorn/mybuddy/pull/9) | /home/shaun/.t3/worktrees/mybuddy/t3-e8dab055-0e089c1f93e8beb8 (head 1ee594d) | task `node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0006-impl-r1`; thread `thread:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0006-impl-r1` | | | return handoff at 2092029: docs/handoffs/2026-11-24-0006-exit-code-in-json--codex-to-lead.md | 2026-11-24 |
-| 0007 | [quick] Telegram replies: clearer wording, Y on an attention alert sends its recommendation (S18) | ready | human: approve merge (changes the owner-authenticated Telegram path) | codex/gpt-6.2-sol | orch/0007-telegram-reply-wording | [#10](https://github.com/pepperhorn/mybuddy/pull/10) | /home/shaun/.t3/worktrees/mybuddy/t3-2f140ac5-4c7991b809bdcc75 (head 5603102) | task `node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0007-impl-r1`; thread `thread:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0007-impl-r1` | | | return handoff at 5603102: docs/handoffs/2026-11-24-0007-telegram-reply-wording--codex-to-lead.md | 2026-11-24 |
+| 0008 | [quick] README describes the new Telegram reply behaviour | dispatched | child 0008-impl-r1 | codex/gpt-6.2-sol | orch/0008-readme-reply-wording |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-24-0008-readme-reply-wording--lead-to-codex.md | 2026-11-24 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0007 | [quick] Telegram replies: clearer wording, Y on an attention alert sends its recommendation (S18) | [#10](https://github.com/pepperhorn/mybuddy/pull/10) | 2026-11-24 (c8d08b3) | 1 review round; Shaun approved the merge (198 changed lines, owner-authenticated reply path); verify passes on main (258 tests); README wording follow-up is 0008 |
+| 0006 | [quick] Exit status survives the secrets wrapper | [#9](https://github.com/pepperhorn/mybuddy/pull/9) | 2026-11-24 (d67fb7c) | 2 review rounds; Shaun approved the merge (178 changed lines, changes CLI output); verify passes on main (251 tests) |
 | 0005 | [quick] Sweep prompt lists the values `buddy log` accepts | [#8](https://github.com/pepperhorn/mybuddy/pull/8) | 2026-11-24 (8649955) | 1 review round; merged without asking under §5a (93 changed lines, approve, prompts and tests only); verify passes on main (248 tests) |
 | 0004 | [quick] Task prompt wording and main-checkout check (S13, S14) | [#7](https://github.com/pepperhorn/mybuddy/pull/7) | 2026-11-24 (18f1e69) | 2 review rounds; merged without asking under §5a (99 changed lines, approve, prompts and README only); verify passes on main (247 tests) |
 | 0003 | [quick] Sweep and status cover top-level threads only | [#6](https://github.com/pepperhorn/mybuddy/pull/6) | 2026-11-24 (931ae4b) | 1 review round; Shaun approved the merge (over the 100-line limit); verify passes on main (245 tests) |
@@ -57,6 +58,10 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0008 proposed→dispatched — README follow-up from the 0007 return handoff; quick lane
+2026-11-24 this repo's merge limit raised from 100 to 300 changed lines (`AUTO_MERGE_MAX_LINES`), on Shaun's "Go for a raise to 300 merge all" in the sweep thread; the supervisor's `merge_max_lines` in policy.yaml stays at 100
+2026-11-24 0007 ready→merged→closed — Shaun approved; squash-merged PR #10 at c8d08b3; main: 258 tests pass, tsc clean
+2026-11-24 0006 ready→merged→closed — Shaun approved; squash-merged PR #9 at d67fb7c; main: 251 tests pass, tsc clean
 2026-11-24 0006 in-review→ready — review r2 approve at 1ee594d (pullrequestreview-6034094085), no findings; asked Shaun to approve the merge
 2026-11-24 0007 in-review→ready — review r1 approve at 5603102 (pullrequestreview-6034091749), no blocking findings; asked Shaun to approve the merge. README wording follow-up to land after 0006 merges
 2026-11-24 0006 changes-requested→in-review — fix pushed at 1ee594d, 251 tests pass; review r2 delegated (0006-review-r2)

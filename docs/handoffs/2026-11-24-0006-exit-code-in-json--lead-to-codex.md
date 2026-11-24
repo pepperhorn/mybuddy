@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** 38a9080 (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Both prompts tell the agent to branch on the `buddy` exit status: 0 allowed or done, 2 refused, 1 error (stop and send an urgent alert). But every `buddy` command runs under `inf run … --`, and that wrapper turns any non-zero child exit into 1. Measured on this host on 2026-11-24: `inf run … -- bash -c 'exit 2'` exits 1. So an ordinary gate refusal is indistinguishable from a failure. In the third trial sweep the merge gate refused a draft PR (exit 2 in `src/commands/gate.ts`), the agent saw exit 1, and only avoided a false urgent alert by reading the code. `inf` is outside this repo; fix it here.

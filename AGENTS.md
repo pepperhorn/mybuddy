@@ -95,7 +95,7 @@ Related words: **"park"** means write a handoff addressed to `future` and set th
 - **Suggesting isn't doing.** A suggestion becomes work only when the human accepts it (it then gets a `proposed` row), except a small efficiency or fix with clear evidence that fits the quick lane and §5a's merge limits. Stack, dependency, architecture, and API changes always wait for the human.
 - **End reports with next steps.** After a merge, a sweep, or a status report, close with up to 3 top suggestions (new or still open), each with one line of why and your recommendation. No suggestions is fine. Filler isn't.
 - **Be proactive.** When nothing is in flight, or at the start of a session, run `orch-sweep`: act on ledger rows that need you, adopt open PRs that aren't in the ledger, and turn small, clear fixes into quick items.
-- **Merge without asking** only when all of these hold: `AUTO_MERGE` is `small` (this repo: `small`); the review verdict is approve; every check passes on the reviewed head; the diff is at most 100 changed lines; and it doesn't touch schema or migrations, public APIs, dependencies, CI or infra, or auth and secrets.
+- **Merge without asking** only when all of these hold: `AUTO_MERGE` is `small` (this repo: `small`); the review verdict is approve; every check passes on the reviewed head; the diff is at most 300 changed lines; and it doesn't touch schema or migrations, public APIs, dependencies, CI or infra, or auth and secrets.
 - Anything else: ask the human, and set Waiting on to `human: <why>`.
 - Never close someone else's PR or issue without asking.
 

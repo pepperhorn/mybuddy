@@ -13,7 +13,7 @@
   "MERGE": "squash",
   "GBRAIN_PROJECT": "mybuddy",
   "AUTO_MERGE": "small",
-  "AUTO_MERGE_MAX_LINES": "100",
+  "AUTO_MERGE_MAX_LINES": "300",
   "SWEEP_PRS": true,
   "SCAN_DAYS": 7,
   "STOP_MAX_BLOCKS": 3,

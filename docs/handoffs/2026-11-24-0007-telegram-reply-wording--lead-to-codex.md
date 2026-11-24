@@ -7,7 +7,7 @@
 - **PR:**
 - **Base commit:** 7d70174 (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Shaun decided two changes to how `buddy inbound` handles his Telegram replies (2026-11-24):
