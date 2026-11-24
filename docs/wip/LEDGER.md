@@ -11,7 +11,6 @@ Next ID: 0005
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0003 | [quick] Sweep and status cover top-level threads only | [#6](https://github.com/pepperhorn/mybuddy/pull/6) | 2026-11-24 (931ae4b) | 1 review round; Shaun approved the merge (over the 100-line limit); verify passes on main (245 tests) |
 | 0004 | [quick] Task prompt wording and main-checkout check (S13, S14) | dispatched | child node:delegated-task:command%3Amcp%3Ab5d4a170-276a-4576-8cf9-a55d6456ebae%3Adelegate-task%3A0004-impl-r1 | codex/gpt-6.2-sol | orch/0004-task-prompt-wording | | | task `node:delegated-task:command%3Amcp%3Ab5d4a170-276a-4576-8cf9-a55d6456ebae%3Adelegate-task%3A0004-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab5d4a170-276a-4576-8cf9-a55d6456ebae%3Adelegate-task%3A0004-impl-r1` | | | docs/handoffs/2026-11-24-0004-task-prompt-wording--lead-to-codex.md | 2026-11-24 |
 | S13 | improvement | README inbound task prompt says "read" prompts/inbound.md but not "follow"; add it, and restore "restrict access to the task" beside the optional header filter | PR #6 review r1 (pullrequestreview-6032324729); README.md setup step 3 | S | low | reviewer | accepted → 0004 |
 | S14 | risk | Both task prompts should check they run from the main checkout before doing anything | PR #6 review r1; prompts/sweep.md, prompts/inbound.md | S | medium | reviewer | accepted → 0004 |
@@ -20,6 +19,7 @@ Next ID: 0005
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0003 | [quick] Sweep and status cover top-level threads only | [#6](https://github.com/pepperhorn/mybuddy/pull/6) | 2026-11-24 (931ae4b) | 1 review round; Shaun approved the merge (over the 100-line limit); verify passes on main (245 tests) |
 | 0002 | [quick] Threads are never skipped at position edge cases (S10, S11) | [#5](https://github.com/pepperhorn/mybuddy/pull/5) | 2026-11-24 (9fad048) | 2 review rounds; Shaun approved the merge (over the 100-line limit); verify passes on main (244 tests) |
 | 0001-t4 | Supervisor inbound, prompts, setup, runbook | [#4](https://github.com/pepperhorn/mybuddy/pull/4) | 2026-11-22 (c173081) | 3 review rounds; includes S6, S7, S8; verify passes on main (234 tests). Go-live setup not done: needs Shaun |
 | 0001-t3 | Supervisor gates and reconciliation | [#2](https://github.com/pepperhorn/mybuddy/pull/2) | 2026-11-22 (ab2d7e5) | 5 review rounds; branch deletion removed from scope; verify passes on main (172 tests) |
