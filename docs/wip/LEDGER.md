@@ -5,15 +5,16 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0004
+Next ID: 0005
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| S13 | improvement | README inbound task prompt says "read" prompts/inbound.md but not "follow"; add it, and restore "restrict access to the task" beside the optional header filter | PR #6 review r1 (pullrequestreview-6032324729); README.md setup step 3 | S | low | reviewer | new |
-| S14 | risk | Both task prompts should check they run from the main checkout before doing anything | PR #6 review r1; prompts/sweep.md, prompts/inbound.md | S | medium | reviewer | new |
-| 0003 | [quick] Sweep and status cover top-level threads only | ready | human: approve merge (over the 100-line limit) | codex/gpt-6.2-sol | orch/0003-sweep-top-level-threads | [#6](https://github.com/pepperhorn/mybuddy/pull/6) | /home/shaun/.t3/worktrees/mybuddy/t3-2919a81e-3f2088f0f25d9866 (head 03b7d5b) | task `node:delegated-task:command%3Amcp%3Aa6675d07-7ce7-4183-8369-4befae852c13%3Adelegate-task%3A0003-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Aa6675d07-7ce7-4183-8369-4befae852c13%3Adelegate-task%3A0003-impl-r1` | | | return handoff at 03b7d5b: docs/handoffs/2026-11-24-0003-sweep-top-level-threads--codex-to-lead.md | 2026-11-24 |
+| 0003 | [quick] Sweep and status cover top-level threads only | [#6](https://github.com/pepperhorn/mybuddy/pull/6) | 2026-11-24 (931ae4b) | 1 review round; Shaun approved the merge (over the 100-line limit); verify passes on main (245 tests) |
+| 0004 | [quick] Task prompt wording and main-checkout check (S13, S14) | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0004-task-prompt-wording | | | | | | docs/handoffs/2026-11-24-0004-task-prompt-wording--lead-to-codex.md | 2026-11-24 |
+| S13 | improvement | README inbound task prompt says "read" prompts/inbound.md but not "follow"; add it, and restore "restrict access to the task" beside the optional header filter | PR #6 review r1 (pullrequestreview-6032324729); README.md setup step 3 | S | low | reviewer | accepted → 0004 |
+| S14 | risk | Both task prompts should check they run from the main checkout before doing anything | PR #6 review r1; prompts/sweep.md, prompts/inbound.md | S | medium | reviewer | accepted → 0004 |
 
 ## Done / closed
 
@@ -48,6 +49,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0004 proposed→dispatched — Shaun accepted the PR #6 follow-ups (S13, S14)
+2026-11-24 0003 ready→merged→closed — Shaun approved; PR #6 squash-merged as 931ae4b at reviewed head 03b7d5b; verify passes on main (245 tests)
 2026-11-24 0003 in-review→ready — review r1 approve at 03b7d5b (pullrequestreview-6032324729), two non-blocking findings recorded as S13; spec 0001 Inbound updated to match (header filter optional); asked Shaun to approve the merge (162 lines)
 2026-11-24 0003 dispatched→in-review — PR #6 at 03b7d5b, 245 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0003-review-r1)
 2026-11-24 0003 delegated to codex/gpt-6.2-sol (0003-impl-r1)

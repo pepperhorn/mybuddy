@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** 4b815cb (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 The first trial sweep (2026-11-24, dry-run) listed 254 unsettled threads, of which 246 were child threads of delegated tasks (`parentThreadId` set) and 8 were top-level. The prompt does not exclude children, so the sweep set out to read about 22,000 activity items and would have alerted on subagent threads. A child thread belongs to its parent, which already handles it. The supervisor must look at top-level threads only.
