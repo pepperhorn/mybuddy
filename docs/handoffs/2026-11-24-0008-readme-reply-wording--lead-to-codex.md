@@ -33,3 +33,5 @@ bun test && bunx tsc --noEmit
 - GBrain: nothing specific used.
 
 ## Receiver ack
+
+I’ll use the wording from the 0007 return handoff for the approval and denial rows and the proof reminder, then check the full Telegram section against inbound and parser behavior. My scope is that README section and the 0008 handoffs, under 40 changed lines total. No open questions.
