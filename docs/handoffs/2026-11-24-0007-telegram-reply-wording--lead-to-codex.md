@@ -44,3 +44,5 @@ bun install && bun test && bunx tsc --noEmit
 - Decisions 1–3 are Shaun's, given in the "Mybuddy sweep" thread on 2026-11-24 and relayed to the lead (ledger S18).
 
 ## Receiver ack
+
+I’ll keep Telegram replies tied to the alert message and update the fallback wording to explain how to reply. A proven Y on a thread attention alert will send its eligible recommendation through the existing audited relay path and resolve the alert. An N on a thread attention alert will dismiss it without a thread post. I’ll verify the relay marker with reconcile and cover proof, missing recommendations, and code redaction in the inbound tests. The inbound command, its tests, and the two handoffs are the implementation scope. No open questions.
