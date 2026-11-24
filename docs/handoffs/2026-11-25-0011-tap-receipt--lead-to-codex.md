@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** b041ece (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Shaun tapped the new buttons (item 0010) and saw them glow with no result. Each tap starts an agent run, so `buddy inbound` answers the callback query tens of seconds later, by which time Telegram's client has stopped showing the button as busy and the small callback toast is easy to miss or expired. He asked for a thumbs-up reply to the button press to acknowledge receipt.

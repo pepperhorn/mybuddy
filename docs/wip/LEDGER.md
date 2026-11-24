@@ -11,12 +11,12 @@ Next ID: 0012
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0011 | [quick] A button tap gets a visible 👍 receipt | in-review | review 0011-review-r1 | codex/gpt-6.2-sol | orch/0011-tap-receipt | [#14](https://github.com/pepperhorn/mybuddy/pull/14) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0011-tap-receipt--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0011 | [quick] A button tap gets a visible 👍 receipt | [#14](https://github.com/pepperhorn/mybuddy/pull/14) | 2026-11-25 (5d20cc3) | 1 review round; merged without asking under §5a (126 changed lines, approve, Shaun requested it; adds a receipt message after a tap, proof unchanged); verify passes on main (273 tests) |
 | 0010 | One-tap Approve / Decline buttons on Telegram alerts (replaces reactions) | [#13](https://github.com/pepperhorn/mybuddy/pull/13) | 2026-11-25 (b041ece) | 2 implementer rounds (reactions dropped for buttons), 1 review round; Shaun approved merge and go-live; verify passes on main (273 tests); webhook re-registered for message + callback_query, inbound task filters cleared |
 | 0009 | [quick] Thumbs-up and thumbs-down emoji count as yes and no in Telegram replies | [#12](https://github.com/pepperhorn/mybuddy/pull/12) | 2026-11-24 (579074e) | 1 review round; merged without asking under §5a (99 changed lines, approve, Shaun requested it; adds two emoji to the yes/no words, proof rules unchanged); verify passes on main (261 tests) |
 | 0008 | [quick] README describes the new Telegram reply behaviour | [#11](https://github.com/pepperhorn/mybuddy/pull/11) | 2026-11-24 (7811e53) | 1 review round; merged without asking under §5a (36 changed lines, approve, README only); verify passes on main (258 tests) |
@@ -38,6 +38,8 @@ Next ID: 0012
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Status |
 |---|---|---|---|---|---|---|---|
 | S19 | risk | Inbound resolves an alert before the thread send is confirmed, so a failed send cannot be retried with `y` (deny path has the same gap) | PR #10 review r1 (pullrequestreview-6034091749); src/commands/inbound.ts | S | medium | reviewer | new |
+| S20 | fix | A button tap that ends with "answer in words" gets the receipt "#id was already handled" although the alert stays open | src/commands/inbound.ts:66-69; review of PR #14 (pullrequestreview-6048190087) | S | low | reviewer | open |
+| S21 | fix | A button tap on a snoozed alert answers "Already handled" and does nothing, while a typed `y` reply to the same message still acts | review of PR #13 | S | low | reviewer | open |
 | S18 | improvement | Decide how a plain Telegram `Y`/`N` (not a reply to an alert) is handled, and what `Y` does on an attention alert that has a recommendation; today both do nothing useful | Trial sweep 3, 2026-11-24: audit entries inbound.unknown ×2 and inbound.yes "no proposed action"; the sweep thread has asked Shaun both questions | M | high | lead | accepted → 0007 |
 | S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | new |
 | S17 | improvement | Tests should tie the `--kind` and `--action` lists in the prompts to the code in both directions | PR #8 review r1; tests/inbound/prompts.test.ts | S | low | reviewer | new |
@@ -61,6 +63,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0011 in-review→merged→closed — review r1 approve at dbce2b2 (pullrequestreview-6048190087), no blocking findings; squash-merged PR #14 at 5d20cc3; main: 273 tests pass, tsc clean
 2026-11-25 0011 dispatched→in-review — PR #14 at dbce2b2, 273 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0011-review-r1)
 2026-11-25 0011 proposed→dispatched — Shaun: buttons glow with no feedback; asked for a thumbs-up reply on a tap
 2026-11-25 lead error: the 0010 go-live re-registered the webhook with a truncated URL (extraction regex stopped at `%`), so Telegram got 404s from 21:52 to 21:58 UTC on 2026-11-24 and button taps and replies did not arrive; re-registered with the full URL, getWebhookInfo shows 0 pending and no error
