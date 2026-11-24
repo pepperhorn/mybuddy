@@ -11,7 +11,7 @@ Next ID: 0012
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0011 | [quick] A button tap gets a visible 👍 receipt | dispatched | child 0011-impl-r1 | codex/gpt-6.2-sol | orch/0011-tap-receipt |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0011-tap-receipt--lead-to-codex.md | 2026-11-25 |
+| 0011 | [quick] A button tap gets a visible 👍 receipt | in-review | review 0011-review-r1 | codex/gpt-6.2-sol | orch/0011-tap-receipt | [#14](https://github.com/pepperhorn/mybuddy/pull/14) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0011-tap-receipt--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
@@ -61,6 +61,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0011 dispatched→in-review — PR #14 at dbce2b2, 273 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0011-review-r1)
 2026-11-25 0011 proposed→dispatched — Shaun: buttons glow with no feedback; asked for a thumbs-up reply on a tap
 2026-11-25 lead error: the 0010 go-live re-registered the webhook with a truncated URL (extraction regex stopped at `%`), so Telegram got 404s from 21:52 to 21:58 UTC on 2026-11-24 and button taps and replies did not arrive; re-registered with the full URL, getWebhookInfo shows 0 pending and no error
 2026-11-25 0010 ready→merged→closed — Shaun chose "Merge and go live"; squash-merged PR #13 at b041ece; main: 273 tests pass, tsc clean; inbound webhook task filters cleared (CLI checks owner and chat id); scripts/setup.ts re-run (registered); test alert with buttons sent
