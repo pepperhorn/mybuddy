@@ -32,3 +32,7 @@ bun test && bunx tsc --noEmit
 ```
 
 ## Receiver ack
+
+I’ll add the numeric `exit` field to every CLI JSON response, preserve the process status, and make both prompts use the field so a wrapper-masked refusal still follows the refusal path. I’ll document the contract and test all three statuses, unknown commands, thrown errors, and the reserved output field. Work is scoped to the listed files and the two handoffs. No open questions.
+
+GBrain context: `projects/mybuddy`.
