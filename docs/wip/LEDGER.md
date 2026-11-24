@@ -11,7 +11,7 @@ Next ID: 0008
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0006 | [quick] Exit status survives the secrets wrapper | changes-requested | child node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Athread-send%3A0006-fix-r1 | codex/gpt-6.2-sol | orch/0006-exit-code-in-json | [#9](https://github.com/pepperhorn/mybuddy/pull/9) | /home/shaun/.t3/worktrees/mybuddy/t3-e8dab055-0e089c1f93e8beb8 (head 2092029) | task `node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0006-impl-r1`; thread `thread:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0006-impl-r1` | | | return handoff at 2092029: docs/handoffs/2026-11-24-0006-exit-code-in-json--codex-to-lead.md | 2026-11-24 |
+| 0006 | [quick] Exit status survives the secrets wrapper | in-review | review node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0006-review-r2 | codex/gpt-6.2-sol | orch/0006-exit-code-in-json | [#9](https://github.com/pepperhorn/mybuddy/pull/9) | /home/shaun/.t3/worktrees/mybuddy/t3-e8dab055-0e089c1f93e8beb8 (head 1ee594d) | task `node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0006-impl-r1`; thread `thread:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0006-impl-r1` | | | return handoff at 2092029: docs/handoffs/2026-11-24-0006-exit-code-in-json--codex-to-lead.md | 2026-11-24 |
 | 0007 | [quick] Telegram replies: clearer wording, Y on an attention alert sends its recommendation (S18) | in-review | review node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0007-review-r1 | codex/gpt-6.2-sol | orch/0007-telegram-reply-wording | [#10](https://github.com/pepperhorn/mybuddy/pull/10) | /home/shaun/.t3/worktrees/mybuddy/t3-2f140ac5-4c7991b809bdcc75 (head 5603102) | task `node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0007-impl-r1`; thread `thread:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0007-impl-r1` | | | return handoff at 5603102: docs/handoffs/2026-11-24-0007-telegram-reply-wording--codex-to-lead.md | 2026-11-24 |
 
 ## Done / closed
@@ -56,6 +56,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0006 changes-requested→in-review — fix pushed at 1ee594d, 251 tests pass; review r2 delegated (0006-review-r2)
 2026-11-24 0007 dispatched→in-review — PR #10 at 5603102, 255 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0007-review-r1)
 2026-11-24 0007 draft PR #10 opened by the implementer; still waiting on its final message
 2026-11-24 0006 in-review→changes-requested — review r1 at 2092029 (pullrequestreview-6034066870): code correct; prompts/inbound.md lost "use only the returned JSON to choose the next action"; implementer resumed (0006-fix-r1), also taking both non-blocking suggestions
