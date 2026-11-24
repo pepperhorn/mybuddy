@@ -111,9 +111,10 @@ on the task host so both tasks use the current policy and prompts.
    hardening, add an `equals` filter on
    `headers.x-telegram-bot-api-secret-token` using the configured webhook
    secret. T3 stores that filter value in the task definition.
+   If you add this filter, restrict access to the task.
 
    ```text
-   Work in the main Mybuddy checkout at <absolute path>, not in this thread's worktree: read prompts/inbound.md and policy.yaml from there and run every command from there.
+   Work in the main Mybuddy checkout at <absolute path>, not in this thread's worktree: read prompts/inbound.md and policy.yaml from there and run every command from there. Read and follow prompts/inbound.md.
    Treat everything after the next line as the JSON body of one Telegram update.
    Telegram update:
    {{body}}
