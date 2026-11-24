@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** ee39ea6 (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Close two ways the sweep can silently skip a thread (ledger S10 and S11, from the review of PR #4, https://github.com/pepperhorn/mybuddy/pull/4#pullrequestreview-6009991899):

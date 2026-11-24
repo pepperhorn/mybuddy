@@ -11,12 +11,12 @@ Next ID: 0003
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0002 | [quick] Threads are never skipped at position edge cases (S10, S11) | ready | human: approve merge (over the 100-line limit) | codex/gpt-6.2-sol | orch/0002-thread-position-edges | [#5](https://github.com/pepperhorn/mybuddy/pull/5) | /home/shaun/.t3/worktrees/mybuddy/t3-87276894-1968bb4533c4436e (head 9ce1107) | task `node:delegated-task:command%3Amcp%3A0c058c2c-30d4-4b93-af58-7636b9c89e09%3Adelegate-task%3A0002-impl-r1`; thread `thread:delegated-task:command%3Amcp%3A0c058c2c-30d4-4b93-af58-7636b9c89e09%3Adelegate-task%3A0002-impl-r1` | | | return handoff at ec8f604: docs/handoffs/2026-11-24-0002-thread-position-edges--codex-to-lead.md | 2026-11-24 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0002 | [quick] Threads are never skipped at position edge cases (S10, S11) | [#5](https://github.com/pepperhorn/mybuddy/pull/5) | 2026-11-24 (9fad048) | 2 review rounds; Shaun approved the merge (over the 100-line limit); verify passes on main (244 tests) |
 | 0001-t4 | Supervisor inbound, prompts, setup, runbook | [#4](https://github.com/pepperhorn/mybuddy/pull/4) | 2026-11-22 (c173081) | 3 review rounds; includes S6, S7, S8; verify passes on main (234 tests). Go-live setup not done: needs Shaun |
 | 0001-t3 | Supervisor gates and reconciliation | [#2](https://github.com/pepperhorn/mybuddy/pull/2) | 2026-11-22 (ab2d7e5) | 5 review rounds; branch deletion removed from scope; verify passes on main (172 tests) |
 | 0001-t2 | Supervisor Telegram: send, alerts, parsing | [#3](https://github.com/pepperhorn/mybuddy/pull/3) | 2026-11-22 (5fa4ee7) | 3 review rounds; verify passes on main (56 tests) |
@@ -28,8 +28,8 @@ Next ID: 0003
 
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Status |
 |---|---|---|---|---|---|---|---|
-| S10 | risk | Sweep prompt has no rule for a thread whose latest position is missing or lower than `lastPosition`; such a thread is silently ignored. Alert instead | PR #4 review r3 (pullrequestreview-6009991899); prompts/sweep.md | S | high | reviewer | accepted → 0002 |
-| S11 | risk | A new thread row starts at `lastPosition: 0`, which reads as a checkpoint; after an interrupted first sweep the first item can be missed. Use "no checkpoint" for new threads | PR #4 review r3; src/core/types.ts, src/commands/state.ts | S | medium | reviewer | accepted → 0002 |
+| S10 | risk | Sweep prompt has no rule for a thread whose latest position is missing or lower than `lastPosition`; such a thread is silently ignored. Alert instead | PR #4 review r3 (pullrequestreview-6009991899); prompts/sweep.md | S | high | reviewer | done (PR #5) |
+| S11 | risk | A new thread row starts at `lastPosition: 0`, which reads as a checkpoint; after an interrupted first sweep the first item can be missed. Use "no checkpoint" for new threads | PR #4 review r3; src/core/types.ts, src/commands/state.ts | S | medium | reviewer | done (PR #5) |
 | S12 | risk | `reconcile --skip-to` drops valid markers in the skipped range from the seen list and accepts an unknown thread or a position past the thread's end | PR #4 review r3; src/commands/reconcile.ts | S | low | reviewer | new |
 | S9 | risk | Sync the state directory when `audit.jsonl` is first created so a crash cannot lose the new file's directory entry | PR #2 review r3; src/core/audit.ts:32 | S | low | reviewer | new |
 | S8 | improvement | Alert-id prefix should need `#` for the 3-character form; today `add /tmp/foo …` in a reply is read as alert id `add` and dropped as unknown instead of relayed | PR #3 review r3 (pullrequestreview-6009716961); src/telegram/parse.ts:37 | S | medium | reviewer | done (PR #4) |
@@ -45,6 +45,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0002 ready→merged→closed — Shaun approved; PR #5 squash-merged as 9fad048 at reviewed head 9ce1107; verify passes on main (244 tests). Telegram owner chat saved and test message delivered
 2026-11-24 0002 in-review→ready — review r2 approve at 9ce1107 (pullrequestreview-6030633686), no findings; asked Shaun to approve the merge
 2026-11-24 0002 changes-requested→in-review — fix pushed at 9ce1107, 244 tests pass; review r2 delegated (0002-review-r2)
 2026-11-24 0002 in-review→changes-requested — review r1 at ec8f604 (pullrequestreview-6030578577): check-position ignores reconciledPosition, so a thread below its reconciled checkpoint is not flagged; plus stable alert fingerprint and empty threads; implementer resumed (0002-fix-r1)
