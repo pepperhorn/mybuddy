@@ -6,7 +6,7 @@
 - **Branch** — `orch/0003-sweep-top-level-threads`
 - **Worktree** — `/home/shaun/.t3/worktrees/mybuddy/t3-2919a81e-3f2088f0f25d9866`
 - **Base commit** — `4b815cb`, plus dispatch commit `e4cc693`
-- **PR** — Draft to be opened against `main` after this commit
+- **PR** — [Draft PR #6 against `main`](https://github.com/pepperhorn/mybuddy/pull/6)
 - **Status** — Implementation complete
 
 ## Goal
