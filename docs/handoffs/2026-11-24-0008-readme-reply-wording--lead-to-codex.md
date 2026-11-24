@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** c8d08b3 (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Item 0007 (PR #10, merged at c8d08b3) changed how `buddy inbound` treats replies: a plain message with no reply attached is told to reply to the alert message itself; a proven `y` on a thread attention alert sends its saved recommendation to the thread; `n` on such an alert dismisses it without a thread message. `README.md`'s "Telegram" section still describes the old behaviour. Bring it in line with the code in `src/commands/inbound.ts`.

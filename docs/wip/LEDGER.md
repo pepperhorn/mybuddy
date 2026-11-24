@@ -11,13 +11,13 @@ Next ID: 0010
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0008 | [quick] README describes the new Telegram reply behaviour | in-review | review 0008-review-r1 | codex/gpt-6.2-sol | orch/0008-readme-reply-wording | [#11](https://github.com/pepperhorn/mybuddy/pull/11) |  | task `node:delegated-task:command%3Amcp%3A135302d6-baf3-4eb0-a90c-9e12c1003c8c%3Adelegate-task%3A0008-impl-r1` | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-24-0008-readme-reply-wording--codex-to-lead.md (on branch) | 2026-11-24 |
 | 0009 | [quick] Thumbs-up and thumbs-down emoji count as yes and no in Telegram replies | dispatched | child 0009-impl-r1 | codex/gpt-6.2-sol | orch/0009-thumbs-reply |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-24-0009-thumbs-reply--lead-to-codex.md | 2026-11-24 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0008 | [quick] README describes the new Telegram reply behaviour | [#11](https://github.com/pepperhorn/mybuddy/pull/11) | 2026-11-24 (7811e53) | 1 review round; merged without asking under §5a (36 changed lines, approve, README only); verify passes on main (258 tests) |
 | 0007 | [quick] Telegram replies: clearer wording, Y on an attention alert sends its recommendation (S18) | [#10](https://github.com/pepperhorn/mybuddy/pull/10) | 2026-11-24 (c8d08b3) | 1 review round; Shaun approved the merge (198 changed lines, owner-authenticated reply path); verify passes on main (258 tests); README wording follow-up is 0008 |
 | 0006 | [quick] Exit status survives the secrets wrapper | [#9](https://github.com/pepperhorn/mybuddy/pull/9) | 2026-11-24 (d67fb7c) | 2 review rounds; Shaun approved the merge (178 changed lines, changes CLI output); verify passes on main (251 tests) |
 | 0005 | [quick] Sweep prompt lists the values `buddy log` accepts | [#8](https://github.com/pepperhorn/mybuddy/pull/8) | 2026-11-24 (8649955) | 1 review round; merged without asking under §5a (93 changed lines, approve, prompts and tests only); verify passes on main (248 tests) |
@@ -59,6 +59,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0008 in-review→merged→closed — review r1 approve at 1640bb6, no blocking findings; squash-merged PR #11 at 7811e53; main: 258 tests pass, tsc clean
+2026-11-24 sweep schedule enabled (every 10 min, dry_run: true) after trial sweep 4 completed cleanly in 2 min (4 eligible threads, 1 alert)
 2026-11-24 0009 proposed→dispatched — Shaun asked for thumbs-up/down as yes/no; emoji-as-text is this quick item; reactions wait on his decision (weaker proof)
 2026-11-24 0008 dispatched→in-review — PR #11 at 1640bb6 (+29/−7), 258 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0008-review-r1)
 2026-11-24 0008 proposed→dispatched — README follow-up from the 0007 return handoff; quick lane
