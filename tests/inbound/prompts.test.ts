@@ -3,6 +3,23 @@ import { join } from "node:path";
 
 const prompt = (name: string) => Bun.file(join(import.meta.dir, "../../prompts", name)).text();
 
+test("both prompts check the main checkout before any task step", async () => {
+  for (const name of ["sweep.md", "inbound.md"]) {
+    const [, guard] = (await prompt(name)).split("\n\n");
+    expect(guard).toContain("Before any other step");
+    expect(guard).toContain("`git rev-parse --show-toplevel`");
+    expect(guard).toMatch(/first path\s+listed by `git worktree list --porcelain`/);
+    expect(guard).toContain(`re-read \`prompts/${name}\` from there`);
+    expect(guard).toMatch(/stop [\s\S]*one urgent alert[\s\S]*`buddy notify --text/);
+  }
+});
+
+test("inbound setup restricts access for the optional header filter and follows the prompt", async () => {
+  const readme = await Bun.file(join(import.meta.dir, "../../README.md")).text();
+  expect(readme).toMatch(/filter value in the task definition\.\s+If you add this filter, restrict access to the task\./);
+  expect(readme).toContain("run every command from there. Read and follow prompts/inbound.md.\n");
+});
+
 test("sweep and status filter out children on every thread-list page", async () => {
   const sweep = await prompt("sweep.md");
   const inbound = await prompt("inbound.md");
