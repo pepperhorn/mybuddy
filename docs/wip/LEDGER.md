@@ -5,12 +5,13 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0011
+Next ID: 0012
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0011 | [quick] A button tap gets a visible 👍 receipt | dispatched | child 0011-impl-r1 | codex/gpt-6.2-sol | orch/0011-tap-receipt |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0011-tap-receipt--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
@@ -60,6 +61,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0011 proposed→dispatched — Shaun: buttons glow with no feedback; asked for a thumbs-up reply on a tap
+2026-11-25 lead error: the 0010 go-live re-registered the webhook with a truncated URL (extraction regex stopped at `%`), so Telegram got 404s from 21:52 to 21:58 UTC on 2026-11-24 and button taps and replies did not arrive; re-registered with the full URL, getWebhookInfo shows 0 pending and no error
 2026-11-25 0010 ready→merged→closed — Shaun chose "Merge and go live"; squash-merged PR #13 at b041ece; main: 273 tests pass, tsc clean; inbound webhook task filters cleared (CLI checks owner and chat id); scripts/setup.ts re-run (registered); test alert with buttons sent
 2026-11-24 0010 in-review→ready — review r1 approve at dc3d0a6, no blocking findings (30 forged callbacks refused); asked Shaun to approve the merge and the go-live filter change
 2026-11-24 0010 dispatched→in-review — PR #13 at dc3d0a6, 273 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0010-review-r1)
