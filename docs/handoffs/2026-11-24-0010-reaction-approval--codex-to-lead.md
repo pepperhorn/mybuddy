@@ -1,49 +1,57 @@
-# Handoff 0010 — Telegram reaction approval (Codex → lead)
+# Handoff 0010 — One-tap Telegram approval (Codex → lead), round 2
 
 - **Date** 2026-11-24
 - **Type** Return
-- **Ledger** [0010](../wip/LEDGER.md) · **Spec** [Inbound reactions](../specs/0001-thread-supervisor.md#reactions-decided-2026-11-24) · **Plan** None for this quick item
+- **Ledger** [0010](../wip/LEDGER.md) · **Spec** [One-tap buttons](../specs/0001-thread-supervisor.md#one-tap-buttons-decided-2026-11-24) · **Plan** None for this quick item
 - **Branch** `orch/0010-reaction-approval` · **Worktree** `/home/shaun/.t3/worktrees/mybuddy/t3-002a9806-26a6b82a12908322`
 - **PR** [Draft #13](https://github.com/pepperhorn/mybuddy/pull/13)
-- **Base commit** `6d2f5df` · **Receiver acknowledgement** `ead6ee9`
+- **Base** `origin/main` at `af80608` · **Ack** `7d13c06` · **Implementation** `2da901678a40d3a1132201f1c8c3d772bb0cb153`
 - **Port** None
-- **Status** Blocked
+- **Status** Closed
 
 ## Goal
 
-Make a newly added 👍 or 👎 from the configured owner and chat act like a proven yes or no for one open, unheld alert. [Dispatch handoff](2026-11-24-0010-reaction-approval--lead-to-codex.md)
+An owner taps Approve or Decline on a single Telegram alert and gets the effect and confirmation of a verified reply. [Round 2 dispatch](2026-11-24-0010-reaction-approval--lead-to-codex.md)
 
 ## Scope
 
-- **In scope** Telegram reaction parsing, inbound dispatch, registration and read-back expectations, local tests, and the Telegram runbook.
-- **Owned files** `src/telegram/parse.ts`, `src/commands/inbound.ts`, `src/inbound/**`, allowed-update handling in `scripts/setup.ts`, `tests/telegram/**`, `tests/inbound/**`, the Telegram and webhook setup sections of `README.md`, conditional inbound prompt wording and its prompt test, and the two 0010 handoffs.
-- **Reserved** Gates, `src/core/**`, and `policy.yaml`. The lead owns webhook registration and T3 task configuration.
+- **In** Telegram client and parser, notification keyboard lifecycle, inbound dispatch, webhook allowlist, tests, and README setup.
+- **Owned changes** `src/telegram/{client,parse}.ts`, `src/commands/{inbound,notify}.ts`, `scripts/setup.ts`, `tests/inbound/{inbound,setup}.test.ts`, `tests/telegram/telegram.test.ts`, `README.md`, and the two 0010 handoffs.
+- **Reserved for lead** The live webhook registration, T3 task filters, and merge.
 
-## Acceptance criteria and blocker
+## Acceptance criteria
 
-Reaction approval must use the existing merge, approve, and answer gates with the same effects as a proven reply. The [inbound gate adapter](../../src/inbound/gated.ts#L14) can currently submit only a code file. The [merge gate](../../src/commands/gate.ts#L138) and [approve/answer gate](../../src/gate/action.ts#L71) verify the original code against the alert's stored hash. [Alert creation](../../src/core/alerts.ts#L21) generates that code randomly and persists only its hash. Telegram's [reaction update](https://core.telegram.org/bots/api#messagereactionupdated) supplies the actor and message ID. A match can establish the proof described in the spec, but it cannot furnish the existing gate's required code.
-
-The full acceptance criteria in the dispatch handoff remain pending. This draft records the blocked implementation and the receiver acknowledgement.
+- Single alerts carry Decline and carry Approve when a verified yes can act on the alert. A single alert released after quiet hours also gets buttons. Batches, reminders, digests, status messages, and plain notices carry none. The button data is exactly `y` or `n`.
+- Inbound validates owner, chat, original bot message ID and code, and open, unheld alert state before handing off to the existing verified yes/no decision. Tests compare both tap verbs with proven replies for merge, approval, answer, and attention alerts. They check the marker audit source, cap reset, exact merge head, and refusal when an alert goes stale during GitHub reads.
+- Telegram gets an acknowledgement for every callback with an ID. A callback to a resolved, held, or unknown alert gets “Already handled.” An acknowledgement failure is visible as `callbackAnswer: "failed"`. The inbound prompt already sends the CLI's `reply` once, so the acknowledgement uses a separate, fixed “Received” toast and the prompt needs no edit.
+- A successful tap or reply removes the keyboard after the resolution is committed. Sweep supersession does the same. An edit failure leaves the decision and its confirmation intact.
+- Setup fixtures verify registration and order-independent read-back of exactly `message` and `callback_query`. README describes buttons, their exclusions, reactions, and the filter change that lets both update types reach the CLI.
 
 ## Verify with
 
 ```sh
 bun install && bun test && bunx tsc --noEmit
-git diff --stat main...HEAD
+git diff --check origin/main...HEAD
+git diff --stat origin/main...HEAD
 ```
+
+## Decisions made
+
+- Button delivery records a boolean `telegramKeyboard` on the alert through the existing extensible state format. Cleanup only edits messages that received a keyboard. Older state requires no migration.
+- Callback proof comes from the same original message text and stored hash used for replies. Text replies keep their existing semantics. Callback declines also require proof, so a fabricated callback cannot get the weaker behavior permitted for a typed alert ID.
+- Keyboard cleanup runs outside the state lock. For gated decisions, it reads the current saved status before editing. The default Telegram client sanitizes callback-answer and edit errors just like send errors. [Telegram Bot API](https://core.telegram.org/bots/api#callbackquery)
 
 ## Known gotchas
 
-- GBrain project context came from `projects/mybuddy`. The current repo spec records the reaction decision.
-- A quiet-hours message ID shared by several alerts identifies a batch even after all but one of those alerts have been resolved.
+- GBrain project context came from `projects/mybuddy`. The current repo spec records Shaun's round 2 decision.
+- Review against the current code rather than the superseded round 1 return. The checked-out spec's “One-tap buttons” section governs item 0010.
 
-## Open question
+## Open questions
 
-Can the lead amend ownership to include `src/commands/gate.ts` and `src/gate/action.ts`? Those files own the proof checks for the three gated actions. The implementation needs a way to carry authenticated reaction proof on the internal inbound call and revalidate the alert under the gate's state lock. Merge must retain its stored-head check.
+None for implementation. The live webhook registration and filter changes are pending lead rollout.
 
 ## Return
 
-- **Outcome** Blocked at the proof interface. Changed only the 0010 handoffs.
-- **Verification output** Bun installed 7 packages. `261 pass`, `0 fail`, 13 test files. TypeScript exited 0. This verifies the baseline, with reaction behaviour still pending.
-- **Decisions made** Stopped at the file ownership boundary. Preserving the stored hash keeps valid replies and in-flight gate checks working while the scope question is resolved.
-- **Follow-up** Once ownership is updated, cover a stale reaction approval while the gate reads GitHub, including concurrent resolution and the existing pinned-head check. Go-live remains a lead task after merge.
+- **Outcome** Done and verified with local fixtures.
+- **Verification output** Bun checked 7 installs across 8 packages. Tests reported 273 pass, 0 fail, 1569 assertions in 13 files. TypeScript exited 0.
+- **Follow-up** After review and Shaun's approval, the lead can configure the webhook to deliver callbacks and verify an owner tap end to end.
