@@ -51,8 +51,8 @@ bun test && bunx tsc --noEmit
 
 ## Receiver ack
 
-Accepted. I’ll route an authenticated, newly added 👍 or 👎 on a single open,
-unheld alert through the proven-reply path, including the stored-head merge
-check. Ignored reactions will be audited and silent. I’ll update the webhook
-registration and read-back expectations, test locally, and open a draft PR.
-Go-live belongs to the lead. No open questions.
+Accepted. The inline Approve and Decline buttons will carry only their verbs.
+I’ll bind each callback to the stored alert message and reuse the verified
+reply path, including the original-head merge check. Callback acknowledgement
+and keyboard removal will be best effort. I’ll verify with local fixtures and
+update draft PR #13. Go-live belongs to the lead. No open questions.
