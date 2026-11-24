@@ -12,7 +12,7 @@ Next ID: 0008
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0006 | [quick] Exit status survives the secrets wrapper | dispatched | child node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0006-impl-r1 | codex/gpt-6.2-sol | orch/0006-exit-code-in-json | | | task `node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0006-impl-r1`; thread `thread:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0006-impl-r1` | | | docs/handoffs/2026-11-24-0006-exit-code-in-json--lead-to-codex.md | 2026-11-24 |
-| 0007 | [quick] Telegram replies: clearer wording, Y on an attention alert sends its recommendation (S18) | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0007-telegram-reply-wording | | | | | | docs/handoffs/2026-11-24-0007-telegram-reply-wording--lead-to-codex.md | 2026-11-24 |
+| 0007 | [quick] Telegram replies: clearer wording, Y on an attention alert sends its recommendation (S18) | dispatched | child node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0007-impl-r1 | codex/gpt-6.2-sol | orch/0007-telegram-reply-wording | | | task `node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0007-impl-r1`; thread `thread:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0007-impl-r1` | | | docs/handoffs/2026-11-24-0007-telegram-reply-wording--lead-to-codex.md | 2026-11-24 |
 
 ## Done / closed
 
@@ -56,6 +56,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0007 delegated to codex/gpt-6.2-sol (0007-impl-r1)
 2026-11-24 0007 proposed→dispatched — Shaun decided S18 in the sweep thread (keep reply-only and fix the wording; Y on an attention alert sends its recommendation; N dismisses quietly); that thread handed the item to the lead with a draft handoff. Owned files narrowed to avoid overlap with 0006
 2026-11-24 0006 delegated to codex/gpt-6.2-sol (0006-impl-r1)
 2026-11-24 0006 proposed→dispatched — trial sweep 3 completed cleanly in 6 min (8 threads, 2 alerts, positions saved) but showed `inf run` turns exit 2 into 1 (measured), so refusals look like failures; quick fix under §5a, merge needs Shaun (CLI output change). Interval schedule stays off until it merges
