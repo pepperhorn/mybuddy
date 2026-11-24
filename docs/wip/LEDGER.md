@@ -11,7 +11,7 @@ Next ID: 0011
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0010 | One-tap Approve / Decline buttons on Telegram alerts (replaces reactions) | dispatched | child 0010-impl-r1 (round 2) | codex/gpt-6.2-sol | orch/0010-reaction-approval | [#13](https://github.com/pepperhorn/mybuddy/pull/13) |  | task `node:delegated-task:command%3Amcp%3A5bf2bd7e-2032-41e2-8711-30ef2c0cab1c%3Adelegate-task%3A0010-impl-r1` | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-24-0010-reaction-approval--lead-to-codex.md | 2026-11-24 |
+| 0010 | One-tap Approve / Decline buttons on Telegram alerts (replaces reactions) | in-review | review 0010-review-r1 | codex/gpt-6.2-sol | orch/0010-reaction-approval | [#13](https://github.com/pepperhorn/mybuddy/pull/13) |  | task `node:delegated-task:command%3Amcp%3A5bf2bd7e-2032-41e2-8711-30ef2c0cab1c%3Adelegate-task%3A0010-impl-r1` | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-24-0010-reaction-approval--lead-to-codex.md | 2026-11-24 |
 
 ## Done / closed
 
@@ -60,6 +60,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0010 dispatched→in-review — PR #13 at dc3d0a6, 273 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0010-review-r1)
 2026-11-24 0010 blocked→dispatched — Shaun chose buttons over reactions; spec section rewritten ("One-tap buttons"); brief rewritten as round 2 and sent to the same implementer thread; gates stay untouched
 2026-11-24 0010 dispatched→blocked — implementer stopped at scope (draft PR #13, handoffs only): the merge/approve/answer gates verify the alert code against its stored hash (src/commands/gate.ts:138, src/gate/action.ts:71) and a reaction cannot supply it; asked Shaun to choose between weakening the gate proof and inline buttons that carry the code
 2026-11-24 0010 proposed→dispatched — Shaun chose "tapped reaction, including merges"; spec Inbound → Reactions added; go-live (allowed updates, webhook filters) stays with the lead after merge
