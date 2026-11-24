@@ -9,6 +9,7 @@ import { bumpAuto } from "../../src/core/counter";
 import { readAudit } from "../../src/core/audit";
 import { readState, withState } from "../../src/core/state";
 import type { AlertAction } from "../../src/core/types";
+import type { SendMessage } from "../../src/telegram/client";
 import { ctx, fakeGh, policyFile, PR_URL, SHA, useTempState } from "../gate/helpers";
 
 useTempState();
@@ -532,18 +533,21 @@ test.each([
   const baseline = await readState();
   for (const verb of ["y", "n"]) {
     const removed: number[] = [];
-    const responses: string[][] = [];
+    const events: unknown[] = [];
+    const send: SendMessage = async (...args) => { events.push(args); return { messageId: 9 }; };
     const deps = {
-      answerCallback: async (...args: string[]) => { responses.push(args); },
+      answerCallback: async (...args: string[]) => { events.push(args); },
+      send,
       removeKeyboard: async (messageId: number) => {
         expect((await readState()).alerts[id].status).toBe("resolved");
         removed.push(messageId);
+        events.push("remove keyboard");
       },
     };
     const decideVia = async (input: unknown) => {
       const fake = fakeGh();
       await withState((s) => { Object.assign(s, structuredClone(baseline)); });
-      const result = await inbound(input, { ...deps, gh: fake.gh });
+      const result = await inbound(input, { ...deps, gh: (args) => { events.push("GitHub read or merge"); return fake.gh(args); } });
       expect(fake.merges.map((args) => args.slice(-2))).toEqual(
         verb === "y" && action.type === "merge" ? [["--match-head-commit", SHA]] : [],
       );
@@ -557,17 +561,20 @@ test.each([
       expect(result.exit).toBe(0);
       expect(state.alerts[id].status).toBe("resolved");
       expect(state.threads["thread-1"].autoCount).toBe(0);
-      expect(JSON.stringify([result, entry, responses, state])).not.toContain(code);
+      expect(JSON.stringify([result, entry, events, state])).not.toContain(code);
       return { result, audit: { origin, rule, outcome, loggedAction, saw } };
     };
     const replyDecision = await decideVia(update(verb, original));
+    expect(events.every((event) => typeof event === "string")).toBe(true);
+    events.length = 0;
     expect(await decideVia(callback(original, verb))).toEqual(replyDecision);
-    expect(responses).toEqual([["fixture-query", "Received"]]);
+    expect(events.slice(0, 2)).toEqual([["fixture-query", "Received"], [`👍 Got it. Working on #${id}…`, { replyTo: 7 }]]);
+    expect(events.slice(2).every((event) => typeof event === "string")).toBe(true);
     expect(removed).toEqual([7, 7]);
   }
 });
 
-test("ignores callbacks with invalid identity, data, message, proof or alert state", async () => {
+test("invalid or stale taps do not act, and only owner messages get receipts", async () => {
   const { id, code, original } = await alertFixture();
   const { callback_query: good } = callback(original);
   const inputs = [
@@ -582,16 +589,22 @@ test("ignores callbacks with invalid identity, data, message, proof or alert sta
     { ...good, data: "n", message: { ...good.message, text: original.split("\n")[0] } },
   ];
   const responses: string[] = [];
+  const receipts: unknown[] = [];
   const deps = {
     gate: async () => { throw new Error("unexpected gate call"); },
     answerCallback: async (_: string, text: string) => { responses.push(text); },
+    send: async (text: string, opts?: { replyTo?: number }) => { receipts.push([text, opts]); return { messageId: 9 }; },
     removeKeyboard: async () => { throw new Error("unexpected keyboard removal"); },
   };
   const ignored = { exit: 0, out: { reply: "", next: { type: "none" } } } as const;
   const open = await readState();
-  for (const query of inputs) {
+  const handled = [`👍 Got it. #${id} was already handled.`, { replyTo: 7 }];
+  const unknown = ["👍 Got it. This alert was already handled.", { replyTo: 8 }];
+  const expected = [[], [], [handled], [], [handled], [handled], [unknown], [handled], [handled]];
+  for (const [index, query] of inputs.entries()) {
     expect(await inbound({ callback_query: query }, deps)).toEqual(ignored);
     expect(await readState()).toEqual(open);
+    expect(receipts.splice(0)).toEqual(expected[index]);
   }
   expect(responses).toHaveLength(inputs.length);
   for (const setState of [
@@ -604,24 +617,29 @@ test("ignores callbacks with invalid identity, data, message, proof or alert sta
     expect(await inbound(callback(original), deps)).toEqual(ignored);
     expect(responses.at(-1)).toBe("Already handled");
   }
-  expect(JSON.stringify([responses, await readAudit()])).not.toContain(code);
+  expect(receipts).toEqual(Array(4).fill(handled));
+  expect(JSON.stringify([responses, receipts, await readAudit()])).not.toContain(code);
 });
 
-test("callback acknowledgement and keyboard failures leave the action successful, and a second tap is silent", async () => {
+test("callback acknowledgement, receipt and keyboard failures leave the action successful without retry", async () => {
   const { id, original, code } = await alertFixture();
   await withState((s) => { Object.assign(s.alerts[id], { telegramKeyboard: true }); });
   let edits = 0;
+  let sends = 0;
   const first = await inbound(callback(original), {
     answerCallback: async () => { throw new Error(code); },
+    send: async () => { sends++; throw new Error(code); },
     removeKeyboard: async () => { edits++; throw new Error(code); },
   });
-  expect(first).toMatchObject({ exit: 0, out: { next: { type: "go_ahead" }, callbackAnswer: "failed" } });
+  expect(first).toMatchObject({ exit: 0, out: { next: { type: "go_ahead" }, callbackAnswer: "failed", receipt: "failed" } });
   expect(first.out.reply).toBe("Approval accepted.");
+  expect(sends).toBe(1);
   const second = await inbound(callback(original), {
     answerCallback: async (query, text) => {
       expect(query).toBe("fixture-query");
       expect(text).toBe("Already handled");
     },
+    send: async () => ({ messageId: 9 }),
     removeKeyboard: async () => { edits++; },
   });
   expect(second).toEqual({ exit: 0, out: { reply: "", next: { type: "none" } } });
@@ -636,6 +654,7 @@ test("a callback cannot merge if the alert resolves during GitHub reads or its s
     const decision = await inbound(callback(original), {
       policyPath: await policyFile(),
       answerCallback: async () => {},
+      send: async () => ({ messageId: 9 }),
       gh: async (args) => {
         if (superseded && fake.calls.length === 0) await withState((s) => { s.alerts[id].status = "resolved"; });
         return fake.gh(args);
