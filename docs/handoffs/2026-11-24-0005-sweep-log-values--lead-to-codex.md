@@ -31,3 +31,4 @@ bun test && bunx tsc --noEmit
 ```
 
 ## Receiver ack
+Codex will audit the two prompts against the CLI, document the exact accepted values and required log flags, and test the sweep outcomes against the log parser. Both prompts will compare canonical checkout paths and retain their existing safeguards. Scope is the owned prompts, prompt tests, and handoffs. No open questions.
