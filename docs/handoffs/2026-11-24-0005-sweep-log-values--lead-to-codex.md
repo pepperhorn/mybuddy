@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** 18f1e69 (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 The second trial sweep (2026-11-24, dry-run) stopped after three minutes: the agent ran `buddy log … --outcome recorded`, which exits 1 because `src/commands/log.ts:15` accepts only `done|would|refused|asked|error`. `prompts/sweep.md` step 6 does not list the values, so the agent guessed. A usage error then counts as a command failure, so the sweep stopped and sent an urgent alert. Make the prompts exact enough that this cannot be guessed wrong.

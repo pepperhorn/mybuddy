@@ -11,12 +11,12 @@ Next ID: 0006
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0005 | [quick] Sweep prompt lists the values `buddy log` accepts | in-review | review node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0005-review-r1 | codex/gpt-6.2-sol | orch/0005-sweep-log-values | [#8](https://github.com/pepperhorn/mybuddy/pull/8) | /home/shaun/.t3/worktrees/mybuddy/t3-24e4cead-69e554d5abc0128b (head bc8c5fc) | task `node:delegated-task:command%3Amcp%3A0544f304-826c-4a1b-acfa-2808b1338656%3Adelegate-task%3A0005-impl-r1`; thread `thread:delegated-task:command%3Amcp%3A0544f304-826c-4a1b-acfa-2808b1338656%3Adelegate-task%3A0005-impl-r1` | | | return handoff at bc8c5fc: docs/handoffs/2026-11-24-0005-sweep-log-values--codex-to-lead.md | 2026-11-24 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0005 | [quick] Sweep prompt lists the values `buddy log` accepts | [#8](https://github.com/pepperhorn/mybuddy/pull/8) | 2026-11-24 (8649955) | 1 review round; merged without asking under §5a (93 changed lines, approve, prompts and tests only); verify passes on main (248 tests) |
 | 0004 | [quick] Task prompt wording and main-checkout check (S13, S14) | [#7](https://github.com/pepperhorn/mybuddy/pull/7) | 2026-11-24 (18f1e69) | 2 review rounds; merged without asking under §5a (99 changed lines, approve, prompts and README only); verify passes on main (247 tests) |
 | 0003 | [quick] Sweep and status cover top-level threads only | [#6](https://github.com/pepperhorn/mybuddy/pull/6) | 2026-11-24 (931ae4b) | 1 review round; Shaun approved the merge (over the 100-line limit); verify passes on main (245 tests) |
 | 0002 | [quick] Threads are never skipped at position edge cases (S10, S11) | [#5](https://github.com/pepperhorn/mybuddy/pull/5) | 2026-11-24 (9fad048) | 2 review rounds; Shaun approved the merge (over the 100-line limit); verify passes on main (244 tests) |
@@ -31,6 +31,8 @@ Next ID: 0006
 
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Status |
 |---|---|---|---|---|---|---|---|
+| S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | new |
+| S17 | improvement | Tests should tie the `--kind` and `--action` lists in the prompts to the code in both directions | PR #8 review r1; tests/inbound/prompts.test.ts | S | low | reviewer | new |
 | S15 | risk | `buddy notify --text` skips dedup, so a failure that repeats every sweep sends an urgent alert every 10 minutes; add a fingerprint or rate limit for repeated urgent text alerts | PR #7 review r1 (pullrequestreview-6033760299); src/commands/notify.ts:187 | S | medium | reviewer | new |
 | S13 | improvement | README inbound task prompt says "read" prompts/inbound.md but not "follow"; add it, and restore "restrict access to the task" beside the optional header filter | PR #6 review r1 (pullrequestreview-6032324729); README.md setup step 3 | S | low | reviewer | done (PR #7) |
 | S14 | risk | Both task prompts should check they run from the main checkout before doing anything | PR #6 review r1; prompts/sweep.md, prompts/inbound.md | S | medium | reviewer | done (PR #7) |
@@ -51,6 +53,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0005 in-review→ready→merged→closed — review r1 approve at bc8c5fc (pullrequestreview-6033857801); PR #8 squash-merged as 8649955 under §5a; verify passes on main (248 tests)
 2026-11-24 0005 dispatched→in-review — PR #8 at bc8c5fc, 248 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0005-review-r1)
 2026-11-24 0005 delegated to codex/gpt-6.2-sol (0005-impl-r1)
 2026-11-24 0005 blocked→dispatched — 0004 merged; handoff written, includes path normalisation from PR #7 review r2
