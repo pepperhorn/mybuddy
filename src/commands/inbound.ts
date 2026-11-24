@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { z } from "zod";
 import { clearAlertKeyboard, run as notify } from "./notify";
 import { verifyAlertCode } from "../core/alerts";
 import { auditInbound } from "../core/audit";
@@ -8,14 +9,14 @@ import { readState, withState } from "../core/state";
 import type { Alert, Policy, State } from "../core/types";
 import { parseFlags, required } from "../gate/args";
 import { applyGate, type InboundGateDeps } from "../inbound/gated";
-import { answerCallback, removeKeyboard, sendMessage, type AnswerCallback, type RemoveKeyboard, type SendMessage } from "../telegram/client";
+import { answerCallback, readTelegramConfig, removeKeyboard, sendMessage, type AnswerCallback, type RemoveKeyboard, type SendMessage } from "../telegram/client";
 import { NotFromOwner, parseCallback, parseUpdate, readCallback, redactCode, statusThread, type CallbackUpdate } from "../telegram/parse";
 import { singleLine } from "../telegram/text";
 
 type Marked = { threadId: string; marker: string };
 type Next = { type: "none" | "status" } |
   (Marked & ({ type: "go_ahead" | "deny" } | { type: "relay" | "note"; text: string } | { type: "answer"; requestId: string; text: string }));
-type Result = { exit: 0 | 1 | 2; out: { reply: string; next: Next; urgentAlert?: "sent" | "unconfirmed"; callbackAnswer?: "failed" } };
+type Result = { exit: 0 | 1 | 2; out: { reply: string; next: Next; urgentAlert?: "sent" | "unconfirmed"; callbackAnswer?: "failed"; receipt?: "failed" } };
 type Decision = ((Result & { resolvedAlert?: Alert }) | { notice: string } | { alert: Alert; code: string }) &
   { callbackText?: string };
 type Deps = InboundGateDeps & { send?: SendMessage; now?: Date; answerCallback?: AnswerCallback; removeKeyboard?: RemoveKeyboard };
@@ -43,8 +44,33 @@ function alertList(state: State): string {
   return lines.join("\n");
 }
 
-async function decide(input: unknown, policy: Policy, now: Date, callback?: CallbackUpdate): Promise<Decision> {
-  return withState(async (s) => {
+const receiptQuery = z.object({
+  from: z.object({ id: z.int().positive() }),
+  message: z.object({ message_id: z.int().positive(), chat: z.object({ id: z.int() }) }),
+});
+
+function tapReceipt(callback: CallbackUpdate, s: State, decision: Decision) {
+  // Even a stale or inaccessible message can be acknowledged. This narrower
+  // parse only controls the receipt and never supplies proof to a decision.
+  const { data } = receiptQuery.safeParse(callback.query);
+  if (!data) return;
+  const { from, message } = data;
+  try {
+    const config = readTelegramConfig();
+    if (from.id !== config.user_id || message.chat.id !== config.chat_id) return;
+  } catch {
+    return; // Can't identify the owner without valid configuration.
+  }
+  const replyTo = message.message_id;
+  const acting = "alert" in decision ? decision.alert : "resolvedAlert" in decision ? decision.resolvedAlert : undefined;
+  if (acting) return { replyTo, text: `👍 Got it. Working on #${acting.id}…` };
+  const matches = Object.values(s.alerts).filter((alert) => alert.telegramMessageId === replyTo);
+  const label = matches.length === 1 ? `#${matches[0]!.id}` : "This alert";
+  return { replyTo, text: `👍 Got it. ${label} was already handled.` };
+}
+
+async function decide(input: unknown, policy: Policy, now: Date, callback?: CallbackUpdate) {
+  async function decisionFor(s: State): Promise<Decision> {
     const tapped = callback === undefined ? undefined : parseCallback(callback, s);
     if (typeof tapped === "string") {
       await auditInbound({ saw: "Telegram callback", did: "ignored callback", rule: "inbound.callback", outcome: "refused" });
@@ -156,6 +182,10 @@ async function decide(input: unknown, policy: Policy, now: Date, callback?: Call
           : result(`Relaying your reply to #${id}.`, { type: "relay", ...marked, text: redactCode(parsed.text, s, code) });
       }
     }
+  }
+  return withState(async (s) => {
+    const decision = await decisionFor(s);
+    return { decision, receipt: callback && tapReceipt(callback, s, decision) };
   });
 }
 
@@ -253,15 +283,25 @@ export async function run(args: string[], deps: Deps = {}): Promise<Result> {
   const answer = deps.answerCallback ?? answerCallback;
   let policy: Policy;
   let decision: Decision;
+  let receipt: ReturnType<typeof tapReceipt>;
   try {
     policy = loadPolicy(deps.policyPath);
-    decision = await decide(update, policy, now, callback);
+    ({ decision, receipt } = await decide(update, policy, now, callback));
   } catch (error) {
     await acknowledgeCallback(callback?.id, "Could not handle", answer);
     throw error;
   }
   const acknowledged = await acknowledgeCallback(callback?.id, decision.callbackText ?? "Received", answer);
+  let receiptFailed = false;
+  if (receipt) {
+    try {
+      await (deps.send ?? sendMessage)(receipt.text, { replyTo: receipt.replyTo });
+    } catch {
+      receiptFailed = true;
+    }
+  }
   const outcome = await performDecision(decision, policy, now, deps);
   if (!acknowledged) outcome.out.callbackAnswer = "failed";
+  if (receiptFailed) outcome.out.receipt = "failed";
   return outcome;
 }

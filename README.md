@@ -62,6 +62,8 @@ GitHub repository settings control head-branch cleanup.
 
 Tap **Approve** or **Decline** on an individual alert. Approve appears
 when the alert has an action to approve or a recommendation to send.
+The bot replies to the tapped alert with a 👍 receipt before the result.
+If the tap can no longer act, the receipt says it was already handled.
 Quiet-hours batches, reminders, digests, status messages, and plain
 notices have no buttons. Telegram reactions do nothing.
 
