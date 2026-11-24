@@ -5,13 +5,14 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0009
+Next ID: 0010
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0008 | [quick] README describes the new Telegram reply behaviour | dispatched | child 0008-impl-r1 | codex/gpt-6.2-sol | orch/0008-readme-reply-wording |  |  | task `node:delegated-task:command%3Amcp%3A135302d6-baf3-4eb0-a90c-9e12c1003c8c%3Adelegate-task%3A0008-impl-r1` | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-24-0008-readme-reply-wording--lead-to-codex.md | 2026-11-24 |
+| 0008 | [quick] README describes the new Telegram reply behaviour | in-review | review 0008-review-r1 | codex/gpt-6.2-sol | orch/0008-readme-reply-wording | [#11](https://github.com/pepperhorn/mybuddy/pull/11) |  | task `node:delegated-task:command%3Amcp%3A135302d6-baf3-4eb0-a90c-9e12c1003c8c%3Adelegate-task%3A0008-impl-r1` | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-24-0008-readme-reply-wording--codex-to-lead.md (on branch) | 2026-11-24 |
+| 0009 | [quick] Thumbs-up and thumbs-down emoji count as yes and no in Telegram replies | dispatched | child 0009-impl-r1 | codex/gpt-6.2-sol | orch/0009-thumbs-reply |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-24-0009-thumbs-reply--lead-to-codex.md | 2026-11-24 |
 
 ## Done / closed
 
@@ -58,6 +59,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0009 proposed→dispatched — Shaun asked for thumbs-up/down as yes/no; emoji-as-text is this quick item; reactions wait on his decision (weaker proof)
+2026-11-24 0008 dispatched→in-review — PR #11 at 1640bb6 (+29/−7), 258 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0008-review-r1)
 2026-11-24 0008 proposed→dispatched — README follow-up from the 0007 return handoff; quick lane
 2026-11-24 this repo's merge limit raised from 100 to 300 changed lines (`AUTO_MERGE_MAX_LINES`), on Shaun's "Go for a raise to 300 merge all" in the sweep thread; the supervisor's `merge_max_lines` in policy.yaml stays at 100
 2026-11-24 0007 ready→merged→closed — Shaun approved; squash-merged PR #10 at c8d08b3; main: 258 tests pass, tsc clean
