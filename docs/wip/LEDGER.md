@@ -11,7 +11,7 @@ Next ID: 0004
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0003 | [quick] Sweep and status cover top-level threads only | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0003-sweep-top-level-threads | | | | | | docs/handoffs/2026-11-24-0003-sweep-top-level-threads--lead-to-codex.md | 2026-11-24 |
+| 0003 | [quick] Sweep and status cover top-level threads only | dispatched | child node:delegated-task:command%3Amcp%3Aa6675d07-7ce7-4183-8369-4befae852c13%3Adelegate-task%3A0003-impl-r1 | codex/gpt-6.2-sol | orch/0003-sweep-top-level-threads | | | task `node:delegated-task:command%3Amcp%3Aa6675d07-7ce7-4183-8369-4befae852c13%3Adelegate-task%3A0003-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Aa6675d07-7ce7-4183-8369-4befae852c13%3Adelegate-task%3A0003-impl-r1` | | | docs/handoffs/2026-11-24-0003-sweep-top-level-threads--lead-to-codex.md | 2026-11-24 |
 
 ## Done / closed
 
@@ -46,6 +46,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0003 delegated to codex/gpt-6.2-sol (0003-impl-r1)
 2026-11-24 0003 proposed→dispatched — trial sweep found 246 of 254 unsettled threads are child threads; quick fix under §5a. Go-live so far: webhook task created and registered with Telegram (inbound works); sweep task created, disabled until 0003 merges
 2026-11-24 0002 ready→merged→closed — Shaun approved; PR #5 squash-merged as 9fad048 at reviewed head 9ce1107; verify passes on main (244 tests). Telegram owner chat saved and test message delivered
 2026-11-24 0002 in-review→ready — review r2 approve at 9ce1107 (pullrequestreview-6030633686), no findings; asked Shaun to approve the merge
