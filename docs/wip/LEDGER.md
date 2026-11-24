@@ -12,7 +12,7 @@ Next ID: 0005
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0003 | [quick] Sweep and status cover top-level threads only | [#6](https://github.com/pepperhorn/mybuddy/pull/6) | 2026-11-24 (931ae4b) | 1 review round; Shaun approved the merge (over the 100-line limit); verify passes on main (245 tests) |
-| 0004 | [quick] Task prompt wording and main-checkout check (S13, S14) | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0004-task-prompt-wording | | | | | | docs/handoffs/2026-11-24-0004-task-prompt-wording--lead-to-codex.md | 2026-11-24 |
+| 0004 | [quick] Task prompt wording and main-checkout check (S13, S14) | dispatched | child node:delegated-task:command%3Amcp%3Ab5d4a170-276a-4576-8cf9-a55d6456ebae%3Adelegate-task%3A0004-impl-r1 | codex/gpt-6.2-sol | orch/0004-task-prompt-wording | | | task `node:delegated-task:command%3Amcp%3Ab5d4a170-276a-4576-8cf9-a55d6456ebae%3Adelegate-task%3A0004-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Ab5d4a170-276a-4576-8cf9-a55d6456ebae%3Adelegate-task%3A0004-impl-r1` | | | docs/handoffs/2026-11-24-0004-task-prompt-wording--lead-to-codex.md | 2026-11-24 |
 | S13 | improvement | README inbound task prompt says "read" prompts/inbound.md but not "follow"; add it, and restore "restrict access to the task" beside the optional header filter | PR #6 review r1 (pullrequestreview-6032324729); README.md setup step 3 | S | low | reviewer | accepted → 0004 |
 | S14 | risk | Both task prompts should check they run from the main checkout before doing anything | PR #6 review r1; prompts/sweep.md, prompts/inbound.md | S | medium | reviewer | accepted → 0004 |
 
@@ -49,6 +49,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0004 delegated to codex/gpt-6.2-sol (0004-impl-r1)
 2026-11-24 0004 proposed→dispatched — Shaun accepted the PR #6 follow-ups (S13, S14)
 2026-11-24 0003 ready→merged→closed — Shaun approved; PR #6 squash-merged as 931ae4b at reviewed head 03b7d5b; verify passes on main (245 tests)
 2026-11-24 0003 in-review→ready — review r1 approve at 03b7d5b (pullrequestreview-6032324729), two non-blocking findings recorded as S13; spec 0001 Inbound updated to match (header filter optional); asked Shaun to approve the merge (162 lines)
