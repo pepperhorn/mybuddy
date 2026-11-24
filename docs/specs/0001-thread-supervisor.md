@@ -257,6 +257,16 @@ Reply handling:
 
 Every inbound message gets a short confirmation of what was done.
 
+#### Reactions (decided 2026-11-24)
+
+Shaun chose that a tapped 👍 reaction on an alert approves it, merges included, and 👎 declines it. Anything else he sends as a text reply.
+
+- Telegram delivers a tap as a `message_reaction` update (`chat`, `message_id`, `user`, `old_reaction`, `new_reaction`). It carries no message text, so it cannot carry the alert's code.
+- Proof for a reaction is: the update's `user.id` and `chat.id` equal the configured owner and chat, and `message_id` equals the `telegramMessageId` of exactly one alert that is open and not held. That counts as proven for that alert, with the same effect as a proven `y` or `n` reply.
+- This is weaker than a reply: message ids are small integers, so anyone who can post to the webhook URL could fake a tap on an existing alert. The merge gate's own checks (original head, ready PR, checks, unpaused) still apply. Accepted by Shaun.
+- A reaction on a quiet-hours batch, a status message, a resolved alert, or any message that is not an alert does nothing and sends no reply. Removing a reaction does nothing. Only 👍 and 👎 count, and only when newly added.
+- Going live needs `message_reaction` in the webhook's allowed updates and a change to the webhook task's filters (they require `body.message.*` today). The lead does both after merge, with Shaun's OK, because dropping the filters lets a stranger's message start an inbound run that the CLI then rejects.
+
 ### State and audit
 
 Outside the repo, under `~/.local/state/mybuddy/`:

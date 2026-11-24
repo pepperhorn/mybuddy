@@ -5,12 +5,13 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0010
+Next ID: 0011
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0010 | Tapped 👍 / 👎 reactions on an alert count as yes and no | dispatched | child 0010-impl-r1 | codex/gpt-6.2-sol | orch/0010-reaction-approval |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-24-0010-reaction-approval--lead-to-codex.md | 2026-11-24 |
 
 ## Done / closed
 
@@ -59,6 +60,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0010 proposed→dispatched — Shaun chose "tapped reaction, including merges"; spec Inbound → Reactions added; go-live (allowed updates, webhook filters) stays with the lead after merge
 2026-11-24 0009 in-review→merged→closed — review r1 approve at 9b81482, no findings; squash-merged PR #12 at 579074e; main: 261 tests pass, tsc clean. Reactions still wait on Shaun's decision
 2026-11-24 0009 dispatched→in-review — PR #12 at 9b81482, 261 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0009-review-r1)
 2026-11-24 0008 in-review→merged→closed — review r1 approve at 1640bb6, no blocking findings; squash-merged PR #11 at 7811e53; main: 258 tests pass, tsc clean
