@@ -11,7 +11,7 @@ Next ID: 0006
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0005 | [quick] Sweep prompt lists the values `buddy log` accepts | dispatched | child node:delegated-task:command%3Amcp%3A0544f304-826c-4a1b-acfa-2808b1338656%3Adelegate-task%3A0005-impl-r1 | codex/gpt-6.2-sol | orch/0005-sweep-log-values | | | task `node:delegated-task:command%3Amcp%3A0544f304-826c-4a1b-acfa-2808b1338656%3Adelegate-task%3A0005-impl-r1`; thread `thread:delegated-task:command%3Amcp%3A0544f304-826c-4a1b-acfa-2808b1338656%3Adelegate-task%3A0005-impl-r1` | | | docs/handoffs/2026-11-24-0005-sweep-log-values--lead-to-codex.md | 2026-11-24 |
+| 0005 | [quick] Sweep prompt lists the values `buddy log` accepts | in-review | review node:delegated-task:command%3Amcp%3A5683c860-65f5-42ef-a569-44ae6164382e%3Adelegate-task%3A0005-review-r1 | codex/gpt-6.2-sol | orch/0005-sweep-log-values | [#8](https://github.com/pepperhorn/mybuddy/pull/8) | /home/shaun/.t3/worktrees/mybuddy/t3-24e4cead-69e554d5abc0128b (head bc8c5fc) | task `node:delegated-task:command%3Amcp%3A0544f304-826c-4a1b-acfa-2808b1338656%3Adelegate-task%3A0005-impl-r1`; thread `thread:delegated-task:command%3Amcp%3A0544f304-826c-4a1b-acfa-2808b1338656%3Adelegate-task%3A0005-impl-r1` | | | return handoff at bc8c5fc: docs/handoffs/2026-11-24-0005-sweep-log-values--codex-to-lead.md | 2026-11-24 |
 
 ## Done / closed
 
@@ -51,6 +51,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0005 dispatched→in-review — PR #8 at bc8c5fc, 248 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0005-review-r1)
 2026-11-24 0005 delegated to codex/gpt-6.2-sol (0005-impl-r1)
 2026-11-24 0005 blocked→dispatched — 0004 merged; handoff written, includes path normalisation from PR #7 review r2
 2026-11-24 0004 in-review→ready→merged→closed — review r2 approve at a9d586c (pullrequestreview-6033788522); PR #7 squash-merged as 18f1e69 under §5a; verify passes on main (247 tests)
