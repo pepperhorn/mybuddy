@@ -31,3 +31,4 @@ bun test && bunx tsc --noEmit
 ```
 
 ## Receiver ack
+I’ll align the inbound setup wording with sweep, restore the access restriction beside the optional header filter, and add the main-checkout check as the first step of both prompts. If the check fails after trying the main checkout, the task will send one urgent plain-text alert and stop. I’ll preserve the existing prompt safeguards and verify with `bun install`, `bun test`, and `bunx tsc --noEmit`. No open questions.
