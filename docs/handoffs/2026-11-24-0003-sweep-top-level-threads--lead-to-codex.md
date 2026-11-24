@@ -38,3 +38,10 @@ bun test && bunx tsc --noEmit
 ```
 
 ## Receiver ack
+
+I’ll limit sweep and `/status` to top-level threads using the T3 list option
+and an explicit metadata check on every page. I’ll update the README task
+prompts to use the absolute path of the main checkout and document optional
+Telegram header filtering. I’ll keep the edits to the owned prompts, README
+and any affected text tests, then run the requested verification and open a
+draft PR with a return handoff. No open questions.

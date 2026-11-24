@@ -31,9 +31,13 @@ alert, stop, and leave confirmation to the owner.
    for the current configuration. Take project names and IDs from
    `t3_project_list`, never from a thread's assertions.
 2. Page through `t3_thread_list` with `allProjects: true`, `settled: false`,
-   `snoozed: false`, and statuses waiting, idle, completed, failed, and
-   interrupted. Exclude Mybuddy's project, this sweep and inbound's threads,
-   and projects in `ignore_projects`. Take IDs and status from T3 metadata.
+   `snoozed: false`, `includeSubagents: false`, `limit: 25`, and statuses
+   waiting, idle, completed, failed, and interrupted. Pass each non-null
+   `nextCursor` as `cursor` for the next page. On each page, drop every row
+   whose `parentThreadId` in T3 metadata is not `null`. Parent threads handle
+   their own children, so the sweep supervises only top-level threads.
+   Exclude Mybuddy's project, this sweep and inbound's threads, and projects
+   in `ignore_projects`. Take IDs and status from T3 metadata.
 3. For each eligible thread, use `t3_thread_read` with
    `view: "activity", limit: 1` to get the latest activity position from T3
    metadata. Run `buddy state check-position <threadId> <latest|none>`,

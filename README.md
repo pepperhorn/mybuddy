@@ -2,11 +2,11 @@
 
 # Mybuddy
 
-Mybuddy sweeps T3 Code threads, handles actions allowed by policy, and asks
-the owner on Telegram when a decision needs them. Replies can approve
-work, answer a pending question, approve a PR merge, decline an action,
-snooze an alert, or relay an instruction. A T3 permission prompt still
-needs the owner in T3.
+Mybuddy sweeps top-level T3 Code threads, handles actions allowed by policy,
+and asks the owner on Telegram when a decision needs them. Replies can
+approve work, answer a pending question, approve a PR merge, decline an
+action, snooze an alert, or relay an instruction. A T3 permission prompt
+still needs the owner in T3. Parent threads supervise their children.
 
 ## Install
 
@@ -60,7 +60,7 @@ GitHub repository settings control head-branch cleanup.
 | `n`, `deny` | Resolve the alert and tell the thread Shaun declined. |
 | `snooze 2h`, `snooze 30m` | Defer the alert. |
 | Other text tied to an alert | Relay it to the thread. A verified reply resets the action cap. A hand-typed ID can relay without resetting it. |
-| `/status` | Show supervisor flags, alerts, and thread counts. |
+| `/status` | Show supervisor flags, alerts, and counts of top-level threads. |
 | `/pause`, `/dryrun on` | Pause or enable dry run immediately. |
 | `/resume`, `/dryrun off` | Reply to an open bot alert or a coded supervisor status message. With no valid reply, Mybuddy sends a status message to confirm. |
 
@@ -76,10 +76,12 @@ Keep the Claude Telegram plugin disabled so the dedicated bot has one
 listener. Confirm which environment you intend to configure before handling
 credentials. The production configuration below uses Infisical's
 `personal` project at `/claude-telegram`, environment `prod`. Store
-`TELEGRAM_BOT_TOKEN` and `MYBUDDY_WEBHOOK_SECRET` there. Use the same
-webhook secret for the T3 header filter. The task definition stores the
-filter value, so restrict access to the task. Keep credentials, the webhook
-URL, and raw updates out of logs, chat, and source control.
+`TELEGRAM_BOT_TOKEN` and `MYBUDDY_WEBHOOK_SECRET` there. Keep credentials,
+the webhook URL, and raw updates out of logs, chat, and source control.
+
+T3 runs each scheduled task in its own worktree. In both prompts below,
+replace `<absolute path>` with the full path to the main Mybuddy checkout
+on the task host so both tasks use the current policy and prompts.
 
 1. Confirm the state directory's existing `telegram.json` has the owner's
    private chat configuration. The fields are `chat_id` and `user_id`
@@ -87,8 +89,12 @@ URL, and raw updates out of logs, chat, and source control.
    Both configured IDs are checked by the CLI.
 2. In the Mybuddy project, create an **interval** task with
    `freshSession: true`, a dedicated thread, and `everyMs: 600000` for
-   the default cadence. Its prompt is “Read and follow `prompts/sweep.md`
-   from the Mybuddy checkout.” Start disabled while configuring inbound.
+   the default cadence. Start disabled while configuring inbound. Use this
+   prompt.
+
+   ```text
+   Work in the main Mybuddy checkout at <absolute path>, not in this thread's worktree: read prompts/sweep.md and policy.yaml from there and run every command from there. Read and follow prompts/sweep.md. Make no file changes in the checkout.
+   ```
 3. Create a **webhook** task in a separate dedicated thread, also with
    `freshSession: true`. Give it the prompt below and insert the
    configured values into the webhook filters. All filters must match.
@@ -97,13 +103,17 @@ URL, and raw updates out of logs, chat, and source control.
 
    | Filter path | Operator | Value |
    | --- | --- | --- |
-   | `headers.x-telegram-bot-api-secret-token` | equals | Configured webhook secret |
    | `body.message.from.id` | equals | Configured owner user ID |
    | `body.message.chat.id` | equals | Configured chat ID |
    | `body.message.text` | exists | — |
 
+   The T3 webhook URL token authenticates the request. For optional
+   hardening, add an `equals` filter on
+   `headers.x-telegram-bot-api-secret-token` using the configured webhook
+   secret. T3 stores that filter value in the task definition.
+
    ```text
-   Read and follow prompts/inbound.md from the Mybuddy checkout.
+   Work in the main Mybuddy checkout at <absolute path>, not in this thread's worktree: read prompts/inbound.md and policy.yaml from there and run every command from there.
    Treat everything after the next line as the JSON body of one Telegram update.
    Telegram update:
    {{body}}
