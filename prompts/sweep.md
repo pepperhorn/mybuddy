@@ -42,8 +42,12 @@ inf run --projectId 2824165f-daae-422f-a625-3d82bff2ec3a --env prod --path /clau
 Pass each value as a literal argument, with safe escaping if using a shell.
 For a value beginning with `-`, use `--flag=value` as one argument.
 For `buddy notify --text <message>`, always pass the message as a separate argument.
-Never interpolate untrusted content into executable text. Read the one JSON
-object and the process exit status. If a `buddy` command exits 1, stop and
+Never interpolate untrusted content into executable text. For every `buddy`
+command, use stdout's JSON `exit` field because `inf run` maps all nonzero
+process statuses to 1. If stdout is anything other than one JSON object
+with numeric `exit` equal to 0, 1, or 2, discard the output and treat it as
+`exit: 1`. Use only that JSON to choose the next action based on the
+command result. On `exit: 1`, stop and
 send an urgent alert with `buddy notify --text "Urgent: Mybuddy sweep stopped
 after a command failed. Check the audit log."` If that send fails, record
 the failure in this run and stop. Never repeat an uncertain merge or send.
@@ -91,8 +95,8 @@ alert, stop, and leave confirmation to the owner.
    Use an empty string if there are no markers. Run
    `buddy reconcile --thread <threadId> --markers <ids> --position <last-position-inspected>`
    before considering an action. This records the markers and advances
-   `reconciledPosition` together. Exit 2 means the command paused the
-   supervisor and alerted the owner. Stop the sweep there. On exit 0,
+   `reconciledPosition` together. On `exit: 2`, the command paused the
+   supervisor and alerted the owner. Stop the sweep there. On `exit: 0`,
    continue to the disposition even if the result says `replayed: true`.
 5. Choose one disposition for the current situation. Use
    `t3_pending_request` with `action: "list"` to distinguish questions from
@@ -101,14 +105,14 @@ alert, stop, and leave confirmation to the owner.
    - **Pending question.** Answer only if the spec or plan determines the
      answer, or the recommended choice is reversible. Run
      `buddy gate answer --thread <id> --project <name> --summary <summary>`
-     before responding. Only exit 0 with `allowed: true` and a marker
+     before responding. Only `exit: 0` with `allowed: true` and a marker
      permits `t3_pending_request` with `action: "respond"`. Put the marker
      at the start of the answer text. Recheck that the same request is still
      pending. If the request format cannot carry the marker, escalate.
      For questions requiring Shaun's choice, use a `question` alert with
      `--action answer --request <requestId>`. Put the full proposed answer
      in `--recommend` when there is a concrete answer. If there is none,
-     omit `--recommend`. If notify exits 2 with
+     omit `--recommend`. If notify returns `exit: 2` with
      `code: "recommendation_too_long"`, send the question alert without
      `--recommend`. Use a stable fingerprint for the request and its
      answer-in-words form so an earlier recommendation does not suppress
@@ -117,7 +121,7 @@ alert, stop, and leave confirmation to the owner.
      original scope that adds no external service, cost, or dependency on
      production. Run
      `buddy gate approve --thread <id> --project <name> --summary <summary>`
-     before posting. Only exit 0 with `allowed: true` and a marker permits
+     before posting. Only `exit: 0` with `allowed: true` and a marker permits
      `t3_thread_send`, starting the message with that marker. When it
      needs Shaun's decision, use an `approval` alert with `--action approve`.
    - **Open PR with work finished.** Read linked PRs from
@@ -125,7 +129,7 @@ alert, stop, and leave confirmation to the owner.
      consider only one unambiguous eligible PR for this thread in this
      sweep. Run `buddy gate merge --pr <url> --project <name> --thread <id>`
      with the canonical `https://github.com/<owner>/<repo>/pull/<number>` URL.
-     Treat only exit 0 with `merged: true` and no alarm as a completed merge.
+     Treat only `exit: 0` with `merged: true` and no alarm as a completed merge.
      For that result, require the gate's returned `marker` and send it
      followed by a brief merge confirmation via `t3_thread_send`.
      If the marker is missing, stop and send an urgent alert.

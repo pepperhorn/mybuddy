@@ -5,6 +5,16 @@ import { join } from "node:path";
 
 const prompt = (name: string) => Bun.file(join(import.meta.dir, "../../prompts", name)).text();
 
+test.each(["sweep.md", "inbound.md"])("%s uses only validated buddy JSON to act on a command result", async (name) => {
+  const text = (await prompt(name)).replace(/\s+/g, " ");
+  expect(text).toContain("use stdout's JSON `exit` field because `inf run` maps all nonzero process statuses to 1.");
+  expect(text).toContain(
+    "If stdout is anything other than one JSON object with numeric `exit` equal to 0, 1, or 2, discard the output and treat it as `exit: 1`.",
+  );
+  expect(text).toMatch(/Use only that JSON to choose the next action(?: based on the command result)?\./);
+  expect(text).not.toMatch(/\bexits? [012]\b/i);
+});
+
 test("both prompts check the main checkout before any task step", async () => {
   for (const name of ["sweep.md", "inbound.md"]) {
     const text = await prompt(name);

@@ -46,18 +46,22 @@ log, or chat response.
    with the path as its own argument. Clean up only this run's temporary
    payload and directory as part of the file's lifecycle. Do not inspect
    the file with a command that would print it.
-2. Use only the returned JSON and exit status to choose the next action.
-   If `buddy inbound` exits 1 with `urgentAlert: "sent"`, stop without sending any message.
+2. For every `buddy` command, use stdout's JSON `exit` field because
+   `inf run` maps all nonzero process statuses to 1. If stdout is anything
+   other than one JSON object with numeric `exit` equal to 0, 1, or 2,
+   discard the output and treat it as `exit: 1`. Use only that JSON to
+   choose the next action.
+   If `buddy inbound` returns `exit: 1` with `urgentAlert: "sent"`, stop without sending any message.
    The CLI already sent the merge alarm. If it returns
    `urgentAlert: "unconfirmed"`, stop without sending any message and
    report the uncertain delivery in this run. Never retry the merge.
-   For any other exit 1, stop and send one urgent alert with
+   For any other `exit: 1`, stop and send one urgent alert with
    `buddy notify --text <message>`, passing the message as a separate literal
    argument. Use the safe `reply` as its message when present.
    Otherwise use “Urgent: Mybuddy inbound stopped after a command failed.
    Check the audit log.” If alert delivery fails, report that in the run.
-   For exit 2, perform no T3 action; send the CLI's nonempty reply.
-3. For exit 0, dispatch solely on `next.type`. Never post to a thread
+   For `exit: 2`, perform no T3 action; send the CLI's nonempty reply.
+3. For `exit: 0`, dispatch solely on `next.type`. Never post to a thread
    without the marker returned by the command that authorized it, and start every
    message or answer with that exact marker.
    - `none` — Send only the confirmation, if any.

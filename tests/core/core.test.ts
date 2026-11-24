@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { run as notify } from "../../src/commands/notify";
@@ -34,7 +34,11 @@ async function policyFile(contents: string): Promise<string> {
 }
 
 async function cli(...args: string[]) {
-  const child = Bun.spawn([process.execPath, join(import.meta.dir, "../../bin/buddy"), ...args], {
+  return runCli(join(import.meta.dir, "../../bin/buddy"), ...args);
+}
+
+async function runCli(entrypoint: string, ...args: string[]) {
+  const child = Bun.spawn([process.execPath, entrypoint, ...args], {
     cwd: dir,
     env: { ...process.env, MYBUDDY_STATE_DIR: dir },
     stdout: "pipe",
@@ -46,7 +50,9 @@ async function cli(...args: string[]) {
     new Response(child.stderr).text(),
   ]);
   expect(stderr).toBe("");
-  return { exit, out: JSON.parse(stdout) };
+  const { exit: jsonExit, ...out } = JSON.parse(stdout);
+  expect(jsonExit).toBe(exit);
+  return { exit, out };
 }
 
 describe("policy", () => {
@@ -506,6 +512,25 @@ describe("CLI", () => {
       threadId: "test", project: "studio", saw: "needs review", did: "held", rule: "ask", outcome: "asked",
     });
     expect(await readAudit()).toEqual([result.out]);
+  });
+
+  test("returned errors keep command details and commands cannot supply the reserved field", async () => {
+    const entrypoint = join(dir, "buddy.ts");
+    await copyFile(join(import.meta.dir, "../../src/cli.ts"), join(dir, "cli.ts"));
+    await writeFile(entrypoint, 'import { main } from "./cli"; await main(process.argv.slice(2));');
+    await mkdir(join(dir, "commands"));
+    await writeFile(join(dir, "commands", "fixture.ts"), `
+      export async function run([mode]: string[]) {
+        if (mode === "collision") return { exit: 0, out: { exit: 2 } };
+        return { exit: 1, out: { reason: "fixture failure" } };
+      }
+    `);
+    expect(await runCli(entrypoint, "fixture", "error")).toEqual({
+      exit: 1, out: { reason: "fixture failure" },
+    });
+    expect(await runCli(entrypoint, "fixture", "collision")).toEqual({
+      exit: 1, out: { error: "Command output uses reserved field: exit" },
+    });
   });
 
   test("unknown commands, extra args and invalid values produce one JSON error", async () => {

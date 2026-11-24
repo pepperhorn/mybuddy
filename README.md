@@ -25,6 +25,12 @@ without making a GitHub or Telegram request.
 bun bin/buddy state status
 ```
 
+Each `buddy` invocation prints one JSON object to stdout with a numeric
+`exit` field: `0` for allowed or done, `1` for an error, and `2` for a
+refusal. The process exit code still carries the same value when run
+directly. Through `inf run`, use the JSON field because the wrapper maps
+nonzero process statuses to `1`. Treat missing or invalid output as `exit: 1`.
+
 ## Policy
 
 Edit [policy.yaml](policy.yaml). Changes are read on the next command.

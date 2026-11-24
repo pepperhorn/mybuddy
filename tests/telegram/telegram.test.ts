@@ -331,8 +331,8 @@ test.each([false, true])("normal CLI output keeps alert codes private when send 
   expect(stderr).toBe("");
   expect(stdout).not.toMatch(/[a-f0-9]{32}/);
   expect(JSON.parse(stdout)).toEqual(reject
-    ? { error: "Telegram sendMessage failed" }
-    : { alertId: expect.any(String), sent: true, deduped: false, held: false });
+    ? { exit: 1, error: "Telegram sendMessage failed" }
+    : { exit: 0, alertId: expect.any(String), sent: true, deduped: false, held: false });
 });
 
 test("a failed flush retains the queue and overflow is flushed on the next call", async () => {
