@@ -236,8 +236,12 @@ An alert is not repeated while the situation is unchanged. One reminder after
 ### Inbound
 
 Telegram's webhook points at the inbound task's URL, limited to `message`
-updates. Filters: the secret-token header equals the configured secret, and
-`body.message.from.id` equals Shaun's Telegram user id. Text replies only, so
+updates. The secret token in the T3 webhook URL authenticates the request.
+Filters: `body.message.from.id` equals Shaun's Telegram user id,
+`body.message.chat.id` equals his private chat id, and `body.message.text`
+exists. A filter on the secret-token header is optional hardening; it is off at
+go-live (2026-11-24) because setting it stores the secret in the task
+definition and in the session that creates the task. Text replies only, so
 one filter set covers every update; this is why v1 has no buttons.
 
 Reply handling:

@@ -11,7 +11,9 @@ Next ID: 0004
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0003 | [quick] Sweep and status cover top-level threads only | in-review | review node:delegated-task:command%3Amcp%3A099dbb03-7554-4e72-8738-091e360f4b0e%3Adelegate-task%3A0003-review-r1 | codex/gpt-6.2-sol | orch/0003-sweep-top-level-threads | [#6](https://github.com/pepperhorn/mybuddy/pull/6) | /home/shaun/.t3/worktrees/mybuddy/t3-2919a81e-3f2088f0f25d9866 (head 03b7d5b) | task `node:delegated-task:command%3Amcp%3Aa6675d07-7ce7-4183-8369-4befae852c13%3Adelegate-task%3A0003-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Aa6675d07-7ce7-4183-8369-4befae852c13%3Adelegate-task%3A0003-impl-r1` | | | return handoff at 03b7d5b: docs/handoffs/2026-11-24-0003-sweep-top-level-threads--codex-to-lead.md | 2026-11-24 |
+| S13 | improvement | README inbound task prompt says "read" prompts/inbound.md but not "follow"; add it, and restore "restrict access to the task" beside the optional header filter | PR #6 review r1 (pullrequestreview-6032324729); README.md setup step 3 | S | low | reviewer | new |
+| S14 | risk | Both task prompts should check they run from the main checkout before doing anything | PR #6 review r1; prompts/sweep.md, prompts/inbound.md | S | medium | reviewer | new |
+| 0003 | [quick] Sweep and status cover top-level threads only | ready | human: approve merge (over the 100-line limit) | codex/gpt-6.2-sol | orch/0003-sweep-top-level-threads | [#6](https://github.com/pepperhorn/mybuddy/pull/6) | /home/shaun/.t3/worktrees/mybuddy/t3-2919a81e-3f2088f0f25d9866 (head 03b7d5b) | task `node:delegated-task:command%3Amcp%3Aa6675d07-7ce7-4183-8369-4befae852c13%3Adelegate-task%3A0003-impl-r1`; thread `thread:delegated-task:command%3Amcp%3Aa6675d07-7ce7-4183-8369-4befae852c13%3Adelegate-task%3A0003-impl-r1` | | | return handoff at 03b7d5b: docs/handoffs/2026-11-24-0003-sweep-top-level-threads--codex-to-lead.md | 2026-11-24 |
 
 ## Done / closed
 
@@ -46,6 +48,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-24 0003 in-review→ready — review r1 approve at 03b7d5b (pullrequestreview-6032324729), two non-blocking findings recorded as S13; spec 0001 Inbound updated to match (header filter optional); asked Shaun to approve the merge (162 lines)
 2026-11-24 0003 dispatched→in-review — PR #6 at 03b7d5b, 245 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0003-review-r1)
 2026-11-24 0003 delegated to codex/gpt-6.2-sol (0003-impl-r1)
 2026-11-24 0003 proposed→dispatched — trial sweep found 246 of 254 unsettled threads are child threads; quick fix under §5a. Go-live so far: webhook task created and registered with Telegram (inbound works); sweep task created, disabled until 0003 merges
