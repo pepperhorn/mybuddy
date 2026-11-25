@@ -438,8 +438,8 @@ test("ordinary texts always send verbatim, even when state is corrupt", async ()
 test("urgent text sends while paused and reports repeats on the 60-minute boundary", async () => {
   await writeFile(join(dir, "state.json"), JSON.stringify({ paused: true, threads: {}, alerts: {}, heldAlerts: [] }));
   expect(await urgentAt(0)).toEqual({ exit: 0, out: { messageId: 1 } });
-  for (const minutes of [10, 59]) {
-    expect(await urgentAt(minutes)).toEqual({ exit: 0, out: { sent: false, suppressed: true } });
+  for (const [minutes, repeats] of [[10, 1], [59, 2]]) {
+    expect(await urgentAt(minutes)).toEqual({ exit: 0, out: { sent: false, suppressed: true, repeats } });
   }
   expect(await urgentAt(60)).toEqual({ exit: 0, out: { messageId: 2 } });
   expect((await readState()).recentUrgentTexts?.[0].suppressed).toBe(0);
@@ -463,7 +463,7 @@ test("different urgent texts send immediately and the oldest hash is evicted at 
 
 test("overlapping copies of an urgent text send once", async () => {
   const results = await Promise.all([urgentAt(0), urgentAt(0)]);
-  expect(results.map(({ out }) => out)).toContainEqual({ sent: false, suppressed: true });
+  expect(results.map(({ out }) => out)).toContainEqual({ sent: false, suppressed: true, repeats: 1 });
   expect(messages).toEqual([{ text: urgentText }]);
 });
 

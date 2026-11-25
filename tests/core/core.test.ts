@@ -239,7 +239,7 @@ describe("state and audit", () => {
     for (const contents of [
       "{broken",
       "{}",
-      '{"paused":false,"threads":{"a":{"lastPosition":-1,"autoCount":2}},"alerts":{},"heldAlerts":[]}',
+      '{"paused":false,"threads":{"a":{"lastPosition":-1,"autoCount":2}},"alerts":{},"heldAlerts":[],"recentUrgentTexts":null}',
       '{"paused":false,"threads":{"__proto__":{"lastPosition":"0","autoCount":2}},"alerts":{},"heldAlerts":[]}',
     ]) {
       await writeFile(path, contents);
@@ -249,6 +249,33 @@ describe("state and audit", () => {
       expect(called).toBe(false);
       expect(await readFile(path, "utf8")).toBe(contents);
     }
+  });
+
+  const urgentEntry = { hash: "a".repeat(64), sentAt: "2026-11-25T00:00:00Z", suppressed: 2 };
+  test.each([
+    ["missing", undefined],
+    ["wrong type", { text: "Urgent: fixture" }],
+    ["malformed entry", [urgentEntry, { ...urgentEntry, text: "Urgent: fixture" }]],
+    ["too many entries", Array(21).fill(urgentEntry)],
+  ] as const)("loads and rewrites state with an urgent cache that is %s", async (_label, cache) => {
+    const path = join(dir, "state.json");
+    const state = await withState((s) => {
+      s.paused = true;
+      s.dryRunOverride = false;
+      s.threads.test = { autoCount: 2, lastPosition: 3, reconciledPosition: 3 };
+      const { alert } = createAlert(s, {
+        threadId: "test", project: "demo", kind: "approval", action: { type: "approve" }, fingerprint: "fixture",
+      });
+      s.heldAlerts.push(alert.id);
+      return s;
+    });
+    const raw = JSON.stringify({ ...state, recentUrgentTexts: cache });
+    await writeFile(path, raw);
+    expect(await readState()).toEqual(state);
+    expect(await readFile(path, "utf8")).toBe(raw);
+    await withState(() => {});
+    expect(JSON.parse(await readFile(path, "utf8"))).toEqual(state);
+    expect(await readAudit()).toEqual([]);
   });
 
   test("a failed transaction does not publish state and releases the lock", async () => {

@@ -217,7 +217,7 @@ async function notifyUrgentText(text: string, send: SendMessage, now?: Date): Pr
         const elapsed = (now ?? new Date()).getTime() - Date.parse(prior.sentAt);
         if (elapsed >= 0 && elapsed < 3_600_000) {
           prior.suppressed++;
-          return { exit: 0, out: { sent: false, suppressed: true } };
+          return { exit: 0, out: { sent: false, suppressed: true, repeats: prior.suppressed } };
         }
       }
       const suffix = prior?.suppressed
