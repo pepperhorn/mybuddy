@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** a1aa14e (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Review of PR #16 (https://github.com/pepperhorn/mybuddy/pull/16#pullrequestreview-6054577608): `buddy alert close` writes its audit entry after the Telegram edit (`src/commands/alert.ts`). If the process dies during the edit, the alert is closed in state but has no audit entry, so the digest never lists it and a wrong closure would go unseen.

@@ -11,12 +11,12 @@ Next ID: 0020
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0019 | [quick] Closing an alert records it before editing Telegram (S25) | in-review | review 0019-review-r1 | codex/gpt-6.2-sol | orch/0019-close-audit-order | [#22](https://github.com/pepperhorn/mybuddy/pull/22) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0019-close-audit-order--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0019 | [quick] Closing an alert records it before editing Telegram (S25) | [#22](https://github.com/pepperhorn/mybuddy/pull/22) | 2026-11-25 (afd2ba6) | 1 review round; self-started under §5a (low, two-way); approve; `bun run ci` on main: 320 pass, tsc clean |
 | 0018 | [quick] A tap that needs an answer in words gets an accurate receipt (S20) | [#21](https://github.com/pepperhorn/mybuddy/pull/21) | 2026-11-25 (21fc0e4) | 1 review round; self-started under §5a (low, two-way); 64 changed lines, approve; `bun run ci` on main: 315 pass, tsc clean |
 | 0017 | [quick] A damaged urgent-dedupe record no longer stops the state file loading (S27) | [#20](https://github.com/pepperhorn/mybuddy/pull/20) | 2026-11-25 (f6ed2b0) | 1 review round; self-started under §5a (low, two-way); 74 changed lines, approve; `bun run ci` on main: 313 pass, tsc clean |
 | 0014 | [quick] Local CI: one command runs the checks, keeps the log, and reports to the PR (S26) | [#19](https://github.com/pepperhorn/mybuddy/pull/19) | 2026-11-25 (a1aa14e) | 1 review round; Shaun approved the merge; `bun run ci` on main: 309 pass, tsc clean |
@@ -51,7 +51,7 @@ Next ID: 0020
 | S22 | risk | List closed alerts in the digest so a wrongly closed one is caught; `handled` cannot be verified by the CLI and closes every open alert on the thread | review of PR #15 (pullrequestreview-6054123112) | S | high | reviewer | — | — | done (PR #16) |
 | S23 | fix | Snoozed alerts cannot be closed, so one handled in T3 still reminds when the snooze ends | src/commands/alert.ts:97, src/commands/state.ts:17; review of PR #15 | S | med | reviewer | — | — | done (PR #16) |
 | S24 | improvement | Check `answered` against the pending requests; close a deleted thread's merge alert from GitHub alone; rename `telegramClosureText` (it is a flag) | prompts/sweep.md:211; review of PR #15 | S | low | reviewer | med | two-way | new |
-| S25 | fix | `buddy alert close` writes its audit entry after the Telegram edit; a crash during the edit leaves a closed alert that never reaches the digest | review of PR #16 (pullrequestreview-6054577608) | S | low | reviewer | low | two-way | accepted → 0019 |
+| S25 | fix | `buddy alert close` writes its audit entry after the Telegram edit; a crash during the edit leaves a closed alert that never reaches the digest | review of PR #16 (pullrequestreview-6054577608) | S | low | reviewer | low | two-way | done (PR #22) |
 | S26 | risk | An intermittent test failure: 1 of 287 failed once on main at 4007b2b (run took 15 s under load), then 10 clean runs; the failing test name was not captured. Likely timing-sensitive. Capture it with a repeat run under load, or add CI that keeps the log | this session, 2026-11-25 | S | med | lead | — | — | done (PR #19); the flaky test itself is still unidentified |
 | S27 | fix | A malformed urgent-dedupe record makes the whole state file fail to load, which stops the gates; drop a bad record on load instead. Also include the running repeat count in the "suppressed" output | src/core/state.ts:50; review of PR #18 (pullrequestreview-6055003629) | S | med | reviewer | low | two-way | done (PR #20) |
 | S28 | fix | `bun run ci --report` can wrongly refuse when the branch containing HEAD has not been fetched locally; a failed run's status could include the fail count | review of PR #19 (pullrequestreview-6055082940) | S | low | reviewer | low | two-way | new |
@@ -79,6 +79,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0019 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #22 at afd2ba6; main: 320 pass, tsc clean
 2026-11-25 0018 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #21 at 21fc0e4; main: 315 pass, tsc clean
 2026-11-25 0017 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #20 at f6ed2b0; main: 313 pass, tsc clean
 2026-11-25 0019 dispatched→in-review — PR #22 at d69f946, local-ci passed (314 tests); review delegated to claudeAgent/claude-opus-5-5 (0019-review-r1)
