@@ -13,7 +13,7 @@ Next ID: 0020
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0017 | [quick] A damaged urgent-dedupe record no longer stops the state file loading (S27) | in-review | review 0017-review-r1 | codex/gpt-6.2-sol | orch/0017-dedupe-record-tolerant | [#20](https://github.com/pepperhorn/mybuddy/pull/20) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0017-dedupe-record-tolerant--lead-to-codex.md | 2026-11-25 |
 | 0018 | [quick] A tap that needs an answer in words gets an accurate receipt (S20) | in-review | review 0018-review-r1 | codex/gpt-6.2-sol | orch/0018-tap-receipt-wording | [#21](https://github.com/pepperhorn/mybuddy/pull/21) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0018-tap-receipt-wording--lead-to-codex.md | 2026-11-25 |
-| 0019 | [quick] Closing an alert records it before editing Telegram (S25) | dispatched | child 0019-impl-r1 | codex/gpt-6.2-sol | orch/0019-close-audit-order | [#22](https://github.com/pepperhorn/mybuddy/pull/22) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0019-close-audit-order--lead-to-codex.md | 2026-11-25 |
+| 0019 | [quick] Closing an alert records it before editing Telegram (S25) | in-review | review 0019-review-r1 | codex/gpt-6.2-sol | orch/0019-close-audit-order | [#22](https://github.com/pepperhorn/mybuddy/pull/22) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0019-close-audit-order--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
@@ -78,6 +78,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0019 dispatched→in-review — PR #22 at d69f946, local-ci passed (314 tests); review delegated to claudeAgent/claude-opus-5-5 (0019-review-r1)
 2026-11-25 0019 draft PR #22 opened by the implementer; still waiting on its final message
 2026-11-25 0018 dispatched→in-review — PR #21 at 6fda14f, local-ci passed (311 tests); review delegated to claudeAgent/claude-opus-5-5 (0018-review-r1)
 2026-11-25 0017 dispatched→in-review — PR #20 at aff308a, local-ci passed (313 tests); review delegated to claudeAgent/claude-opus-5-5 (0017-review-r1)
