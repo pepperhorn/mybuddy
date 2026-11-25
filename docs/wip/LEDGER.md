@@ -5,12 +5,13 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0012
+Next ID: 0013
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0012 | Telegram alerts are updated when the owner handles them in T3 | dispatched | child 0012-impl-r1 | codex/gpt-6.2-sol | orch/0012-close-handled-alerts |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0012-close-handled-alerts--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
@@ -63,6 +64,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0012 proposed→dispatched — Shaun asked for sent alerts to be updated when he approves in T3; 20 alerts open in state; spec section added
+2026-11-25 delivery check: a synthetic callback-shaped update posted to the webhook returned 202 and started an inbound run, so relay → T3 works; no real tap has reached inbound since the buttons went live
 2026-11-25 0011 in-review→merged→closed — review r1 approve at dbce2b2 (pullrequestreview-6048190087), no blocking findings; squash-merged PR #14 at 5d20cc3; main: 273 tests pass, tsc clean
 2026-11-25 0011 dispatched→in-review — PR #14 at dbce2b2, 273 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0011-review-r1)
 2026-11-25 0011 proposed→dispatched — Shaun: buttons glow with no feedback; asked for a thumbs-up reply on a tap

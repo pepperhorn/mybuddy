@@ -266,6 +266,15 @@ Shaun first chose tapped 👍 / 👎 reactions, then replaced that with buttons 
 - `buddy inbound` answers the callback query so the button stops spinning, and removes the keyboard from an alert once it is resolved. A tap on a resolved, held or unknown alert answers "Already handled" and does nothing else.
 - Going live needs `callback_query` in the webhook's allowed updates and a change to the webhook task's filters (they require `body.message.*` today). The lead does both after merge, with Shaun's OK, because dropping the filters lets a stranger's message start an inbound run that the CLI then rejects.
 
+#### Alerts handled outside Telegram (decided 2026-11-25)
+
+Shaun asked that a Telegram alert be updated when he deals with it directly in T3. On 2026-11-25 there were 20 open alerts, most already dealt with in their threads.
+
+- The sweep closes an open alert when what it asked for is no longer current: the PR was merged or closed, the PR head moved (a new alert replaces it), the pending question was answered, or the owner has written in the thread since the alert was sent.
+- Closing is a `buddy` command that can only resolve alerts. It never approves, merges, answers or posts to a thread, and it mints no marker. For a merge alert it checks GitHub itself before accepting "merged" or "closed".
+- The Telegram message is edited in place: the original text stays, with a final line such as "✅ Handled in T3" or "✅ Merged" and the time, and the buttons are removed. No new message is sent, so closing alerts makes no noise. A failed edit is noted and does not stop the sweep.
+- A closed alert gets no reminder and is refused if tapped or replied to, as any resolved alert is today.
+
 ### State and audit
 
 Outside the repo, under `~/.local/state/mybuddy/`:
