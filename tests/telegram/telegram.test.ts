@@ -8,7 +8,7 @@ import { run as inbound } from "../../src/commands/inbound";
 import { run as notify } from "../../src/commands/notify";
 import { run as stateCommand } from "../../src/commands/state";
 import { createAlert, verifyAlertCode } from "../../src/core/alerts";
-import { audit, readAudit } from "../../src/core/audit";
+import { audit, auditAlertClosure, readAudit } from "../../src/core/audit";
 import { loadPolicy } from "../../src/core/policy";
 import { readState, withState } from "../../src/core/state";
 import type { GhRunner } from "../../src/github/pr";
@@ -210,6 +210,29 @@ test("closing without an ID only closes alerts on the selected thread whose reas
   expect((await alertCommand([...closing, "merged", "--alert", approval])).exit).toBe(2);
 });
 
+test("a process exit before the Telegram edit leaves a digestible closure", async () => {
+  await notify(alertArgs(), options());
+  const [id] = Object.keys((await readState()).alerts);
+  const command = join(import.meta.dir, "../../src/commands/alert.ts");
+  const child = Bun.spawnSync([process.execPath, "--no-env-file", "-e", `
+    import { run } from ${JSON.stringify(command)};
+    await run(${JSON.stringify([...closing, "handled"])}, { appendAlertFooter: async () => process.exit(73) });
+  `], { cwd: dir, env: { MYBUDDY_STATE_DIR: dir } });
+  expect(child.exitCode).toBe(73);
+  expect((await readState()).alerts[id].status).toBe("resolved");
+  expect((await digest([], send)).out).toMatchObject({ sent: true, count: 1 });
+  expect(messages[1].text).toContain(`#${id} · studio · "Add export flow" · Handled in T3 · Telegram edit status unknown`);
+  expect((await digest([], send)).out).toEqual({ sent: false, count: 0 });
+});
+
+test("a digest sent during the edit does not repeat the closure when its result arrives", async () => {
+  await notify(alertArgs(), options());
+  const result = await alertCommand([...closing, "handled"], { appendAlertFooter: async () => { await digest([], send); } });
+  expect(result.out).toMatchObject({ closed: [{ edited: true }] });
+  expect(messages[1]?.text).toContain("Telegram edit status unknown");
+  expect((await digest([], send)).out).toEqual({ sent: false, count: 0 });
+});
+
 test("a failed footer edit stays resolved and cannot expose Telegram text or errors", async () => {
   const args = [
     "--thread", "thread-a", "--project", "studio", "--title", "Question", "--kind", "question",
@@ -230,6 +253,45 @@ test("a failed footer edit stays resolved and cannot expose Telegram text or err
   expect((await readState()).alerts[id].status).toBe("resolved");
   await digest([], send);
   expect(messages[1].text).toContain(`#${id} · studio · "Question" · Answered in T3 · Telegram not edited`);
+});
+
+test("a state commit retry does not reuse an orphaned closure audit entry", async () => {
+  await notify(alertArgs(), options());
+  const [id] = Object.keys((await readState()).alerts);
+  const entry = { threadId: "thread-a", project: "studio", saw: `Telegram alert #${id} (merge)`,
+    did: "Resolved alert: handled", rule: "telegram.alert.close", outcome: "done" } as const;
+  await audit(entry);
+  await audit({ ...entry, rule: "dry-run", outcome: "would" });
+  expect((await digest([], send)).out).toMatchObject({ count: 1 });
+  expect(messages[1].text).not.toContain("Alerts closed by the sweep");
+  await alertCommand([...closing, "handled"], { appendAlertFooter: async () => {} });
+  expect((await digest([], send)).out).toMatchObject({ count: 1 });
+  expect(messages[2].text).toContain(`#${id} · studio · "Add export flow" · Handled in T3 · Telegram edited`);
+});
+
+test("an audit append failure leaves the alert open and skips the edit", async () => {
+  await notify(alertArgs(), options());
+  const [id] = Object.keys((await readState()).alerts);
+  await writeFile(join(dir, "audit.jsonl"), "{partial");
+  let edits = 0;
+  await expect(alertCommand([...closing, "handled"], { appendAlertFooter: async () => { edits++; } }))
+    .rejects.toThrow("Incomplete last line in audit.jsonl");
+  expect((await readState()).alerts[id].status).toBe("open");
+  expect(edits).toBe(0);
+});
+
+test("the digest still reads structured edit results from older audit entries", async () => {
+  await notify(alertArgs(), options());
+  const id = await withState((s) => {
+    const [alert] = Object.values(s.alerts);
+    alert.status = "resolved";
+    alert.resolvedReason = "handled";
+    return alert.id;
+  });
+  await auditAlertClosure({ threadId: "thread-a", project: "studio", saw: `Telegram alert #${id} (merge)`,
+    did: "Resolved alert: handled", rule: "telegram.alert.close", outcome: "done" }, { id, edited: true });
+  expect((await digest([], send)).out).toMatchObject({ count: 1 });
+  expect(messages[1].text).toContain(`#${id} · studio · "Add export flow" · Handled in T3 · Telegram edited`);
 });
 
 test("quiet-hours batches are never edited, including a batch with only one delivered alert", async () => {

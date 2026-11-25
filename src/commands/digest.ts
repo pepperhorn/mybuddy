@@ -13,27 +13,37 @@ function safeText(text: string, s: State): string {
 }
 
 function sweepClosures(audit: AuditEntry[], start: number, s: State) {
-  const recorded = new Set(audit.flatMap((entry) => entry.alertClosure ? [entry.alertClosure.id] : []));
+  const legacyResults = new Set<string>();
+  const edits = new Map<string, NonNullable<AuditEntry["alertClosure"]>>();
+  for (const entry of audit) {
+    if (entry.origin !== "agent" || entry.outcome !== "done" || !entry.alertClosure) continue;
+    if (entry.rule === "telegram.alert.close") legacyResults.add(entry.alertClosure.id);
+    if (entry.rule === "telegram.alert.close.edit") edits.set(entry.saw, entry.alertClosure);
+  }
   const seen = new Set<string>();
   const lines: string[] = [];
   let count = 0;
   for (const [index, entry] of audit.entries()) {
     if (entry.rule !== "telegram.alert.close" || entry.origin !== "agent" || entry.outcome !== "done") continue;
-    // Older entries have no edit outcome. Correlate them with a CLI-resolved alert.
     const id = entry.alertClosure?.id ?? /^Telegram alert #(a[0-9a-z]{3}) /.exec(entry.saw)?.[1];
-    if (!id || seen.has(id) || (!entry.alertClosure && recorded.has(id))) continue;
+    if (!id || seen.has(id)) continue;
     const alert = s.alerts[id];
     if (!alert?.resolvedReason || alert.status !== "resolved" ||
         entry.threadId !== alert.threadId || entry.project !== alert.project ||
         entry.saw !== `Telegram alert #${id} (${alert.kind})` ||
         entry.did !== `Resolved alert: ${alert.resolvedReason}`) continue;
+    // A failed state commit can leave an audit row behind. Only use the row the state committed.
+    const committed = "closureAuditId" in alert ? alert.closureAuditId === entry.id :
+      entry.alertClosure !== undefined || !legacyResults.has(id);
+    if (!committed) continue;
     seen.add(id);
     if (index < start) continue;
     if (++count > closureLimit) continue;
 
     const title = "title" in alert && typeof alert.title === "string" ? alert.title : "Untitled alert";
-    const edit = entry.alertClosure === undefined ? "edit status unknown" :
-      entry.alertClosure.edited ? "edited" : "not edited";
+    const result = edits.get(entry.id);
+    const edited = result?.id === id ? result.edited : entry.alertClosure?.edited;
+    const edit = edited === undefined ? "edit status unknown" : edited ? "edited" : "not edited";
     // Leave room for dry-run decisions even with twenty closure rows.
     const project = singleLine(safeText(alert.project, s), 44);
     const name = singleLine(safeText(title, s), 80);
