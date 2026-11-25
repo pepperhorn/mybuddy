@@ -6,7 +6,7 @@
 - **Context:** [dispatch](2026-11-25-0020-test-timeouts--lead-to-codex.md) and [supervisor spec](../specs/0001-thread-supervisor.md)
 - **Branch:** `orch/0020-test-timeouts` · **Base:** `e992d78` · **Changes through:** `d271229`
 - **Worktree:** `/home/shaun/.t3/worktrees/mybuddy/t3-cd0f6fdf-23e46277bae39efe`
-- **PR:** Draft PR for `orch/0020-test-timeouts`
+- **PR:** [#25](https://github.com/pepperhorn/mybuddy/pull/25) (draft)
 
 ## Outcome and scope
 
