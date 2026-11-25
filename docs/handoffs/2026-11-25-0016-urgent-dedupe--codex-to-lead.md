@@ -14,7 +14,7 @@ Send repeated plain `Urgent:` texts at most once per hour when state is healthy.
 ## Return
 
 - **Outcome:** done. Exact-match urgent repeats are skipped with exit 0 and a suppression flag. After 60 minutes a new delivery reports the count and resets it. Different messages and routine confirmations send immediately, and pause does not block urgent text.
-- **PR:** draft to be opened against `main` after push.
+- **PR:** [#18](https://github.com/pepperhorn/mybuddy/pull/18), draft against `main`.
 - **Commits:** `56556c7` ack, `d1fffb0` implementation, plus this handoff.
 - **Decisions made:** Use the existing state lock across lookup, send, and save. Old state files need no migration. The newest 20 delivered texts are kept as SHA-256 hashes with timestamps and counts, with the oldest delivery dropped first. Failed state reads or suppression saves fall back to delivery. Once Telegram has been called, a state error cannot trigger a second send. At Telegram’s text limit, keep the complete alert and omit the count suffix.
 - **Open questions and out-of-scope issues:** none.
