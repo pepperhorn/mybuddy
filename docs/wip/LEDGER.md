@@ -11,7 +11,7 @@ Next ID: 0017
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0014 | [quick] Local CI: one command runs the checks, keeps the log, and reports to the PR (S26) | in-review | review 0014-review-r1 | codex/gpt-6.2-sol | orch/0014-ci | [#19](https://github.com/pepperhorn/mybuddy/pull/19) |  |  | — | — | docs/handoffs/2026-11-25-0014-ci--lead-to-codex.md | 2026-11-25 |
+| 0014 | [quick] Local CI: one command runs the checks, keeps the log, and reports to the PR (S26) | ready | human: approve merge (CI is rated high risk) | codex/gpt-6.2-sol | orch/0014-ci | [#19](https://github.com/pepperhorn/mybuddy/pull/19) |  |  | — | — | docs/handoffs/2026-11-25-0014-ci--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
@@ -74,6 +74,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0014 in-review→ready — review r1 approve at c60bff0 (pullrequestreview-6055082940), no blocking findings; asked Shaun to approve the merge
 2026-11-25 0014 dispatched→in-review — PR #19 at c60bff0, `local-ci` status passed (295 tests); review delegated to claudeAgent/claude-opus-5-5 (0014-review-r1)
 2026-11-25 0016 in-review→merged→closed — review r1 approve at 5ef2f66 (pullrequestreview-6055003629), no blocking findings; squash-merged PR #18 at 46a32cb; main: 301 tests pass, tsc clean
 2026-11-25 0015 in-review→merged→closed — review r1 approve at e1b371f, no blocking findings; squash-merged PR #17 at e685515; main: 292 tests pass, tsc clean
