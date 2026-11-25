@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** 53a7632 (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Review of PR #25 (https://github.com/pepperhorn/mybuddy/pull/25#pullrequestreview-6055969426): Bun does not stop a test that times out, and the state folder is looked up on every call. If `MYBUDDY_STATE_DIR` is unset when a timed-out test keeps running after its cleanup, its writes go to the real state folder, `~/.local/state/mybuddy`, which holds the live supervisor's flags, alerts and audit log. The same late writes can also land in the next test's folder and fail it with a confusing "Incomplete last line in audit.jsonl". The lead runs `bun run ci` on main on the machine that runs the live supervisor, so this must be impossible, not just unlikely. (The lead checked the live folder on 2026-11-25 after two timed-out runs: no test rows were found.)

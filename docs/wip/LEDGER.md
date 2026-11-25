@@ -11,12 +11,12 @@ Next ID: 0024
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0023 | [quick] Tests can never write to the real state folder (S32) | in-review | review 0023-review-r1 | codex/gpt-6.2-sol | orch/0023-test-state-isolation | [#26](https://github.com/pepperhorn/mybuddy/pull/26) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0023-test-state-isolation--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0023 | [quick] Tests can never write to the real state folder (S32) | [#26](https://github.com/pepperhorn/mybuddy/pull/26) | 2026-11-25 (d54e854) | 1 review round; self-started under §5a (low, two-way); 144 changed lines, tests only, approve; `bun run ci` on main: 325 pass; tsc clean |
 | 0020 | [quick] Tests stop timing out when the machine is busy (S30) | [#25](https://github.com/pepperhorn/mybuddy/pull/25) | 2026-11-25 (53a7632) | 1 review round; self-started under §5a (low, two-way); 114 changed lines, tests only, approve; `bun run ci` on main: 324 pass; tsc clean |
 | 0021 | [quick] A tap with a wrong code is told it was ignored, not "already handled" (S29) | [#24](https://github.com/pepperhorn/mybuddy/pull/24) | 2026-11-25 (1ae62d5) | 1 review round; self-started under §5a (low, two-way); 61 changed lines, approve; `bun run ci` on main failed twice on 5 s timeouts under load (1 then 12 tests; the 0020 implementer was load-testing), the failing files pass alone (12/12 and 66/66); a clean full run on main is still owed after 0020 |
 | 0022 | [quick] `bun run ci --report` checks the remote itself and says how many tests failed (S28) | [#23](https://github.com/pepperhorn/mybuddy/pull/23) | 2026-11-25 (654e276) | 1 review round; self-started under §5a (low, two-way); 86 changed lines, approve; local-ci green on the reviewed head after a re-run (first run timed out under load); `bun run ci` on main: 324 pass; tsc clean |
@@ -62,7 +62,7 @@ Next ID: 0024
 | S29 | fix | A button tap with a forged or wrong code gets the receipt "#id was already handled" although the alert is still open; say it was ignored instead (pre-existing, pinned by a test) | review of PR #21 (pullrequestreview-6055374076) | S | low | reviewer | low | two-way | done (PR #24) |
 | S30 | fix | The intermittent test failures are 5 s timeouts under machine load: with load average about 35 the reviewer saw 2 telegram-suite tests and 1 gate test time out, each passing alone in about 1 s. Raise the per-test timeout for the slow suites or cut what makes them slow | review of PR #22 (pullrequestreview-6055444872) | S | med | reviewer | low | two-way | done (PR #25) |
 | S31 | improvement | Type the new `closureAuditId` alert field in `src/core/types.ts` and `state.ts`; keep the edit-result audit entry's closure id out of the readable `saw` field | review of PR #22 | S | low | reviewer | low | two-way | new |
-| S32 | risk | A timed-out test keeps running after cleanup; with `MYBUDDY_STATE_DIR` unset its writes go to the live state folder, and they can also corrupt the next test's folder | review of PR #25 (pullrequestreview-6055969426); live folder checked clean 2026-11-25 | S | high | reviewer | low | two-way | accepted → 0023 |
+| S32 | risk | A timed-out test keeps running after cleanup; with `MYBUDDY_STATE_DIR` unset its writes go to the live state folder, and they can also corrupt the next test's folder | review of PR #25 (pullrequestreview-6055969426); live folder checked clean 2026-11-25 | S | high | reviewer | low | two-way | done (PR #26) |
 | S33 | improvement | `tests/setup.ts` rewrites test files as they load to apply the 30 s timeout (Bun 1.4.4 ignores `[test] timeout`); covers only `.ts` files and may break on a Bun upgrade. Revisit when Bun honours the setting | tests/setup.ts:7; review of PR #25 | S | low | reviewer | low | two-way | new |
 | S18 | improvement | Decide how a plain Telegram `Y`/`N` (not a reply to an alert) is handled, and what `Y` does on an attention alert that has a recommendation; today both do nothing useful | Trial sweep 3, 2026-11-24: audit entries inbound.unknown ×2 and inbound.yes "no proposed action"; the sweep thread has asked Shaun both questions | M | high | lead | — | — | accepted → 0007 |
 | S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | — | — | done (PR #17) |
@@ -87,6 +87,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0023 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #26 at d54e854; main: 325 pass; tsc clean
 2026-11-25 0023 dispatched→in-review — PR #26 at e59f5c9, local-ci passed (325 tests); review delegated (0023-review-r1)
 2026-11-25 0023 proposed→dispatched — self-started under §5a (S32: low risk, two-way, tests only; protects the live state folder)
 2026-11-25 clean full CI run on main after 0020: 324 pass, tsc clean (the run owed since the 0021 merge)
