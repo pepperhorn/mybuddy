@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** 4007b2b; merge `origin/main` to pick up this revised brief
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Shaun changed the brief on 2026-11-25: CI runs locally, not on GitHub Actions. **Do not add a workflow file. If you already added `.github/workflows/ci.yml`, remove it, and cancel any Actions run it started.**

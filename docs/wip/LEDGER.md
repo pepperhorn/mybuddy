@@ -11,12 +11,12 @@ Next ID: 0017
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0014 | [quick] Local CI: one command runs the checks, keeps the log, and reports to the PR (S26) | ready | human: approve merge (CI is rated high risk) | codex/gpt-6.2-sol | orch/0014-ci | [#19](https://github.com/pepperhorn/mybuddy/pull/19) |  |  | — | — | docs/handoffs/2026-11-25-0014-ci--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0014 | [quick] Local CI: one command runs the checks, keeps the log, and reports to the PR (S26) | [#19](https://github.com/pepperhorn/mybuddy/pull/19) | 2026-11-25 (a1aa14e) | 1 review round; Shaun approved the merge; `bun run ci` on main: 309 pass, tsc clean |
 | 0016 | [quick] Repeated urgent text alerts are sent once an hour, not every sweep (S15) | [#18](https://github.com/pepperhorn/mybuddy/pull/18) | 2026-11-25 (46a32cb) | 1 review round; merged under §5a (180 changed lines, approve; Shaun accepted S15); verify passes on main (301 tests) |
 | 0015 | [quick] Reconcile markers: the prompt names the separator and the parser accepts spaces (S16) | [#17](https://github.com/pepperhorn/mybuddy/pull/17) | 2026-11-25 (e685515) | 1 review round; merged under §5a (66 changed lines, approve; Shaun accepted S16); verify passes on main (292 tests) |
 | 0013 | [quick] The digest lists alerts the sweep closed, and snoozed alerts can be closed (S22, S23) | [#16](https://github.com/pepperhorn/mybuddy/pull/16) | 2026-11-25 (4007b2b) | 1 review round; merged under §5a (241 changed lines, approve; Shaun pre-approved the follow-up); verify on main: 1 of 287 failed on the first run, then 10 clean runs in a row (flaky test, not identified; S26) |
@@ -49,8 +49,9 @@ Next ID: 0017
 | S23 | fix | Snoozed alerts cannot be closed, so one handled in T3 still reminds when the snooze ends | src/commands/alert.ts:97, src/commands/state.ts:17; review of PR #15 | S | med | reviewer | — | — | done (PR #16) |
 | S24 | improvement | Check `answered` against the pending requests; close a deleted thread's merge alert from GitHub alone; rename `telegramClosureText` (it is a flag) | prompts/sweep.md:211; review of PR #15 | S | low | reviewer | med | two-way | new |
 | S25 | fix | `buddy alert close` writes its audit entry after the Telegram edit; a crash during the edit leaves a closed alert that never reaches the digest | review of PR #16 (pullrequestreview-6054577608) | S | low | reviewer | low | two-way | new |
-| S26 | risk | An intermittent test failure: 1 of 287 failed once on main at 4007b2b (run took 15 s under load), then 10 clean runs; the failing test name was not captured. Likely timing-sensitive. Capture it with a repeat run under load, or add CI that keeps the log | this session, 2026-11-25 | S | med | lead | — | — | accepted → 0014 |
+| S26 | risk | An intermittent test failure: 1 of 287 failed once on main at 4007b2b (run took 15 s under load), then 10 clean runs; the failing test name was not captured. Likely timing-sensitive. Capture it with a repeat run under load, or add CI that keeps the log | this session, 2026-11-25 | S | med | lead | — | — | done (PR #19); the flaky test itself is still unidentified |
 | S27 | fix | A malformed urgent-dedupe record makes the whole state file fail to load, which stops the gates; drop a bad record on load instead. Also include the running repeat count in the "suppressed" output | src/core/state.ts:50; review of PR #18 (pullrequestreview-6055003629) | S | med | reviewer | low | two-way | new |
+| S28 | fix | `bun run ci --report` can wrongly refuse when the branch containing HEAD has not been fetched locally; a failed run's status could include the fail count | review of PR #19 (pullrequestreview-6055082940) | S | low | reviewer | low | two-way | new |
 | S18 | improvement | Decide how a plain Telegram `Y`/`N` (not a reply to an alert) is handled, and what `Y` does on an attention alert that has a recommendation; today both do nothing useful | Trial sweep 3, 2026-11-24: audit entries inbound.unknown ×2 and inbound.yes "no proposed action"; the sweep thread has asked Shaun both questions | M | high | lead | — | — | accepted → 0007 |
 | S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | — | — | done (PR #17) |
 | S17 | improvement | Tests should tie the `--kind` and `--action` lists in the prompts to the code in both directions | PR #8 review r1; tests/inbound/prompts.test.ts | S | low | reviewer | low | two-way | new |
@@ -74,6 +75,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 rule added to AGENTS.md §5a: Shaun's explicit request counts as approval to merge once green, whatever the risk rating (his answer on PR #19)
+2026-11-25 0014 ready→merged→closed — Shaun approved; squash-merged PR #19 at a1aa14e; `bun run ci` on main: 309 pass, tsc clean; verify command is now `bun run ci`
 2026-11-25 0014 in-review→ready — review r1 approve at c60bff0 (pullrequestreview-6055082940), no blocking findings; asked Shaun to approve the merge
 2026-11-25 0014 dispatched→in-review — PR #19 at c60bff0, `local-ci` status passed (295 tests); review delegated to claudeAgent/claude-opus-5-5 (0014-review-r1)
 2026-11-25 0016 in-review→merged→closed — review r1 approve at 5ef2f66 (pullrequestreview-6055003629), no blocking findings; squash-merged PR #18 at 46a32cb; main: 301 tests pass, tsc clean

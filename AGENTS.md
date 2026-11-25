@@ -105,11 +105,12 @@ Related words: **"park"** means write a handoff addressed to `future` and set th
 
   - **Act** means: give it a `proposed` row and dispatch it without asking (quick lane where it fits). **Green** means: the cross-model review verdict is approve, the checks pass on the reviewed head, and the diff is within the merge limit below. If any of those fails, ask.
   - **Ask first** means: set the suggestion to `needs Shaun` and put it in the next report with a recommendation. Do not dispatch it.
+  - **Shaun's explicit request counts as approval** (decided 2026-11-25). When Shaun has asked for a specific change in his own words, dispatch it and merge it once green without asking again, whatever its rating. This covers what he asked for, not extra scope found along the way, and not a new risk he has not been told about: report that first.
   - When unsure between two levels, take the higher risk, and `one-way` over `two-way`. If an implementer or reviewer shows a row was rated too low, re-rate it and ask.
   - Don't batch more than three self-started items at once, and say in the next report what you started and why.
 - **End reports with next steps.** After a merge, a sweep, or a status report, close with up to 3 top suggestions (new or still open), each with one line of why and your recommendation. No suggestions is fine. Filler isn't.
 - **Be proactive.** When nothing is in flight, or at the start of a session, run `orch-sweep`: act on ledger rows that need you, adopt open PRs that aren't in the ledger, and turn small, clear fixes into quick items.
-- **Merge without asking** only when all of these hold: `AUTO_MERGE` is `small` (this repo: `small`); the review verdict is approve; every check passes on the reviewed head; the diff is at most 300 changed lines; and the work is not rated `high` risk or `med` and `one-way` in the table above (schema or migrations, public APIs, dependencies, CI or infra, and auth and secrets are always `high`), unless Shaun approved that item.
+- **Merge without asking** only when all of these hold: `AUTO_MERGE` is `small` (this repo: `small`); the review verdict is approve; every check passes on the reviewed head; the diff is at most 300 changed lines; and the work is not rated `high` risk or `med` and `one-way` in the table above (schema or migrations, public APIs, dependencies, CI or infra, and auth and secrets are always `high`), unless Shaun asked for or approved that item.
 - Anything else: ask the human, and set Waiting on to `human: <why>`.
 - Never close someone else's PR or issue without asking.
 
