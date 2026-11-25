@@ -34,3 +34,5 @@ bun run ci
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+
+I’ll verify the starting SHA directly with GitHub and include available test counts in failed statuses, without changing the check exit code or touching live state. I’ll cover reporting with stubbed `gh`, keep changes to the owned files, and open a draft PR. No open questions.
