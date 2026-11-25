@@ -36,3 +36,5 @@ bun run ci
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+
+I’ll profile the full suite and its ten slowest tests, cut avoidable test waits, and verify a finite suite timeout with ten loaded runs. I’ll use temporary state and Telegram fixtures. No open scope questions.
