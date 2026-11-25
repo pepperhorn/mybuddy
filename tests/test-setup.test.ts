@@ -17,7 +17,12 @@ test("setup isolates tests imported across multiple lines", () => {
   }
 });
 
-test.each(["aliased.test.ts", "aliased-probe.ts", "unsupported.test.mts"])("setup rejects %s before registering tests", (fixture) => {
+test.each([
+  ["aliased.test.ts", ": expected"],
+  ["aliased-probe.ts", ": expected"],
+  ["unsupported.test.mts", ": expected a .ts test, found .mts"],
+  ["assertion.test.ts", ":5:13"],
+])("setup reports the expected diagnostic for %s", (fixture, diagnostic) => {
   const HOME = mkdtempSync(join(tmpdir(), "mybuddy-setup-test-"));
   try {
     const path = join(import.meta.dir, ".fixtures", fixture);
@@ -27,7 +32,7 @@ test.each(["aliased.test.ts", "aliased-probe.ts", "unsupported.test.mts"])("setu
       timeout: 10_000,
     });
     expect(child.exitCode).toBe(1);
-    expect(child.stderr.toString()).toContain(`${path}: expected`);
+    expect(child.stderr.toString()).toContain(`${path}${diagnostic}`);
     expect(child.stderr.toString()).not.toContain("unprotected fixture");
   } finally {
     rmSync(HOME, { recursive: true, force: true });

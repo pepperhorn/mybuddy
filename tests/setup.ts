@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import type { test } from "bun:test";
 import ts from "typescript";
 
@@ -43,8 +43,8 @@ Bun.plugin({
         const loader = path.endsWith(".tsx") ? "tsx" : path.endsWith(".jsx") ? "jsx" : path.endsWith("ts") ? "ts" : "js";
         return { contents: source, loader };
       }
-      const unsupported = new Error(`${path}: expected a .ts test with one static named import of unaliased test from "bun:test" (no it)`);
-      if (!path.endsWith(".ts")) throw unsupported;
+      if (!path.endsWith(".ts")) throw new Error(`${path}: expected a .ts test, found ${extname(path)}`);
+      const unsupported = new Error(`${path}: expected one named import from "bun:test" with unaliased test and no it`);
       const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest);
       const clause = file.statements.filter(ts.isImportDeclaration).find(({ moduleSpecifier }) =>
         ts.isStringLiteral(moduleSpecifier) && moduleSpecifier.text === "bun:test")?.importClause;
@@ -56,7 +56,7 @@ Bun.plugin({
       if (!testImport || extra || testImport.name.text !== "test" || testImport.propertyName) throw unsupported;
       const rewritten = source.slice(0, testImport.getStart(file)) + "test as bunTest" + source.slice(testImport.end);
       const wrapper = `import { isolateTest as isolateMybuddyTest } from ${JSON.stringify(import.meta.path)}; const test = isolateMybuddyTest(bunTest);`;
-      return { contents: `${timeout}\n${wrapper}\n${rewritten}`, loader: "ts" };
+      return { contents: `${timeout} ${wrapper} ${rewritten}`, loader: "ts" };
     });
   },
 });
