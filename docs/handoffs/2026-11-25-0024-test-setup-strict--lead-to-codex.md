@@ -33,3 +33,5 @@ bun run ci
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+
+I will apply the existing timeout and state protection to multiline imports, reject test files I cannot rewrite with a file-specific diagnostic, and prove the failure with a fixture outside normal discovery. No open questions.
