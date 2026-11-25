@@ -16,7 +16,7 @@ Next ID: 0014
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
-| 0013 | [quick] The digest lists alerts the sweep closed, and snoozed alerts can be closed (S22, S23) | [#16](https://github.com/pepperhorn/mybuddy/pull/16) | 2026-11-25 (4007b2b) | 1 review round; merged under §5a (241 changed lines, approve; Shaun pre-approved the follow-up); verify passes on main (287 tests) |
+| 0013 | [quick] The digest lists alerts the sweep closed, and snoozed alerts can be closed (S22, S23) | [#16](https://github.com/pepperhorn/mybuddy/pull/16) | 2026-11-25 (4007b2b) | 1 review round; merged under §5a (241 changed lines, approve; Shaun pre-approved the follow-up); verify on main: 1 of 287 failed on the first run, then 10 clean runs in a row (flaky test, not identified; S26) |
 | 0012 | Telegram alerts are updated when the owner handles them in T3 | [#15](https://github.com/pepperhorn/mybuddy/pull/15) | 2026-11-25 (2091369) | 1 review round; Shaun approved the merge (617 changed lines) with a digest-listing follow-up (0013); verify passes on main (285 tests) |
 | 0011 | [quick] A button tap gets a visible 👍 receipt | [#14](https://github.com/pepperhorn/mybuddy/pull/14) | 2026-11-25 (5d20cc3) | 1 review round; merged without asking under §5a (126 changed lines, approve, Shaun requested it; adds a receipt message after a tap, proof unchanged); verify passes on main (273 tests) |
 | 0010 | One-tap Approve / Decline buttons on Telegram alerts (replaces reactions) | [#13](https://github.com/pepperhorn/mybuddy/pull/13) | 2026-11-25 (b041ece) | 2 implementer rounds (reactions dropped for buttons), 1 review round; Shaun approved merge and go-live; verify passes on main (273 tests); webhook re-registered for message + callback_query, inbound task filters cleared |
@@ -46,6 +46,7 @@ Next ID: 0014
 | S23 | fix | Snoozed alerts cannot be closed, so one handled in T3 still reminds when the snooze ends | src/commands/alert.ts:97, src/commands/state.ts:17; review of PR #15 | S | med | reviewer | done (PR #16) |
 | S24 | improvement | Check `answered` against the pending requests; close a deleted thread's merge alert from GitHub alone; rename `telegramClosureText` (it is a flag) | prompts/sweep.md:211; review of PR #15 | S | low | reviewer | open |
 | S25 | fix | `buddy alert close` writes its audit entry after the Telegram edit; a crash during the edit leaves a closed alert that never reaches the digest | review of PR #16 (pullrequestreview-6054577608) | S | low | reviewer | open |
+| S26 | risk | An intermittent test failure: 1 of 287 failed once on main at 4007b2b (run took 15 s under load), then 10 clean runs; the failing test name was not captured. Likely timing-sensitive. Capture it with a repeat run under load, or add CI that keeps the log | this session, 2026-11-25 | S | med | lead | open |
 | S18 | improvement | Decide how a plain Telegram `Y`/`N` (not a reply to an alert) is handled, and what `Y` does on an attention alert that has a recommendation; today both do nothing useful | Trial sweep 3, 2026-11-24: audit entries inbound.unknown ×2 and inbound.yes "no proposed action"; the sweep thread has asked Shaun both questions | M | high | lead | accepted → 0007 |
 | S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | new |
 | S17 | improvement | Tests should tie the `--kind` and `--action` lists in the prompts to the code in both directions | PR #8 review r1; tests/inbound/prompts.test.ts | S | low | reviewer | new |
@@ -69,7 +70,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
-2026-11-25 0013 in-review→merged→closed — review r1 approve at 0b526ff (pullrequestreview-6054577608), no blocking findings; squash-merged PR #16 at 4007b2b; main: 287 tests pass, tsc clean
+2026-11-25 0013 in-review→merged→closed — review r1 approve at 0b526ff (pullrequestreview-6054577608), no blocking findings; squash-merged PR #16 at 4007b2b; main: first run 1 fail of 287, next 10 runs all pass; tsc clean
 2026-11-25 first sweep after 0012: 7 stale alerts closed (5 merged, confirmed with GitHub; 2 handled); 14 still open
 2026-11-25 0013 dispatched→in-review — PR #16 at 0b526ff, 287 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0013-review-r1)
 2026-11-25 0013 proposed→dispatched — Shaun chose "merge, then add digest listing"; S22 and S23 accepted
