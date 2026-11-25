@@ -49,3 +49,5 @@ bun test && bunx tsc --noEmit
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+- Codex, 2026-11-25: I will add a resolve-only CLI command and sweep step for alerts handled outside Telegram. Merge, close and changed-head claims will be checked against GitHub. Closing will record state and audit, then edit an individual Telegram message without sending a new one. The gates, proof, inbound, policy and live systems are out of scope. I will use fixture tests only.
+- GBrain: `projects/mybuddy` confirms the supervisor architecture and T3's distinction between pending questions and permission prompts. The current spec and dispatch brief govern this task. No open questions.

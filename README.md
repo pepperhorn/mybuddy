@@ -83,6 +83,33 @@ For a relay, denial, or snooze, you can send the ID and response as a
 standalone message, such as `#a123 n`.
 An Approve or Decline button uses the same alert proof as a reply to the original message.
 
+### Alerts handled in T3
+
+The sweep checks open alerts even when a thread is unchanged, settled, or
+snoozed. It closes stale alerts when a PR is merged or closed, its head moves,
+the named question is no longer pending, or the owner posts in T3 after the
+alert was sent.
+
+```sh
+buddy alert close --thread <threadId> [--alert <id>] --reason <handled|merged|closed|superseded|answered>
+```
+
+Use the same `inf run` prefix as the sweep for Telegram edits. Omit
+`--alert` to close every matching open alert whose reason check passes.
+The command verifies PR state or head with GitHub for `merged`, `closed`, and
+`superseded`. It records the reason and time in state and an audit entry
+per closure. It does not act on the thread or reset the action cap. Dry run
+does not block closure, but pause does.
+
+New individual alerts get a timestamped final line and lose their buttons
+without a new message. The time uses the quiet-hours timezone if set, or
+the host timezone otherwise. Older alerts with buttons only lose their
+keyboard. Held alerts and quiet-hours batches are resolved without an edit.
+An unedited message is reported as `edited: false`, whether it was skipped
+or the edit failed. In either case the alert stays resolved.
+Resolved alerts no longer get reminders or appear as open in
+`/status`. Taps and replies follow the existing resolved-alert handling.
+
 ## Initial production setup
 
 The lead runs these steps with the owner after merging the implementation.
@@ -220,3 +247,7 @@ the command that authorized the action. `buddy log` creates informational
 entries.
 For an uncertain merge, look for the durable attempt and its completion
 entry and check the PR before retrying anything.
+
+`buddy state status` exposes `openAlerts` for the sweep, with alert ID,
+thread ID, kind, action type, sent time, and PR URL and head or pending
+request ID when applicable. It does not expose the code or its hash.

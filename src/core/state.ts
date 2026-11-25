@@ -3,7 +3,7 @@ import { open, rename, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import { readOptionalFile, stateDirectory, withFileLock } from "./storage";
-import type { State } from "./types";
+import { alertCloseReasons, type State } from "./types";
 
 const alertId = z.string().regex(/^a[0-9a-z]{3}$/);
 const alert = z.looseObject({
@@ -20,10 +20,13 @@ const alert = z.looseObject({
   fingerprint: z.string(),
   codeHash: z.string().regex(/^[0-9a-f]{64}$/),
   telegramMessageId: z.int().optional(),
+  telegramClosureText: z.boolean().optional(),
   sentAt: z.string(),
   remindedAt: z.string().optional(),
   status: z.enum(["open", "resolved", "snoozed"]),
   snoozeUntil: z.string().optional(),
+  resolvedAt: z.iso.datetime().optional(),
+  resolvedReason: z.enum(alertCloseReasons).optional(),
 });
 
 const thread = z.looseObject({

@@ -85,7 +85,7 @@ test("sweep reconciles only leading user-role markers after the saved position",
   expect(sweep).toMatch(/start with `\[mybuddy #`/);
   expect(sweep).toMatch(/Ignore markers quoted or echoed in assistant messages or tool output/);
   expect(sweep).toContain("--markers <ids> --position <last-position-inspected>");
-  expect(sweep).toMatch(/continue to the disposition even if the result says `replayed: true`/);
+  expect(sweep).toMatch(/continue to step 5 even if the result says `replayed: true`/);
   expect(sweep).toMatch(/Only after completing the action[\s\S]*buddy state set-position/);
 });
 
@@ -94,11 +94,23 @@ test("sweep branches on check-position before reconciling or taking action", asy
   const check = sweep.slice(sweep.indexOf("3. For each eligible thread"), sweep.indexOf("\n4."));
   expect(check).toContain("buddy state check-position <threadId> <latest|none>");
   expect(check).toMatch(/`inconsistent`[\s\S]*buddy notify[\s\S]*--kind attention[\s\S]*--fingerprint position-inconsistent`[\s\S]*leave both\s+positions unchanged[\s\S]*continue to the next thread/);
-  expect(check).toContain("- `empty`: Skip the thread.");
-  expect(check).toMatch(/`unchanged`[^\n]*Skip/);
+  expect(check).toContain("- `empty`: Run step 5, then skip the disposition.");
+  expect(check).toContain("- `unchanged`: Run step 5, then skip the disposition.");
   expect(check).toMatch(/`new`[^\n]*`afterPosition: -1`/);
   expect(check).toMatch(/`changed`[^\n]*returned `lastPosition`/);
   expect(sweep).toMatch(/returned\s+`reconciledPosition`/);
+});
+
+test("sweep checks open alerts after reconciliation and before acting or flushing", async () => {
+  const sweep = await prompt("sweep.md");
+  expect(sweep).toMatch(/buddy state status[\s\S]*group the returned\s+`openAlerts` by `threadId`/i);
+  expect(sweep).toMatch(/buddy reconcile --thread[\s\S]*5\. Check the thread's open alerts[\s\S]*6\. Choose one disposition/);
+  expect(sweep).toContain("buddy alert close --thread <threadId> --alert <id> --reason <reason>");
+  expect(sweep).toMatch(/try `merged`[\s\S]*`closed` or `superseded`[\s\S]*rechecks GitHub/);
+  expect(sweep).toMatch(/`answered`[\s\S]*`requestIds` array\s+without the alert's exact `requestId`/);
+  expect(sweep).toMatch(/`handled` only if[\s\S]*`user_message` created by the user[\s\S]*strictly later[\s\S]*does not start with `\[mybuddy #`/);
+  expect(sweep).toMatch(/On `paused: true`, stop the sweep/);
+  expect(sweep).toMatch(/unchecked groups from `openAlerts`[\s\S]*settled, snoozed[\s\S]*Do not run a disposition or advance positions[\s\S]*buddy notify --flush/);
 });
 
 test("sweep reserves inbound for the webhook task and the runbook states the trust boundary", async () => {

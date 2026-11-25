@@ -1,5 +1,6 @@
 import type { CommandResult } from "../cli";
 import { readState, withState } from "../core/state";
+import { statusThread } from "../telegram/parse";
 
 function parsePosition(raw: string | undefined): number | undefined {
   if (raw === undefined || !/^\d+$/.test(raw)) return undefined;
@@ -9,9 +10,19 @@ function parsePosition(raw: string | undefined): number | undefined {
 
 export async function run([action, ...args]: string[]): Promise<CommandResult> {
   switch (action) {
-    case "status":
+    case "status": {
       if (args.length !== 0) throw new Error("Usage: state status");
-      return { exit: 0, out: await readState() };
+      const { paused, dryRunOverride, threads, alerts, heldAlerts } = await readState();
+      const openAlerts = Object.values(alerts)
+        .filter((a) => a.status === "open" && a.threadId !== statusThread)
+        .map(({ id, threadId, kind, action, sentAt }) => ({
+          id, threadId, kind, sentAt,
+          action: action.type,
+          ...(action.type === "merge" && { prUrl: action.prUrl, headSha: action.headSha }),
+          ...(action.type === "answer" && { requestId: action.requestId }),
+        }));
+      return { exit: 0, out: { paused, dryRunOverride, threads, heldAlerts, openAlerts } };
+    }
     case "pause":
       if (args.length !== 0) throw new Error(`Usage: state ${action}`);
       return withState((s) => {
