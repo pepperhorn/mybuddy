@@ -35,3 +35,5 @@ bun run ci
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+
+Ack (Codex): I’ll record each sweep closure in the locked state change before attempting a Telegram edit, then record its result separately. The digest will show one row per closure, including an unknown result if interrupted, and keep reading legacy entries. I’ll use temporary state and stubbed Telegram calls. No open questions.
