@@ -5,12 +5,15 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0014
+Next ID: 0017
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0014 | [quick] CI runs the tests and type check on every PR and keeps the log (S26) | dispatched | child 0014-impl-r1 | codex/gpt-6.2-sol | orch/0014-ci |  |  |  | — | — | docs/handoffs/2026-11-25-0014-ci--lead-to-codex.md | 2026-11-25 |
+| 0015 | [quick] Reconcile markers: the prompt names the separator and the parser accepts spaces (S16) | dispatched | child 0015-impl-r1 | codex/gpt-6.2-sol | orch/0015-marker-separator |  |  |  | — | — | docs/handoffs/2026-11-25-0015-marker-separator--lead-to-codex.md | 2026-11-25 |
+| 0016 | [quick] Repeated urgent text alerts are sent once an hour, not every sweep (S15) | dispatched | child 0016-impl-r1 | codex/gpt-6.2-sol | orch/0016-urgent-dedupe |  |  |  | — | — | docs/handoffs/2026-11-25-0016-urgent-dedupe--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
@@ -46,11 +49,11 @@ Next ID: 0014
 | S23 | fix | Snoozed alerts cannot be closed, so one handled in T3 still reminds when the snooze ends | src/commands/alert.ts:97, src/commands/state.ts:17; review of PR #15 | S | med | reviewer | done (PR #16) |
 | S24 | improvement | Check `answered` against the pending requests; close a deleted thread's merge alert from GitHub alone; rename `telegramClosureText` (it is a flag) | prompts/sweep.md:211; review of PR #15 | S | low | reviewer | open |
 | S25 | fix | `buddy alert close` writes its audit entry after the Telegram edit; a crash during the edit leaves a closed alert that never reaches the digest | review of PR #16 (pullrequestreview-6054577608) | S | low | reviewer | open |
-| S26 | risk | An intermittent test failure: 1 of 287 failed once on main at 4007b2b (run took 15 s under load), then 10 clean runs; the failing test name was not captured. Likely timing-sensitive. Capture it with a repeat run under load, or add CI that keeps the log | this session, 2026-11-25 | S | med | lead | open |
+| S26 | risk | An intermittent test failure: 1 of 287 failed once on main at 4007b2b (run took 15 s under load), then 10 clean runs; the failing test name was not captured. Likely timing-sensitive. Capture it with a repeat run under load, or add CI that keeps the log | this session, 2026-11-25 | S | med | lead | accepted → 0014 |
 | S18 | improvement | Decide how a plain Telegram `Y`/`N` (not a reply to an alert) is handled, and what `Y` does on an attention alert that has a recommendation; today both do nothing useful | Trial sweep 3, 2026-11-24: audit entries inbound.unknown ×2 and inbound.yes "no proposed action"; the sweep thread has asked Shaun both questions | M | high | lead | accepted → 0007 |
-| S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | new |
+| S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | accepted → 0015 |
 | S17 | improvement | Tests should tie the `--kind` and `--action` lists in the prompts to the code in both directions | PR #8 review r1; tests/inbound/prompts.test.ts | S | low | reviewer | new |
-| S15 | risk | `buddy notify --text` skips dedup, so a failure that repeats every sweep sends an urgent alert every 10 minutes; add a fingerprint or rate limit for repeated urgent text alerts | PR #7 review r1 (pullrequestreview-6033760299); src/commands/notify.ts:187 | S | medium | reviewer | new |
+| S15 | risk | `buddy notify --text` skips dedup, so a failure that repeats every sweep sends an urgent alert every 10 minutes; add a fingerprint or rate limit for repeated urgent text alerts | PR #7 review r1 (pullrequestreview-6033760299); src/commands/notify.ts:187 | S | medium | reviewer | accepted → 0016 |
 | S13 | improvement | README inbound task prompt says "read" prompts/inbound.md but not "follow"; add it, and restore "restrict access to the task" beside the optional header filter | PR #6 review r1 (pullrequestreview-6032324729); README.md setup step 3 | S | low | reviewer | done (PR #7) |
 | S14 | risk | Both task prompts should check they run from the main checkout before doing anything | PR #6 review r1; prompts/sweep.md, prompts/inbound.md | S | medium | reviewer | done (PR #7) |
 | S10 | risk | Sweep prompt has no rule for a thread whose latest position is missing or lower than `lastPosition`; such a thread is silently ignored. Alert instead | PR #4 review r3 (pullrequestreview-6009991899); prompts/sweep.md | S | high | reviewer | done (PR #5) |
@@ -70,6 +73,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0014, 0015, 0016 proposed→dispatched — Shaun: "Go for rest" on the three suggested next steps (S26 CI, S16 marker separator, S15 urgent de-duplication); disjoint files, dispatched in parallel
 2026-11-25 0013 in-review→merged→closed — review r1 approve at 0b526ff (pullrequestreview-6054577608), no blocking findings; squash-merged PR #16 at 4007b2b; main: first run 1 fail of 287, next 10 runs all pass; tsc clean
 2026-11-25 first sweep after 0012: 7 stale alerts closed (5 merged, confirmed with GitHub; 2 handled); 14 still open
 2026-11-25 0013 dispatched→in-review — PR #16 at 0b526ff, 287 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0013-review-r1)
