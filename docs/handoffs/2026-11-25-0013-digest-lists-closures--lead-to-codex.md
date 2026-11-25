@@ -39,3 +39,5 @@ bun test && bunx tsc --noEmit
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+
+Acknowledged. I will use the digest cursor to surface sweep closures with their reason and edit outcome, and let the sweep list and close snoozed alerts under the existing checks. I will keep verification isolated from live Telegram and real state. No open questions.
