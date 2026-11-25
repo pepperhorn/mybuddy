@@ -3,7 +3,7 @@
 - Date: 2026-11-25 · Type: return · Outcome: done
 - Brief: [0021 dispatch](2026-11-25-0021-forged-tap-receipt--lead-to-codex.md) · Spec: [0001](../specs/0001-thread-supervisor.md) · No separate plan
 - Branch: `orch/0021-forged-tap-receipt` · Worktree: `t3-5576485f-3221d15cd4f8f987`
-- Base: `e992d78` · Implementation: `1de160b` · PR: draft against `main`
+- Base: `e992d78` · Implementation: `1de160b` · PR: [#24](https://github.com/pepperhorn/mybuddy/pull/24), draft against `main`
 
 ## Goal and scope
 
