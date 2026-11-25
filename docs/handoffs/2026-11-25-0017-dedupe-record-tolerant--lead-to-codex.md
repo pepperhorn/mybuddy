@@ -35,3 +35,4 @@ bun run ci
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+I'll drop malformed urgent-dedupe data without relaxing other state validation, report the updated repeat count, and test cleanup with temporary state and fake sends. No open questions.
