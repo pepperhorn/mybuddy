@@ -4,7 +4,7 @@
 - **Spec:** [Alerts handled outside Telegram](../specs/0001-thread-supervisor.md#alerts-handled-outside-telegram-decided-2026-11-25) · **Plan:** [dispatch brief and receiver ack](2026-11-25-0013-digest-lists-closures--lead-to-codex.md)
 - **Branch:** orch/0013-digest-lists-closures · **Worktree:** t3-c24b66df-5ff48738896053f3
 - **Base:** 2d6e829 · **Ack:** c2cfd1e · **Implementation:** 0498ce4
-- **PR:** Draft pending branch push.
+- **PR:** [Draft #16](https://github.com/pepperhorn/mybuddy/pull/16).
 
 ## Goal and scope
 
