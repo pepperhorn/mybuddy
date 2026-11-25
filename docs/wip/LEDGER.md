@@ -5,12 +5,15 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0020
+Next ID: 0023
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0020 | [quick] Tests stop timing out when the machine is busy (S30) | dispatched | child 0020-impl-r1 | codex/gpt-6.2-sol | orch/0020-test-timeouts |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0020-test-timeouts--lead-to-codex.md | 2026-11-25 |
+| 0021 | [quick] A tap with a wrong code is told it was ignored, not "already handled" (S29) | dispatched | child 0021-impl-r1 | codex/gpt-6.2-sol | orch/0021-forged-tap-receipt |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0021-forged-tap-receipt--lead-to-codex.md | 2026-11-25 |
+| 0022 | [quick] `bun run ci --report` checks the remote itself and says how many tests failed (S28) | dispatched | child 0022-impl-r1 | codex/gpt-6.2-sol | orch/0022-ci-report-fetch |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0022-ci-report-fetch--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
@@ -54,9 +57,9 @@ Next ID: 0020
 | S25 | fix | `buddy alert close` writes its audit entry after the Telegram edit; a crash during the edit leaves a closed alert that never reaches the digest | review of PR #16 (pullrequestreview-6054577608) | S | low | reviewer | low | two-way | done (PR #22) |
 | S26 | risk | An intermittent test failure: 1 of 287 failed once on main at 4007b2b (run took 15 s under load), then 10 clean runs; the failing test name was not captured. Likely timing-sensitive. Capture it with a repeat run under load, or add CI that keeps the log | this session, 2026-11-25 | S | med | lead | — | — | done (PR #19); cause found, see S30 |
 | S27 | fix | A malformed urgent-dedupe record makes the whole state file fail to load, which stops the gates; drop a bad record on load instead. Also include the running repeat count in the "suppressed" output | src/core/state.ts:50; review of PR #18 (pullrequestreview-6055003629) | S | med | reviewer | low | two-way | done (PR #20) |
-| S28 | fix | `bun run ci --report` can wrongly refuse when the branch containing HEAD has not been fetched locally; a failed run's status could include the fail count | review of PR #19 (pullrequestreview-6055082940) | S | low | reviewer | low | two-way | new |
-| S29 | fix | A button tap with a forged or wrong code gets the receipt "#id was already handled" although the alert is still open; say it was ignored instead (pre-existing, pinned by a test) | review of PR #21 (pullrequestreview-6055374076) | S | low | reviewer | low | two-way | new |
-| S30 | fix | The intermittent test failures are 5 s timeouts under machine load: with load average about 35 the reviewer saw 2 telegram-suite tests and 1 gate test time out, each passing alone in about 1 s. Raise the per-test timeout for the slow suites or cut what makes them slow | review of PR #22 (pullrequestreview-6055444872) | S | med | reviewer | low | two-way | new |
+| S28 | fix | `bun run ci --report` can wrongly refuse when the branch containing HEAD has not been fetched locally; a failed run's status could include the fail count | review of PR #19 (pullrequestreview-6055082940) | S | low | reviewer | low | two-way | accepted → 0022 |
+| S29 | fix | A button tap with a forged or wrong code gets the receipt "#id was already handled" although the alert is still open; say it was ignored instead (pre-existing, pinned by a test) | review of PR #21 (pullrequestreview-6055374076) | S | low | reviewer | low | two-way | accepted → 0021 |
+| S30 | fix | The intermittent test failures are 5 s timeouts under machine load: with load average about 35 the reviewer saw 2 telegram-suite tests and 1 gate test time out, each passing alone in about 1 s. Raise the per-test timeout for the slow suites or cut what makes them slow | review of PR #22 (pullrequestreview-6055444872) | S | med | reviewer | low | two-way | accepted → 0020 |
 | S31 | improvement | Type the new `closureAuditId` alert field in `src/core/types.ts` and `state.ts`; keep the edit-result audit entry's closure id out of the readable `saw` field | review of PR #22 | S | low | reviewer | low | two-way | new |
 | S18 | improvement | Decide how a plain Telegram `Y`/`N` (not a reply to an alert) is handled, and what `Y` does on an attention alert that has a recommendation; today both do nothing useful | Trial sweep 3, 2026-11-24: audit entries inbound.unknown ×2 and inbound.yes "no proposed action"; the sweep thread has asked Shaun both questions | M | high | lead | — | — | accepted → 0007 |
 | S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | — | — | done (PR #17) |
@@ -66,7 +69,7 @@ Next ID: 0020
 | S14 | risk | Both task prompts should check they run from the main checkout before doing anything | PR #6 review r1; prompts/sweep.md, prompts/inbound.md | S | medium | reviewer | — | — | done (PR #7) |
 | S10 | risk | Sweep prompt has no rule for a thread whose latest position is missing or lower than `lastPosition`; such a thread is silently ignored. Alert instead | PR #4 review r3 (pullrequestreview-6009991899); prompts/sweep.md | S | high | reviewer | — | — | done (PR #5) |
 | S11 | risk | A new thread row starts at `lastPosition: 0`, which reads as a checkpoint; after an interrupted first sweep the first item can be missed. Use "no checkpoint" for new threads | PR #4 review r3; src/core/types.ts, src/commands/state.ts | S | medium | reviewer | — | — | done (PR #5) |
-| S12 | risk | `reconcile --skip-to` drops valid markers in the skipped range from the seen list and accepts an unknown thread or a position past the thread's end | PR #4 review r3; src/commands/reconcile.ts | S | low | reviewer | med | two-way | new |
+| S12 | risk | `reconcile --skip-to` drops valid markers in the skipped range from the seen list and accepts an unknown thread or a position past the thread's end | PR #4 review r3; src/commands/reconcile.ts | S | low | reviewer | high | two-way | needs Shaun |
 | S9 | risk | Sync the state directory when `audit.jsonl` is first created so a crash cannot lose the new file's directory entry | PR #2 review r3; src/core/audit.ts:32 | S | low | reviewer | low | two-way | new |
 | S8 | improvement | Alert-id prefix should need `#` for the 3-character form; today `add /tmp/foo …` in a reply is read as alert id `add` and dropped as unknown instead of relayed | PR #3 review r3 (pullrequestreview-6009716961); src/telegram/parse.ts:37 | S | medium | reviewer | — | — | done (PR #4) |
 | S6 | risk | `buddy state resume`, `dryrun off` and `human-spoke` can be run by any agent; restrict them to the authenticated owner path (inbound) | PR #2 review r1; src/commands/state.ts:10,17,36 | M | high | reviewer | — | — | done (PR #4) |
@@ -81,6 +84,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0020, 0021, 0022 proposed→dispatched — self-started under AGENTS.md §5a (S30, S29, S28: low risk, two-way); disjoint files
+2026-11-25 S12 re-rated med→high (reconciliation is the tamper check on thread actions); needs Shaun
 2026-11-25 0019 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #22 at afd2ba6; main: 320 pass, tsc clean
 2026-11-25 0018 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #21 at 21fc0e4; main: 315 pass, tsc clean
 2026-11-25 0017 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #20 at f6ed2b0; main: 313 pass, tsc clean
