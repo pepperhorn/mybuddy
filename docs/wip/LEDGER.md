@@ -12,13 +12,13 @@ Next ID: 0017
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0014 | [quick] Local CI: one command runs the checks, keeps the log, and reports to the PR (S26) | dispatched | child 0014-impl-r1 | codex/gpt-6.2-sol | orch/0014-ci |  |  |  | — | — | docs/handoffs/2026-11-25-0014-ci--lead-to-codex.md | 2026-11-25 |
-| 0015 | [quick] Reconcile markers: the prompt names the separator and the parser accepts spaces (S16) | in-review | review 0015-review-r1 | codex/gpt-6.2-sol | orch/0015-marker-separator | [#17](https://github.com/pepperhorn/mybuddy/pull/17) |  |  | — | — | docs/handoffs/2026-11-25-0015-marker-separator--lead-to-codex.md | 2026-11-25 |
 | 0016 | [quick] Repeated urgent text alerts are sent once an hour, not every sweep (S15) | in-review | review 0016-review-r1 | codex/gpt-6.2-sol | orch/0016-urgent-dedupe | [#18](https://github.com/pepperhorn/mybuddy/pull/18) |  |  | — | — | docs/handoffs/2026-11-25-0016-urgent-dedupe--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0015 | [quick] Reconcile markers: the prompt names the separator and the parser accepts spaces (S16) | [#17](https://github.com/pepperhorn/mybuddy/pull/17) | 2026-11-25 (e685515) | 1 review round; merged under §5a (66 changed lines, approve; Shaun accepted S16); verify passes on main (292 tests) |
 | 0013 | [quick] The digest lists alerts the sweep closed, and snoozed alerts can be closed (S22, S23) | [#16](https://github.com/pepperhorn/mybuddy/pull/16) | 2026-11-25 (4007b2b) | 1 review round; merged under §5a (241 changed lines, approve; Shaun pre-approved the follow-up); verify on main: 1 of 287 failed on the first run, then 10 clean runs in a row (flaky test, not identified; S26) |
 | 0012 | Telegram alerts are updated when the owner handles them in T3 | [#15](https://github.com/pepperhorn/mybuddy/pull/15) | 2026-11-25 (2091369) | 1 review round; Shaun approved the merge (617 changed lines) with a digest-listing follow-up (0013); verify passes on main (285 tests) |
 | 0011 | [quick] A button tap gets a visible 👍 receipt | [#14](https://github.com/pepperhorn/mybuddy/pull/14) | 2026-11-25 (5d20cc3) | 1 review round; merged without asking under §5a (126 changed lines, approve, Shaun requested it; adds a receipt message after a tap, proof unchanged); verify passes on main (273 tests) |
@@ -51,7 +51,7 @@ Next ID: 0017
 | S25 | fix | `buddy alert close` writes its audit entry after the Telegram edit; a crash during the edit leaves a closed alert that never reaches the digest | review of PR #16 (pullrequestreview-6054577608) | S | low | reviewer | low | two-way | new |
 | S26 | risk | An intermittent test failure: 1 of 287 failed once on main at 4007b2b (run took 15 s under load), then 10 clean runs; the failing test name was not captured. Likely timing-sensitive. Capture it with a repeat run under load, or add CI that keeps the log | this session, 2026-11-25 | S | med | lead | — | — | accepted → 0014 |
 | S18 | improvement | Decide how a plain Telegram `Y`/`N` (not a reply to an alert) is handled, and what `Y` does on an attention alert that has a recommendation; today both do nothing useful | Trial sweep 3, 2026-11-24: audit entries inbound.unknown ×2 and inbound.yes "no proposed action"; the sweep thread has asked Shaun both questions | M | high | lead | — | — | accepted → 0007 |
-| S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | — | — | accepted → 0015 |
+| S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | — | — | done (PR #17) |
 | S17 | improvement | Tests should tie the `--kind` and `--action` lists in the prompts to the code in both directions | PR #8 review r1; tests/inbound/prompts.test.ts | S | low | reviewer | low | two-way | new |
 | S15 | risk | `buddy notify --text` skips dedup, so a failure that repeats every sweep sends an urgent alert every 10 minutes; add a fingerprint or rate limit for repeated urgent text alerts | PR #7 review r1 (pullrequestreview-6033760299); src/commands/notify.ts:187 | S | medium | reviewer | — | — | accepted → 0016 |
 | S13 | improvement | README inbound task prompt says "read" prompts/inbound.md but not "follow"; add it, and restore "restrict access to the task" beside the optional header filter | PR #6 review r1 (pullrequestreview-6032324729); README.md setup step 3 | S | low | reviewer | — | — | done (PR #7) |
@@ -73,6 +73,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0015 in-review→merged→closed — review r1 approve at e1b371f, no blocking findings; squash-merged PR #17 at e685515; main: 292 tests pass, tsc clean
 2026-11-25 0016 dispatched→in-review — PR #18 at 5ef2f66, 296 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0016-review-r1)
 2026-11-25 0015 dispatched→in-review — PR #17 at e1b371f; review delegated to claudeAgent/claude-opus-5-5 (0015-review-r1)
 2026-11-25 suggestions are now weighed by risk and reversibility (AGENTS.md §5a), on Shaun's instruction: low any-way and med two-way go ahead and merge when green; med one-way and all high are asked first. Open rows rated; S21, S5, S1, S2 need Shaun

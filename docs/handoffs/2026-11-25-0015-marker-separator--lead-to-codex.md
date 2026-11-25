@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** 4007b2b (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 `prompts/sweep.md` step 4 tells the sweep to run `buddy reconcile --thread <threadId> --markers <ids> --position <n>` but never says how to separate several ids. `parseMarkers` (`src/gate/reconcile.ts:7-11`) splits on commas only, so a space-separated list reads as one unknown marker, and an unknown marker pauses the whole supervisor (ledger S16, from the review of PR #8). Close the gap on both sides.
