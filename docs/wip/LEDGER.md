@@ -11,7 +11,7 @@ Next ID: 0024
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0023 | [quick] Tests can never write to the real state folder (S32) | dispatched | child 0023-impl-r1 | codex/gpt-6.2-sol | orch/0023-test-state-isolation |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0023-test-state-isolation--lead-to-codex.md | 2026-11-25 |
+| 0023 | [quick] Tests can never write to the real state folder (S32) | in-review | review 0023-review-r1 | codex/gpt-6.2-sol | orch/0023-test-state-isolation | [#26](https://github.com/pepperhorn/mybuddy/pull/26) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0023-test-state-isolation--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
@@ -87,6 +87,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0023 dispatched→in-review — PR #26 at e59f5c9, local-ci passed (325 tests); review delegated (0023-review-r1)
 2026-11-25 0023 proposed→dispatched — self-started under §5a (S32: low risk, two-way, tests only; protects the live state folder)
 2026-11-25 clean full CI run on main after 0020: 324 pass, tsc clean (the run owed since the 0021 merge)
 2026-11-25 0020 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #25 at 53a7632; main: 324 pass; tsc clean
