@@ -18,7 +18,7 @@ type Next = { type: "none" | "status" } |
   (Marked & ({ type: "go_ahead" | "deny" } | { type: "relay" | "note"; text: string } | { type: "answer"; requestId: string; text: string }));
 type Result = { exit: 0 | 1 | 2; out: { reply: string; next: Next; urgentAlert?: "sent" | "unconfirmed"; callbackAnswer?: "failed"; receipt?: "failed" } };
 type Decision = ((Result & { resolvedAlert?: Alert }) | { notice: string } | { alert: Alert; code: string }) &
-  { callbackText?: string };
+  { callbackText?: string; needsWordsFor?: string };
 type Deps = InboundGateDeps & { send?: SendMessage; now?: Date; answerCallback?: AnswerCallback; removeKeyboard?: RemoveKeyboard };
 
 const statusConfirmation = "Reply to my status message with /resume (or /dryrun off) to confirm.";
@@ -64,6 +64,7 @@ function tapReceipt(callback: CallbackUpdate, s: State, decision: Decision) {
   const replyTo = message.message_id;
   const acting = "alert" in decision ? decision.alert : "resolvedAlert" in decision ? decision.resolvedAlert : undefined;
   if (acting) return { replyTo, text: `👍 Got it. Working on #${acting.id}…` };
+  if (decision.needsWordsFor) return { replyTo, text: `👍 Got it. #${decision.needsWordsFor} needs your answer in words.` };
   const matches = Object.values(s.alerts).filter((alert) => alert.telegramMessageId === replyTo);
   const label = matches.length === 1 ? `#${matches[0]!.id}` : "This alert";
   return { replyTo, text: `👍 Got it. ${label} was already handled.` };
@@ -128,7 +129,7 @@ async function decide(input: unknown, policy: Policy, now: Date, callback?: Call
         if (action.type === "answer" && (typeof alert.recommendation !== "string" ||
             !alert.recommendation.trim() || redactCode(alert.recommendation, s, code) !== alert.recommendation)) {
           await record("requested answer in words", "refused");
-          return result("Please reply with the answer in words. I will relay it to the thread.");
+          return { ...result("Please reply with the answer in words. I will relay it to the thread."), needsWordsFor: id };
         }
         if ((action.type !== "none" || threadAlert) && !proven) {
           await record("original alert reply required", "refused");
@@ -141,7 +142,7 @@ async function decide(input: unknown, policy: Policy, now: Date, callback?: Call
             ? await record("relay owner recommendation", "done", "inbound.relay", "relay")
             : await record("requested relay text", "refused");
           humanSpoke(s, threadId, now.toISOString());
-          if (!canRelay) return result("Please reply with the text you want to send to the thread.");
+          if (!canRelay) return { ...result("Please reply with the text you want to send to the thread."), needsWordsFor: id };
 
           alert.status = "resolved";
           return { ...result(`Sending the recommendation for #${id} to the thread.`,

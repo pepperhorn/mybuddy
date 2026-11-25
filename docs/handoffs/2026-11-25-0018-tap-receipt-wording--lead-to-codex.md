@@ -34,3 +34,5 @@ bun run ci
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+
+I’ll update only the receipt for taps that ask for an answer in words and pin the unchanged receipts in fixture tests. The alert, final reply, proof, gates, and callback order stay as they are. No open questions.
