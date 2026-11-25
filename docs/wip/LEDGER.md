@@ -66,6 +66,7 @@ Next ID: 0026
 | S31 | improvement | Type the new `closureAuditId` alert field in `src/core/types.ts` and `state.ts`; keep the edit-result audit entry's closure id out of the readable `saw` field | review of PR #22 | S | low | reviewer | low | two-way | new |
 | S32 | risk | A timed-out test keeps running after cleanup; with `MYBUDDY_STATE_DIR` unset its writes go to the live state folder, and they can also corrupt the next test's folder | review of PR #25 (pullrequestreview-6055969426); live folder checked clean 2026-11-25 | S | high | reviewer | low | two-way | done (PR #26) |
 | S33 | improvement | `tests/setup.ts` rewrites test files as they load to apply the 30 s timeout (Bun 1.4.4 ignores `[test] timeout`); covers only `.ts` files and may break on a Bun upgrade; a test file whose `bun:test` import is written differently silently misses the state-folder protection, so the plugin should throw in that case (review of PR #26). Revisit when Bun honours the setting | tests/setup.ts:7; review of PR #25 | S | low | reviewer | low | two-way | done (PR #28) |
+| S34 | improvement | The test wrapper only handles `test` and `test.each`; `test.only`, `test.if`, `test.skip` and similar throw `ERR_INVALID_THIS`, so they cannot be used while debugging | tests/setup.ts; reviews of PR #28 (pullrequestreview-6056493257) | S | low | reviewer | low | two-way | new |
 | S18 | improvement | Decide how a plain Telegram `Y`/`N` (not a reply to an alert) is handled, and what `Y` does on an attention alert that has a recommendation; today both do nothing useful | Trial sweep 3, 2026-11-24: audit entries inbound.unknown ×2 and inbound.yes "no proposed action"; the sweep thread has asked Shaun both questions | M | high | lead | — | — | accepted → 0007 |
 | S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | — | — | done (PR #17) |
 | S17 | improvement | Tests should tie the `--kind` and `--action` lists in the prompts to the code in both directions | PR #8 review r1; tests/inbound/prompts.test.ts | S | low | reviewer | low | two-way | new |
@@ -89,7 +90,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
-2026-11-25 0024 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #28 at 0442232; main: 335 pass; tsc clean
+2026-11-25 0024 in-review→merged→closed — review r2 approve, no blocking findings; squash-merged PR #28 at 0442232; main: 335 pass; tsc clean
 2026-11-25 0024 changes-requested→in-review — fix pushed at 2aa4835, local-ci passed (330 tests); review r2 delegated (0024-review-r2)
 2026-11-25 0024 in-review→changes-requested — review r1 at 7870a62: the setup prepends two lines to each test file, so failing assertions report a line number two too high; implementer resumed (0024-impl-r2)
 2026-11-25 0025 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #27 at 8ab9e09; main: 330 pass; tsc clean
