@@ -38,3 +38,5 @@ bun run ci
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+
+Ack (Codex): Match `--request` against the question alert's stored request ID and require a successful T3 pending-list check in the sweep before closing as answered. For an unlisted or gone thread, allow only GitHub-confirmed merged/closed reasons after applying exclusions. Keep closure resolve-only. No questions.
