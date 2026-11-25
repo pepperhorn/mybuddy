@@ -6,7 +6,7 @@
 - **Dispatch and receiver ack:** [0012 brief](2026-11-25-0012-close-handled-alerts--lead-to-codex.md)
 - **Branch:** `orch/0012-close-handled-alerts` · **Worktree:** `t3-b6c7d521-00812ae29b198878`
 - **Base:** `b5ea9db` (docs on `5d20cc3`) · **Ack:** `5dd9661` · **Implementation:** `7082486`
-- **PR:** Draft against `main` · **Outcome:** done
+- **PR:** [#15](https://github.com/pepperhorn/mybuddy/pull/15) · **Outcome:** done
 
 ## Goal and scope
 
