@@ -44,4 +44,4 @@ bun run ci
 
 ## Receiver ack
 
-I’ll add one secret-free Linux CI job for draft and ready PRs and pushes to main, retain Bun test output, and verify the draft PR run. Scope is the workflow, one README sentence, and the 0014 handoffs. No open questions.
+I’ll implement local CI with retained logs and failing test names, and verify the optional status on the pushed branch. The Actions draft was never committed or pushed. No open questions.
