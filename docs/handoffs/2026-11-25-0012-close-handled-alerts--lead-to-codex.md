@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** 5d20cc3 (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 When Shaun approves, merges or answers directly in T3, the Telegram alert for it stays open: it keeps its buttons, gets a reminder, and clutters `/status`. On 2026-11-25 the state file held 20 open alerts, most already dealt with. Implement the spec section named above: the sweep closes such alerts through a new resolve-only `buddy` command, which edits the Telegram message in place and removes its buttons.

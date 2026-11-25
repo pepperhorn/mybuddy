@@ -5,18 +5,19 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0013
+Next ID: 0014
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0012 | Telegram alerts are updated when the owner handles them in T3 | ready | human: approve merge (617 changed lines; adds a CLI command and state fields) | codex/gpt-6.2-sol | orch/0012-close-handled-alerts | [#15](https://github.com/pepperhorn/mybuddy/pull/15) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0012-close-handled-alerts--lead-to-codex.md | 2026-11-25 |
+| 0013 | [quick] The digest lists alerts the sweep closed, and snoozed alerts can be closed (S22, S23) | dispatched | child 0013-impl-r1 | codex/gpt-6.2-sol | orch/0013-digest-lists-closures |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0013-digest-lists-closures--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0012 | Telegram alerts are updated when the owner handles them in T3 | [#15](https://github.com/pepperhorn/mybuddy/pull/15) | 2026-11-25 (2091369) | 1 review round; Shaun approved the merge (617 changed lines) with a digest-listing follow-up (0013); verify passes on main (285 tests) |
 | 0011 | [quick] A button tap gets a visible 👍 receipt | [#14](https://github.com/pepperhorn/mybuddy/pull/14) | 2026-11-25 (5d20cc3) | 1 review round; merged without asking under §5a (126 changed lines, approve, Shaun requested it; adds a receipt message after a tap, proof unchanged); verify passes on main (273 tests) |
 | 0010 | One-tap Approve / Decline buttons on Telegram alerts (replaces reactions) | [#13](https://github.com/pepperhorn/mybuddy/pull/13) | 2026-11-25 (b041ece) | 2 implementer rounds (reactions dropped for buttons), 1 review round; Shaun approved merge and go-live; verify passes on main (273 tests); webhook re-registered for message + callback_query, inbound task filters cleared |
 | 0009 | [quick] Thumbs-up and thumbs-down emoji count as yes and no in Telegram replies | [#12](https://github.com/pepperhorn/mybuddy/pull/12) | 2026-11-24 (579074e) | 1 review round; merged without asking under §5a (99 changed lines, approve, Shaun requested it; adds two emoji to the yes/no words, proof rules unchanged); verify passes on main (261 tests) |
@@ -41,8 +42,8 @@ Next ID: 0013
 | S19 | risk | Inbound resolves an alert before the thread send is confirmed, so a failed send cannot be retried with `y` (deny path has the same gap) | PR #10 review r1 (pullrequestreview-6034091749); src/commands/inbound.ts | S | medium | reviewer | new |
 | S20 | fix | A button tap that ends with "answer in words" gets the receipt "#id was already handled" although the alert stays open | src/commands/inbound.ts:66-69; review of PR #14 (pullrequestreview-6048190087) | S | low | reviewer | open |
 | S21 | fix | A button tap on a snoozed alert answers "Already handled" and does nothing, while a typed `y` reply to the same message still acts | review of PR #13 | S | low | reviewer | open |
-| S22 | risk | List closed alerts in the digest so a wrongly closed one is caught; `handled` cannot be verified by the CLI and closes every open alert on the thread | review of PR #15 (pullrequestreview-6054123112) | S | high | reviewer | open |
-| S23 | fix | Snoozed alerts cannot be closed, so one handled in T3 still reminds when the snooze ends | src/commands/alert.ts:97, src/commands/state.ts:17; review of PR #15 | S | med | reviewer | open |
+| S22 | risk | List closed alerts in the digest so a wrongly closed one is caught; `handled` cannot be verified by the CLI and closes every open alert on the thread | review of PR #15 (pullrequestreview-6054123112) | S | high | reviewer | accepted → 0013 |
+| S23 | fix | Snoozed alerts cannot be closed, so one handled in T3 still reminds when the snooze ends | src/commands/alert.ts:97, src/commands/state.ts:17; review of PR #15 | S | med | reviewer | accepted → 0013 |
 | S24 | improvement | Check `answered` against the pending requests; close a deleted thread's merge alert from GitHub alone; rename `telegramClosureText` (it is a flag) | prompts/sweep.md:211; review of PR #15 | S | low | reviewer | open |
 | S18 | improvement | Decide how a plain Telegram `Y`/`N` (not a reply to an alert) is handled, and what `Y` does on an attention alert that has a recommendation; today both do nothing useful | Trial sweep 3, 2026-11-24: audit entries inbound.unknown ×2 and inbound.yes "no proposed action"; the sweep thread has asked Shaun both questions | M | high | lead | accepted → 0007 |
 | S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | new |
@@ -67,6 +68,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0013 proposed→dispatched — Shaun chose "merge, then add digest listing"; S22 and S23 accepted
+2026-11-25 0012 ready→merged→closed — Shaun approved; squash-merged PR #15 at 2091369; main: 285 tests pass, tsc clean
 2026-11-25 0012 in-review→ready — review r1 approve at a4d3a18 (pullrequestreview-6054123112), no blocking findings; residual risk: a misled sweep can close an alert the owner still needs (loses a notification, never approves); asked Shaun to approve the merge
 2026-11-25 0012 dispatched→in-review — PR #15 at a4d3a18, 285 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0012-review-r1)
 2026-11-25 0012 proposed→dispatched — Shaun asked for sent alerts to be updated when he approves in T3; 20 alerts open in state; spec section added
