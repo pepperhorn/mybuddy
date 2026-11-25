@@ -11,7 +11,7 @@ Next ID: 0017
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0014 | [quick] CI runs the tests and type check on every PR and keeps the log (S26) | dispatched | child 0014-impl-r1 | codex/gpt-6.2-sol | orch/0014-ci |  |  |  | — | — | docs/handoffs/2026-11-25-0014-ci--lead-to-codex.md | 2026-11-25 |
+| 0014 | [quick] Local CI: one command runs the checks, keeps the log, and reports to the PR (S26) | dispatched | child 0014-impl-r1 | codex/gpt-6.2-sol | orch/0014-ci |  |  |  | — | — | docs/handoffs/2026-11-25-0014-ci--lead-to-codex.md | 2026-11-25 |
 | 0015 | [quick] Reconcile markers: the prompt names the separator and the parser accepts spaces (S16) | dispatched | child 0015-impl-r1 | codex/gpt-6.2-sol | orch/0015-marker-separator |  |  |  | — | — | docs/handoffs/2026-11-25-0015-marker-separator--lead-to-codex.md | 2026-11-25 |
 | 0016 | [quick] Repeated urgent text alerts are sent once an hour, not every sweep (S15) | dispatched | child 0016-impl-r1 | codex/gpt-6.2-sol | orch/0016-urgent-dedupe |  |  |  | — | — | docs/handoffs/2026-11-25-0016-urgent-dedupe--lead-to-codex.md | 2026-11-25 |
 
@@ -73,6 +73,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0014 brief revised — Shaun: "switch to local ci"; no GitHub Actions workflow; `bun run ci` with a kept log and an optional commit status; running implementer steered to the revised handoff
 2026-11-25 0014, 0015, 0016 proposed→dispatched — Shaun: "Go for rest" on the three suggested next steps (S26 CI, S16 marker separator, S15 urgent de-duplication); disjoint files, dispatched in parallel
 2026-11-25 0013 in-review→merged→closed — review r1 approve at 0b526ff (pullrequestreview-6054577608), no blocking findings; squash-merged PR #16 at 4007b2b; main: first run 1 fail of 287, next 10 runs all pass; tsc clean
 2026-11-25 first sweep after 0012: 7 stale alerts closed (5 merged, confirmed with GitHub; 2 handled); 14 still open
