@@ -5,12 +5,15 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0017
+Next ID: 0020
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0017 | [quick] A damaged urgent-dedupe record no longer stops the state file loading (S27) | dispatched | child 0017-impl-r1 | codex/gpt-6.2-sol | orch/0017-dedupe-record-tolerant |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0017-dedupe-record-tolerant--lead-to-codex.md | 2026-11-25 |
+| 0018 | [quick] A tap that needs an answer in words gets an accurate receipt (S20) | dispatched | child 0018-impl-r1 | codex/gpt-6.2-sol | orch/0018-tap-receipt-wording |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0018-tap-receipt-wording--lead-to-codex.md | 2026-11-25 |
+| 0019 | [quick] Closing an alert records it before editing Telegram (S25) | dispatched | child 0019-impl-r1 | codex/gpt-6.2-sol | orch/0019-close-audit-order |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0019-close-audit-order--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
@@ -43,14 +46,14 @@ Next ID: 0017
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Risk | Way | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | S19 | risk | Inbound resolves an alert before the thread send is confirmed, so a failed send cannot be retried with `y` (deny path has the same gap) | PR #10 review r1 (pullrequestreview-6034091749); src/commands/inbound.ts | S | medium | reviewer | med | two-way | new |
-| S20 | fix | A button tap that ends with "answer in words" gets the receipt "#id was already handled" although the alert stays open | src/commands/inbound.ts:66-69; review of PR #14 (pullrequestreview-6048190087) | S | low | reviewer | low | two-way | new |
+| S20 | fix | A button tap that ends with "answer in words" gets the receipt "#id was already handled" although the alert stays open | src/commands/inbound.ts:66-69; review of PR #14 (pullrequestreview-6048190087) | S | low | reviewer | low | two-way | accepted → 0018 |
 | S21 | fix | A button tap on a snoozed alert answers "Already handled" and does nothing, while a typed `y` reply to the same message still acts | review of PR #13 | S | low | reviewer | high | two-way | needs Shaun |
 | S22 | risk | List closed alerts in the digest so a wrongly closed one is caught; `handled` cannot be verified by the CLI and closes every open alert on the thread | review of PR #15 (pullrequestreview-6054123112) | S | high | reviewer | — | — | done (PR #16) |
 | S23 | fix | Snoozed alerts cannot be closed, so one handled in T3 still reminds when the snooze ends | src/commands/alert.ts:97, src/commands/state.ts:17; review of PR #15 | S | med | reviewer | — | — | done (PR #16) |
 | S24 | improvement | Check `answered` against the pending requests; close a deleted thread's merge alert from GitHub alone; rename `telegramClosureText` (it is a flag) | prompts/sweep.md:211; review of PR #15 | S | low | reviewer | med | two-way | new |
-| S25 | fix | `buddy alert close` writes its audit entry after the Telegram edit; a crash during the edit leaves a closed alert that never reaches the digest | review of PR #16 (pullrequestreview-6054577608) | S | low | reviewer | low | two-way | new |
+| S25 | fix | `buddy alert close` writes its audit entry after the Telegram edit; a crash during the edit leaves a closed alert that never reaches the digest | review of PR #16 (pullrequestreview-6054577608) | S | low | reviewer | low | two-way | accepted → 0019 |
 | S26 | risk | An intermittent test failure: 1 of 287 failed once on main at 4007b2b (run took 15 s under load), then 10 clean runs; the failing test name was not captured. Likely timing-sensitive. Capture it with a repeat run under load, or add CI that keeps the log | this session, 2026-11-25 | S | med | lead | — | — | done (PR #19); the flaky test itself is still unidentified |
-| S27 | fix | A malformed urgent-dedupe record makes the whole state file fail to load, which stops the gates; drop a bad record on load instead. Also include the running repeat count in the "suppressed" output | src/core/state.ts:50; review of PR #18 (pullrequestreview-6055003629) | S | med | reviewer | low | two-way | new |
+| S27 | fix | A malformed urgent-dedupe record makes the whole state file fail to load, which stops the gates; drop a bad record on load instead. Also include the running repeat count in the "suppressed" output | src/core/state.ts:50; review of PR #18 (pullrequestreview-6055003629) | S | med | reviewer | low | two-way | accepted → 0017 |
 | S28 | fix | `bun run ci --report` can wrongly refuse when the branch containing HEAD has not been fetched locally; a failed run's status could include the fail count | review of PR #19 (pullrequestreview-6055082940) | S | low | reviewer | low | two-way | new |
 | S18 | improvement | Decide how a plain Telegram `Y`/`N` (not a reply to an alert) is handled, and what `Y` does on an attention alert that has a recommendation; today both do nothing useful | Trial sweep 3, 2026-11-24: audit entries inbound.unknown ×2 and inbound.yes "no proposed action"; the sweep thread has asked Shaun both questions | M | high | lead | — | — | accepted → 0007 |
 | S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | — | — | done (PR #17) |
@@ -75,6 +78,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0017, 0018, 0019 proposed→dispatched — self-started under AGENTS.md §5a (S27, S20, S25: all low risk, two-way); disjoint files
 2026-11-25 rule added to AGENTS.md §5a: Shaun's explicit request counts as approval to merge once green, whatever the risk rating (his answer on PR #19)
 2026-11-25 0014 ready→merged→closed — Shaun approved; squash-merged PR #19 at a1aa14e; `bun run ci` on main: 309 pass, tsc clean; verify command is now `bun run ci`
 2026-11-25 0014 in-review→ready — review r1 approve at c60bff0 (pullrequestreview-6055082940), no blocking findings; asked Shaun to approve the merge
