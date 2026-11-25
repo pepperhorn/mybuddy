@@ -43,3 +43,5 @@ bun run ci
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+
+I’ll implement local CI with retained logs and failing test names, and verify the optional status on the pushed branch. The Actions draft was never committed or pushed. No open questions.

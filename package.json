@@ -7,6 +7,7 @@
     "buddy": "bin/buddy"
   },
   "scripts": {
+    "ci": "bun --no-env-file scripts/ci.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
   },
