@@ -37,3 +37,5 @@ bun test && bunx tsc --noEmit
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+
+I’ll add one secret-free Linux CI job for draft and ready PRs and pushes to main, retain Bun test output, and verify the draft PR run. Scope is the workflow, one README sentence, and the 0014 handoffs. No open questions.
