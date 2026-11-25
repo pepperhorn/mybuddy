@@ -3,7 +3,7 @@
 - Date: 2026-11-25 · Type: return · Outcome: done
 - Brief: [0018 dispatch](2026-11-25-0018-tap-receipt-wording--lead-to-codex.md) · Spec: [0001](../specs/0001-thread-supervisor.md) · No separate plan
 - Branch: `orch/0018-tap-receipt-wording` · Worktree: `t3-aa7a870c-5ee19e27a2e35de1`
-- PR: Pending draft creation against `main`
+- PR: [#21](https://github.com/pepperhorn/mybuddy/pull/21) (draft against `main`)
 
 ## Goal and scope
 
