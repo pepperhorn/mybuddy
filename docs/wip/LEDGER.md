@@ -11,7 +11,7 @@ Next ID: 0014
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0013 | [quick] The digest lists alerts the sweep closed, and snoozed alerts can be closed (S22, S23) | dispatched | child 0013-impl-r1 | codex/gpt-6.2-sol | orch/0013-digest-lists-closures |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0013-digest-lists-closures--lead-to-codex.md | 2026-11-25 |
+| 0013 | [quick] The digest lists alerts the sweep closed, and snoozed alerts can be closed (S22, S23) | in-review | review 0013-review-r1 | codex/gpt-6.2-sol | orch/0013-digest-lists-closures | [#16](https://github.com/pepperhorn/mybuddy/pull/16) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0013-digest-lists-closures--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
@@ -68,6 +68,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0013 dispatched→in-review — PR #16 at 0b526ff, 287 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0013-review-r1)
 2026-11-25 0013 proposed→dispatched — Shaun chose "merge, then add digest listing"; S22 and S23 accepted
 2026-11-25 0012 ready→merged→closed — Shaun approved; squash-merged PR #15 at 2091369; main: 285 tests pass, tsc clean
 2026-11-25 0012 in-review→ready — review r1 approve at a4d3a18 (pullrequestreview-6054123112), no blocking findings; residual risk: a misled sweep can close an alert the owner still needs (loses a notification, never approves); asked Shaun to approve the merge
