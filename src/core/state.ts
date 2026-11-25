@@ -47,6 +47,11 @@ const schema = z.looseObject({
   threads: z.preprocess(recordEntries, z.array(z.tuple([z.string(), thread]))),
   alerts: z.preprocess(recordEntries, z.array(z.tuple([alertId, alert]))),
   heldAlerts: z.array(alertId),
+  recentUrgentTexts: z.array(z.strictObject({
+    hash: z.string().regex(/^[0-9a-f]{64}$/),
+    sentAt: z.iso.datetime(),
+    suppressed: z.int().nonnegative(),
+  })).max(20).optional(),
 }).refine((s) => s.alerts.every(([id, entry]) => id === entry.id), {
   message: "Alert keys must match their ids",
   path: ["alerts"],

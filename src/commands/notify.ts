@@ -205,13 +205,49 @@ async function commitNotification(fn: (state: State) => Promise<Notification>, r
   return { exit: 0, out };
 }
 
+async function notifyUrgentText(text: string, send: SendMessage, now?: Date): Promise<CommandResult> {
+  const hash = createHash("sha256").update(text).digest("hex");
+  const deliver = async (message: string): Promise<CommandResult> => ({ exit: 0, out: await send(message) });
+  let delivery: Promise<CommandResult> | undefined;
+  try {
+    return await withState(async (s): Promise<CommandResult> => {
+      const recent = s.recentUrgentTexts ?? [];
+      const prior = recent.find((entry) => entry.hash === hash);
+      if (prior) {
+        const elapsed = (now ?? new Date()).getTime() - Date.parse(prior.sentAt);
+        if (elapsed >= 0 && elapsed < 3_600_000) {
+          prior.suppressed++;
+          return { exit: 0, out: { sent: false, suppressed: true } };
+        }
+      }
+      const suffix = prior?.suppressed
+        ? ` (repeated ${prior.suppressed} ${prior.suppressed === 1 ? "time" : "times"} since ${prior.sentAt.slice(11, 16)} UTC)`
+        : "";
+      const message = text.length + suffix.length <= TELEGRAM_TEXT_LIMIT ? text + suffix : text;
+      delivery = deliver(message);
+      const result = await delivery;
+      s.recentUrgentTexts = [
+        ...recent.filter((entry) => entry.hash !== hash),
+        { hash, sentAt: (now ?? new Date()).toISOString(), suppressed: 0 },
+      ].slice(-20);
+      return result;
+    });
+  } catch {
+    // Fail open on state errors, but don't retry a Telegram attempt.
+    return delivery ?? deliver(text);
+  }
+}
+
 export async function run(
   args: string[],
   deps: { policy?: Policy; now?: Date; send?: SendMessage; removeKeyboard?: RemoveKeyboard } = {},
 ): Promise<CommandResult> {
   const send = deps.send ?? sendMessage;
   const remove = deps.removeKeyboard ?? removeKeyboard;
-  if (args[0] === "--text" && args.length === 2) return { exit: 0, out: await send(args[1]) };
+  if (args[0] === "--text" && args.length === 2) {
+    const text = args[1];
+    return text.startsWith("Urgent:") ? notifyUrgentText(text, send, deps.now) : { exit: 0, out: await send(text) };
+  }
 
   const isFlush = args.length === 1 && args[0] === "--flush";
   const policy = deps.policy ?? loadPolicy();

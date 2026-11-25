@@ -40,3 +40,4 @@ bun test && bunx tsc --noEmit
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+I’ll group identical `Urgent:` texts by hash for 60 minutes after a successful send, count skipped sends, and report that count on the next delivery. Other confirmations stay unchanged. Urgent delivery bypasses pause and falls back to sending if state is unavailable. I’ll verify with fake Telegram and isolated state. No open questions.
