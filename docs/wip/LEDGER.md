@@ -11,13 +11,13 @@ Next ID: 0020
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0018 | [quick] A tap that needs an answer in words gets an accurate receipt (S20) | in-review | review 0018-review-r1 | codex/gpt-6.2-sol | orch/0018-tap-receipt-wording | [#21](https://github.com/pepperhorn/mybuddy/pull/21) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0018-tap-receipt-wording--lead-to-codex.md | 2026-11-25 |
 | 0019 | [quick] Closing an alert records it before editing Telegram (S25) | in-review | review 0019-review-r1 | codex/gpt-6.2-sol | orch/0019-close-audit-order | [#22](https://github.com/pepperhorn/mybuddy/pull/22) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0019-close-audit-order--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0018 | [quick] A tap that needs an answer in words gets an accurate receipt (S20) | [#21](https://github.com/pepperhorn/mybuddy/pull/21) | 2026-11-25 (21fc0e4) | 1 review round; self-started under §5a (low, two-way); 64 changed lines, approve; `bun run ci` on main: 315 pass, tsc clean |
 | 0017 | [quick] A damaged urgent-dedupe record no longer stops the state file loading (S27) | [#20](https://github.com/pepperhorn/mybuddy/pull/20) | 2026-11-25 (f6ed2b0) | 1 review round; self-started under §5a (low, two-way); 74 changed lines, approve; `bun run ci` on main: 313 pass, tsc clean |
 | 0014 | [quick] Local CI: one command runs the checks, keeps the log, and reports to the PR (S26) | [#19](https://github.com/pepperhorn/mybuddy/pull/19) | 2026-11-25 (a1aa14e) | 1 review round; Shaun approved the merge; `bun run ci` on main: 309 pass, tsc clean |
 | 0016 | [quick] Repeated urgent text alerts are sent once an hour, not every sweep (S15) | [#18](https://github.com/pepperhorn/mybuddy/pull/18) | 2026-11-25 (46a32cb) | 1 review round; merged under §5a (180 changed lines, approve; Shaun accepted S15); verify passes on main (301 tests) |
@@ -46,7 +46,7 @@ Next ID: 0020
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Risk | Way | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | S19 | risk | Inbound resolves an alert before the thread send is confirmed, so a failed send cannot be retried with `y` (deny path has the same gap) | PR #10 review r1 (pullrequestreview-6034091749); src/commands/inbound.ts | S | medium | reviewer | med | two-way | new |
-| S20 | fix | A button tap that ends with "answer in words" gets the receipt "#id was already handled" although the alert stays open | src/commands/inbound.ts:66-69; review of PR #14 (pullrequestreview-6048190087) | S | low | reviewer | low | two-way | accepted → 0018 |
+| S20 | fix | A button tap that ends with "answer in words" gets the receipt "#id was already handled" although the alert stays open | src/commands/inbound.ts:66-69; review of PR #14 (pullrequestreview-6048190087) | S | low | reviewer | low | two-way | done (PR #21) |
 | S21 | fix | A button tap on a snoozed alert answers "Already handled" and does nothing, while a typed `y` reply to the same message still acts | review of PR #13 | S | low | reviewer | high | two-way | needs Shaun |
 | S22 | risk | List closed alerts in the digest so a wrongly closed one is caught; `handled` cannot be verified by the CLI and closes every open alert on the thread | review of PR #15 (pullrequestreview-6054123112) | S | high | reviewer | — | — | done (PR #16) |
 | S23 | fix | Snoozed alerts cannot be closed, so one handled in T3 still reminds when the snooze ends | src/commands/alert.ts:97, src/commands/state.ts:17; review of PR #15 | S | med | reviewer | — | — | done (PR #16) |
@@ -78,6 +78,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0018 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #21 at 21fc0e4; main: 315 pass, tsc clean
 2026-11-25 0017 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #20 at f6ed2b0; main: 313 pass, tsc clean
 2026-11-25 0019 dispatched→in-review — PR #22 at d69f946, local-ci passed (314 tests); review delegated to claudeAgent/claude-opus-5-5 (0019-review-r1)
 2026-11-25 0019 draft PR #22 opened by the implementer; still waiting on its final message

@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** a1aa14e (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Review of PR #14 (https://github.com/pepperhorn/mybuddy/pull/14#pullrequestreview-6048190087): when a button tap ends with "reply with the answer in words" (a question alert with no saved answer, or an attention alert with no recommendation), the receipt says "👍 Got it. #id was already handled." (`src/commands/inbound.ts:66-69`), but the alert stays open and the final reply then asks for text. The receipt is wrong.
