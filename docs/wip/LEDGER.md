@@ -11,7 +11,7 @@ Next ID: 0023
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0020 | [quick] Tests stop timing out when the machine is busy (S30) | dispatched | child 0020-impl-r1 | codex/gpt-6.2-sol | orch/0020-test-timeouts | [#25](https://github.com/pepperhorn/mybuddy/pull/25) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0020-test-timeouts--lead-to-codex.md | 2026-11-25 |
+| 0020 | [quick] Tests stop timing out when the machine is busy (S30) | in-review | review 0020-review-r1 | codex/gpt-6.2-sol | orch/0020-test-timeouts | [#25](https://github.com/pepperhorn/mybuddy/pull/25) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0020-test-timeouts--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
@@ -84,6 +84,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0020 dispatched→in-review — PR #25 at 02f02a9, local-ci passed (320 tests), 10 loaded runs passed per the implementer; review delegated (0020-review-r1)
 2026-11-25 0020 draft PR #25 opened by the implementer; still waiting on its final message
 2026-11-25 0021 in-review→merged→closed — review r1 approve at 2c20d0d (pullrequestreview-6055713376), no blocking findings, local-ci green on the reviewed head; squash-merged PR #24 at 1ae62d5; main CI: two runs failed on 5 s timeouts under load (logs kept), failing files pass alone; clean full run owed after 0020
 2026-11-25 0021 dispatched→in-review — PR #24 at 2c20d0d, local-ci passed (320 tests); lead answered one implementer question (generic receipt kept for unrecognised messages); review delegated (0021-review-r1)
