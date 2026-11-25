@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** afd2ba6 (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Tests fail intermittently on this machine. Review of PR #22 (https://github.com/pepperhorn/mybuddy/pull/22#pullrequestreview-6055444872) caught it: with a load average of about 35 (many agents running), two telegram-suite tests and one gate test hit Bun's default 5 s per-test timeout; each passes alone in about 1 s. Earlier, one of 287 tests failed once on main and passed in the next 10 runs. Find which tests are slow and why, and make the suite reliable under load without hiding real hangs.
