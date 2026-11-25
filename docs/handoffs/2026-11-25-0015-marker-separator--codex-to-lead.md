@@ -4,7 +4,7 @@
 - **Type:** return · **Ledger:** 0015 · **Outcome:** done
 - **Context:** [Dispatch](2026-11-25-0015-marker-separator--lead-to-codex.md) · [Supervisor spec](../specs/0001-thread-supervisor.md#sweep) · GBrain `projects/mybuddy`
 - **Branch:** `orch/0015-marker-separator` · **Worktree:** created by T3 · **Implementation:** `d5823a8` (base `529c55a`)
-- **PR:** Draft pending creation against `main`
+- **PR:** [Draft #17](https://github.com/pepperhorn/mybuddy/pull/17) against `main`
 
 ## Scope and acceptance
 
