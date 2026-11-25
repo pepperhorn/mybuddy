@@ -12,12 +12,12 @@ Next ID: 0023
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0020 | [quick] Tests stop timing out when the machine is busy (S30) | dispatched | child 0020-impl-r1 | codex/gpt-6.2-sol | orch/0020-test-timeouts |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0020-test-timeouts--lead-to-codex.md | 2026-11-25 |
-| 0021 | [quick] A tap with a wrong code is told it was ignored, not "already handled" (S29) | in-review | review 0021-review-r1 | codex/gpt-6.2-sol | orch/0021-forged-tap-receipt | [#24](https://github.com/pepperhorn/mybuddy/pull/24) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0021-forged-tap-receipt--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0021 | [quick] A tap with a wrong code is told it was ignored, not "already handled" (S29) | [#24](https://github.com/pepperhorn/mybuddy/pull/24) | 2026-11-25 (1ae62d5) | 1 review round; self-started under §5a (low, two-way); 61 changed lines, approve; `bun run ci` on main failed twice on 5 s timeouts under load (1 then 12 tests; the 0020 implementer was load-testing), the failing files pass alone (12/12 and 66/66); a clean full run on main is still owed after 0020 |
 | 0022 | [quick] `bun run ci --report` checks the remote itself and says how many tests failed (S28) | [#23](https://github.com/pepperhorn/mybuddy/pull/23) | 2026-11-25 (654e276) | 1 review round; self-started under §5a (low, two-way); 86 changed lines, approve; local-ci green on the reviewed head after a re-run (first run timed out under load); `bun run ci` on main: 324 pass; tsc clean |
 | 0019 | [quick] Closing an alert records it before editing Telegram (S25) | [#22](https://github.com/pepperhorn/mybuddy/pull/22) | 2026-11-25 (afd2ba6) | 1 review round; self-started under §5a (low, two-way); approve; `bun run ci` on main: 320 pass, tsc clean |
 | 0018 | [quick] A tap that needs an answer in words gets an accurate receipt (S20) | [#21](https://github.com/pepperhorn/mybuddy/pull/21) | 2026-11-25 (21fc0e4) | 1 review round; self-started under §5a (low, two-way); 64 changed lines, approve; `bun run ci` on main: 315 pass, tsc clean |
@@ -58,7 +58,7 @@ Next ID: 0023
 | S26 | risk | An intermittent test failure: 1 of 287 failed once on main at 4007b2b (run took 15 s under load), then 10 clean runs; the failing test name was not captured. Likely timing-sensitive. Capture it with a repeat run under load, or add CI that keeps the log | this session, 2026-11-25 | S | med | lead | — | — | done (PR #19); cause found, see S30 |
 | S27 | fix | A malformed urgent-dedupe record makes the whole state file fail to load, which stops the gates; drop a bad record on load instead. Also include the running repeat count in the "suppressed" output | src/core/state.ts:50; review of PR #18 (pullrequestreview-6055003629) | S | med | reviewer | low | two-way | done (PR #20) |
 | S28 | fix | `bun run ci --report` can wrongly refuse when the branch containing HEAD has not been fetched locally; a failed run's status could include the fail count | review of PR #19 (pullrequestreview-6055082940) | S | low | reviewer | low | two-way | done (PR #23) |
-| S29 | fix | A button tap with a forged or wrong code gets the receipt "#id was already handled" although the alert is still open; say it was ignored instead (pre-existing, pinned by a test) | review of PR #21 (pullrequestreview-6055374076) | S | low | reviewer | low | two-way | accepted → 0021 |
+| S29 | fix | A button tap with a forged or wrong code gets the receipt "#id was already handled" although the alert is still open; say it was ignored instead (pre-existing, pinned by a test) | review of PR #21 (pullrequestreview-6055374076) | S | low | reviewer | low | two-way | done (PR #24) |
 | S30 | fix | The intermittent test failures are 5 s timeouts under machine load: with load average about 35 the reviewer saw 2 telegram-suite tests and 1 gate test time out, each passing alone in about 1 s. Raise the per-test timeout for the slow suites or cut what makes them slow | review of PR #22 (pullrequestreview-6055444872) | S | med | reviewer | low | two-way | accepted → 0020 |
 | S31 | improvement | Type the new `closureAuditId` alert field in `src/core/types.ts` and `state.ts`; keep the edit-result audit entry's closure id out of the readable `saw` field | review of PR #22 | S | low | reviewer | low | two-way | new |
 | S18 | improvement | Decide how a plain Telegram `Y`/`N` (not a reply to an alert) is handled, and what `Y` does on an attention alert that has a recommendation; today both do nothing useful | Trial sweep 3, 2026-11-24: audit entries inbound.unknown ×2 and inbound.yes "no proposed action"; the sweep thread has asked Shaun both questions | M | high | lead | — | — | accepted → 0007 |
@@ -84,6 +84,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0021 in-review→merged→closed — review r1 approve at 2c20d0d (pullrequestreview-6055713376), no blocking findings, local-ci green on the reviewed head; squash-merged PR #24 at 1ae62d5; main CI: two runs failed on 5 s timeouts under load (logs kept), failing files pass alone; clean full run owed after 0020
 2026-11-25 0021 dispatched→in-review — PR #24 at 2c20d0d, local-ci passed (320 tests); lead answered one implementer question (generic receipt kept for unrecognised messages); review delegated (0021-review-r1)
 2026-11-25 0022 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #23 at 654e276; main: 324 pass; tsc clean
 2026-11-25 0021 draft PR #24 opened by the implementer; still waiting on its final message

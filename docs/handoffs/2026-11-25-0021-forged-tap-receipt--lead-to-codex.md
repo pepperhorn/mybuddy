@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** afd2ba6 (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Review of PR #21 (https://github.com/pepperhorn/mybuddy/pull/21#pullrequestreview-6055374076): a button tap whose alert code does not verify is answered "Ignored" on the callback, but the visible receipt says "👍 Got it. #id was already handled." while the alert is still open. An existing test pins this. Make the receipt truthful.
