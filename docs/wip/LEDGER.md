@@ -5,12 +5,14 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0024
+Next ID: 0026
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0024 | [quick] The test setup fails loudly when a test file would miss its protections (S33) | dispatched | child 0024-impl-r1 | codex/gpt-6.2-sol | orch/0024-test-setup-strict |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0024-test-setup-strict--lead-to-codex.md | 2026-11-25 |
+| 0025 | [quick] The sweep closes a question alert as answered only when its request is no longer pending (S24) | dispatched | child 0025-impl-r1 | codex/gpt-6.2-sol | orch/0025-close-answered-check |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0025-close-answered-check--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
@@ -49,12 +51,12 @@ Next ID: 0024
 
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Risk | Way | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| S19 | risk | Inbound resolves an alert before the thread send is confirmed, so a failed send cannot be retried with `y` (deny path has the same gap) | PR #10 review r1 (pullrequestreview-6034091749); src/commands/inbound.ts | S | medium | reviewer | med | two-way | new |
+| S19 | risk | Inbound resolves an alert before the thread send is confirmed, so a failed send cannot be retried with `y` (deny path has the same gap) | PR #10 review r1 (pullrequestreview-6034091749); src/commands/inbound.ts | S | medium | reviewer | high | two-way | needs Shaun |
 | S20 | fix | A button tap that ends with "answer in words" gets the receipt "#id was already handled" although the alert stays open | src/commands/inbound.ts:66-69; review of PR #14 (pullrequestreview-6048190087) | S | low | reviewer | low | two-way | done (PR #21) |
 | S21 | fix | A button tap on a snoozed alert answers "Already handled" and does nothing, while a typed `y` reply to the same message still acts | review of PR #13 | S | low | reviewer | high | two-way | needs Shaun |
 | S22 | risk | List closed alerts in the digest so a wrongly closed one is caught; `handled` cannot be verified by the CLI and closes every open alert on the thread | review of PR #15 (pullrequestreview-6054123112) | S | high | reviewer | — | — | done (PR #16) |
 | S23 | fix | Snoozed alerts cannot be closed, so one handled in T3 still reminds when the snooze ends | src/commands/alert.ts:97, src/commands/state.ts:17; review of PR #15 | S | med | reviewer | — | — | done (PR #16) |
-| S24 | improvement | Check `answered` against the pending requests; close a deleted thread's merge alert from GitHub alone; rename `telegramClosureText` (it is a flag) | prompts/sweep.md:211; review of PR #15 | S | low | reviewer | med | two-way | new |
+| S24 | improvement | Check `answered` against the pending requests; close a deleted thread's merge alert from GitHub alone; rename `telegramClosureText` (it is a flag) | prompts/sweep.md:211; review of PR #15 | S | low | reviewer | med | two-way | accepted → 0025 |
 | S25 | fix | `buddy alert close` writes its audit entry after the Telegram edit; a crash during the edit leaves a closed alert that never reaches the digest | review of PR #16 (pullrequestreview-6054577608) | S | low | reviewer | low | two-way | done (PR #22) |
 | S26 | risk | An intermittent test failure: 1 of 287 failed once on main at 4007b2b (run took 15 s under load), then 10 clean runs; the failing test name was not captured. Likely timing-sensitive. Capture it with a repeat run under load, or add CI that keeps the log | this session, 2026-11-25 | S | med | lead | — | — | done (PR #19); cause found, see S30 |
 | S27 | fix | A malformed urgent-dedupe record makes the whole state file fail to load, which stops the gates; drop a bad record on load instead. Also include the running repeat count in the "suppressed" output | src/core/state.ts:50; review of PR #18 (pullrequestreview-6055003629) | S | med | reviewer | low | two-way | done (PR #20) |
@@ -63,7 +65,7 @@ Next ID: 0024
 | S30 | fix | The intermittent test failures are 5 s timeouts under machine load: with load average about 35 the reviewer saw 2 telegram-suite tests and 1 gate test time out, each passing alone in about 1 s. Raise the per-test timeout for the slow suites or cut what makes them slow | review of PR #22 (pullrequestreview-6055444872) | S | med | reviewer | low | two-way | done (PR #25) |
 | S31 | improvement | Type the new `closureAuditId` alert field in `src/core/types.ts` and `state.ts`; keep the edit-result audit entry's closure id out of the readable `saw` field | review of PR #22 | S | low | reviewer | low | two-way | new |
 | S32 | risk | A timed-out test keeps running after cleanup; with `MYBUDDY_STATE_DIR` unset its writes go to the live state folder, and they can also corrupt the next test's folder | review of PR #25 (pullrequestreview-6055969426); live folder checked clean 2026-11-25 | S | high | reviewer | low | two-way | done (PR #26) |
-| S33 | improvement | `tests/setup.ts` rewrites test files as they load to apply the 30 s timeout (Bun 1.4.4 ignores `[test] timeout`); covers only `.ts` files and may break on a Bun upgrade; a test file whose `bun:test` import is written differently silently misses the state-folder protection, so the plugin should throw in that case (review of PR #26). Revisit when Bun honours the setting | tests/setup.ts:7; review of PR #25 | S | low | reviewer | low | two-way | new |
+| S33 | improvement | `tests/setup.ts` rewrites test files as they load to apply the 30 s timeout (Bun 1.4.4 ignores `[test] timeout`); covers only `.ts` files and may break on a Bun upgrade; a test file whose `bun:test` import is written differently silently misses the state-folder protection, so the plugin should throw in that case (review of PR #26). Revisit when Bun honours the setting | tests/setup.ts:7; review of PR #25 | S | low | reviewer | low | two-way | accepted → 0024 |
 | S18 | improvement | Decide how a plain Telegram `Y`/`N` (not a reply to an alert) is handled, and what `Y` does on an attention alert that has a recommendation; today both do nothing useful | Trial sweep 3, 2026-11-24: audit entries inbound.unknown ×2 and inbound.yes "no proposed action"; the sweep thread has asked Shaun both questions | M | high | lead | — | — | accepted → 0007 |
 | S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | — | — | done (PR #17) |
 | S17 | improvement | Tests should tie the `--kind` and `--action` lists in the prompts to the code in both directions | PR #8 review r1; tests/inbound/prompts.test.ts | S | low | reviewer | low | two-way | new |
@@ -87,6 +89,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0024, 0025 proposed→dispatched — self-started under §5a (S33 low, S24 med; both two-way); disjoint files
+2026-11-25 S19 re-rated med→high (it changes when inbound resolves an alert, which is part of the owner approval path); needs Shaun
 2026-11-25 0023 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #26 at d54e854; main: 325 pass; tsc clean
 2026-11-25 0023 dispatched→in-review — PR #26 at e59f5c9, local-ci passed (325 tests); review delegated (0023-review-r1)
 2026-11-25 0023 proposed→dispatched — self-started under §5a (S32: low risk, two-way, tests only; protects the live state folder)
