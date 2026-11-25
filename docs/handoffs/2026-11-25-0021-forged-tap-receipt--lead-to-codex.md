@@ -34,3 +34,5 @@ bun run ci
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+
+Ack: I will correct the visible receipt for refused taps within the owned files, without changing proof, gates, state transitions or final replies. Tests will use fake dependencies and isolated state. No open questions.
