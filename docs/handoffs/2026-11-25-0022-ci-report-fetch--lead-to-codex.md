@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** afd2ba6 (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Review of PR #19 (https://github.com/pepperhorn/mybuddy/pull/19#pullrequestreview-6055082940): the "HEAD is on GitHub" check in `scripts/ci.ts` can wrongly refuse to report when the branch containing HEAD has not been fetched locally, and a failed run's status says only "tests failed".
