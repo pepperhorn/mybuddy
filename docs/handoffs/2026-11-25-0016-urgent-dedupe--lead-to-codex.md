@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** 4007b2b (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 `buddy notify --text <message>` sends straight to Telegram with no de-duplication (`src/commands/notify.ts`, the `--text` branch at the top of `run`). The prompts use it for urgent failures ("Urgent: Mybuddy sweep stopped after a command failed. Check the audit log."). With the sweep on a 10-minute schedule, a failure that persists messages Shaun every 10 minutes (ledger S15, from the review of PR #7). The same command also carries ordinary confirmations from the inbound task, which must never be suppressed.
