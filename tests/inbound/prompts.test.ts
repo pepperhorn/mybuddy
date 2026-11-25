@@ -117,10 +117,17 @@ test("sweep checks open alerts after reconciliation and before acting or flushin
   expect(sweep).toMatch(/buddy reconcile --thread[\s\S]*5\. Check the thread's open alerts[\s\S]*6\. Choose one disposition/);
   expect(sweep).toContain("buddy alert close --thread <threadId> --alert <id> --reason <reason>");
   expect(sweep).toMatch(/try `merged`[\s\S]*`closed` or `superseded`[\s\S]*rechecks GitHub/);
-  expect(sweep).toMatch(/`answered`[\s\S]*`requestIds` array\s+without the alert's exact `requestId`/);
+  const answer = sweep.slice(sweep.indexOf('with `action: "answer"`'), sweep.indexOf("If those checks")).replace(/\s+/g, " ");
+  expect(answer).toContain('`t3_pending_request` with `action: "list"` for this thread');
+  expect(answer).toContain("valid `requestIds` array, leave this alert open and skip to the next alert");
+  expect(answer).toContain("only if the alert has a stored `requestId` and that exact ID is absent from the list");
+  expect(answer).toContain("buddy alert close --thread <threadId> --alert <id> --reason answered --request <requestId>");
   expect(sweep).toMatch(/`handled` only if[\s\S]*`user_message` created by the user[\s\S]*strictly later[\s\S]*does not start with `\[mybuddy #`/);
   expect(sweep).toMatch(/On `paused: true`, stop the sweep/);
   expect(sweep).toMatch(/unchecked groups from `openAlerts`[\s\S]*settled, snoozed[\s\S]*Do not run a disposition or advance positions[\s\S]*buddy notify --flush/);
+  const fallback = sweep.slice(sweep.indexOf("8. Before flushing"), sweep.indexOf("\n9."));
+  expect(fallback).toContain("buddy alert close --thread <threadId> --alert <id> --reason merged --missing-thread");
+  expect(fallback).toMatch(/Retry once with `closed` only if[\s\S]*Never use `superseded`, `answered`, or `handled`/);
 });
 
 test("sweep reserves inbound for the webhook task and the runbook states the trust boundary", async () => {

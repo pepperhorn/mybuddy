@@ -146,13 +146,31 @@ test.each([
   await notify([...alertArgs().slice(0, -1), oldHead], options());
   const [id] = Object.keys((await readState()).alerts);
   let footer: string | undefined;
-  const result = await alertCommand([...closing, reason], {
+  const fallback = reason === "superseded" ? [] : ["--alert", id, "--missing-thread"];
+  const result = await alertCommand([...closing, reason, ...fallback], {
     gh: github(state, merged, head), now: closedAt,
     appendAlertFooter: async (mid, text) => { expect(mid).toBe(1); footer = text; },
   });
   expect(result).toEqual({ exit: 0, out: { closed: [{ id, edited: true }], refused: [] } });
   expect(footer).toStartWith(`✅ ${label} · `);
   expect((await readState()).alerts[id].resolvedReason).toBe(reason);
+});
+
+test("missing-thread closure leaves open PRs and excluded projects alone", async () => {
+  await notify([...alertArgs().slice(0, -1), oldHead], options());
+  const before = await readState();
+  const [id] = Object.keys(before.alerts);
+  const args = [...closing, "merged", "--alert", id, "--missing-thread"];
+  const edits: number[] = [];
+  const appendAlertFooter = async (mid: number) => { edits.push(mid); };
+  expect((await alertCommand(args, { gh: github("open", false, newHead), appendAlertFooter })).exit).toBe(2);
+  let reads = 0;
+  const gh: GhRunner = async (args) => { reads++; return github("closed", true)(args); };
+  expect((await alertCommand(args, { gh, appendAlertFooter, policy: { ...policy, ignore_projects: ["studio"] } })).exit).toBe(2);
+  await expect(alertCommand([...closing, "superseded", "--alert", id, "--missing-thread"], { gh })).rejects.toThrow("Usage:");
+  expect(reads).toBe(0);
+  expect(edits).toEqual([]);
+  expect((await readState()).alerts).toEqual(before.alerts);
 });
 
 test("PR reasons refuse mismatches, bad responses and lookup failures without editing", async () => {
@@ -196,7 +214,7 @@ test("closing without an ID only closes alerts on the selected thread whose reas
     openAlerts: expect.arrayContaining([{ id: question, threadId: "thread-a", kind: "question", action: "answer",
       requestId: "req-12", sentAt: expect.any(String) }]),
   });
-  const result = await alertCommand([...closing, "answered"], { now: closedAt });
+  const result = await alertCommand([...closing, "answered", "--request", "req-12"], { now: closedAt });
   expect(result).toMatchObject({ exit: 2, out: {
     closed: [{ id: question, edited: false }, { id: snoozed, edited: false }], refused: [{ id: approval }],
   } });
@@ -207,6 +225,27 @@ test("closing without an ID only closes alerts on the selected thread whose reas
   expect(state.alerts[other].status).toBe("open");
   expect(state.alerts[snoozed].resolvedReason).toBe("answered");
   expect((await alertCommand([...closing, "merged", "--alert", approval])).exit).toBe(2);
+});
+
+test.each([
+  ["missing flag", "req-1", []],
+  ["different ID", "req-1", ["--request", "req-2"]],
+  ["blank stored ID", "", ["--request", "req-1"]],
+  ["missing stored ID", undefined, ["--request", "req-1"]],
+] as const)("answered refuses a %s without closing or editing", async (_case, requestId, flags) => {
+  const { id } = await withState((s) => Object.assign(createAlert(s, {
+    threadId: "thread-a", project: "studio", kind: "question", fingerprint: "q",
+    action: requestId === undefined ? { type: "none" } : { type: "answer", requestId },
+    telegramMessageId: 1,
+  }).alert, { telegramKeyboard: true, telegramClosureText: true }));
+  const edits: number[] = [];
+  const result = await alertCommand([...closing, "answered", "--alert", id, ...flags], {
+    appendAlertFooter: async (mid) => { edits.push(mid); },
+  });
+  expect(result.exit).toBe(2);
+  expect((await readState()).alerts[id].status).toBe("open");
+  expect(edits).toEqual([]);
+  expect(await readAudit()).toEqual([]);
 });
 
 test("a process exit before the Telegram edit leaves a digestible closure", async () => {
@@ -248,7 +287,7 @@ test("a failed footer edit stays resolved and cannot expose Telegram text or err
     expect(JSON.parse(String(request.body)).text).toContain("\n✅ Answered in T3 · ");
     return Response.json({ ok: false, description: original }, { status: 400 });
   }, () => token);
-  const result = await alertCommand([...closing, "answered"], { appendAlertFooter: api.appendAlertFooter });
+  const result = await alertCommand([...closing, "answered", "--request", "req-12"], { appendAlertFooter: api.appendAlertFooter });
   expect(result).toEqual({ exit: 0, out: { closed: [{ id, edited: false }], refused: [] } });
   expect((await readState()).alerts[id].status).toBe("resolved");
   await digest([], send);
@@ -362,7 +401,7 @@ test("CLI reports partial refusal in JSON and concurrent retries cannot close tw
       fingerprint: "a", action: { type: "approve" } }).alert.id,
   ]);
   const proc = Bun.spawnSync([
-    process.execPath, join(import.meta.dir, "../../bin/buddy"), "alert", ...closing, "answered",
+    process.execPath, join(import.meta.dir, "../../bin/buddy"), "alert", ...closing, "answered", "--request", "req",
   ], { cwd: dir, env: { MYBUDDY_STATE_DIR: dir } });
   expect(proc.exitCode).toBe(2);
   expect(JSON.parse(proc.stdout.toString())).toMatchObject({
@@ -849,7 +888,7 @@ test("a snoozed alert is listed and can close before its reminder is due", async
     s.alerts[id].snoozeUntil = "2026-11-22T06:00:00Z";
   });
   expect((await stateCommand(["status"])).out).toMatchObject({ openAlerts: [{ id }] });
-  expect((await alertCommand([...closing, "answered"])).exit).toBe(2);
+  expect((await alertCommand([...closing, "answered", "--request", "req-1"])).exit).toBe(2);
   await alertCommand([...closing, "handled"], { appendAlertFooter: async () => {} });
   await notify(["--flush"], options(closedAt));
   expect(messages).toHaveLength(1);
