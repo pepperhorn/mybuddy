@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CommandResult } from "../cli";
-import { auditAlertClosure } from "../core/audit";
+import { audit, auditAlertClosure } from "../core/audit";
 import { loadPolicy } from "../core/policy";
 import { readState, withState } from "../core/state";
 import { alertCloseLabels, alertCloseReasons, type Alert, type AlertCloseReason, type Policy } from "../core/types";
@@ -103,9 +103,9 @@ export async function run([command, ...args]: string[], deps: Deps = {}): Promis
   };
   // Read GitHub without holding the state lock. Alert action identity is fixed at creation.
   const checks = await Promise.all(candidates.map(async (a) => [a.id, await checkReason(a, closeReason, getPr)] as const));
-  const result = await withState((state) => {
+  const result = await withState(async (state) => {
     if (state.paused) return;
-    const closed: { alert: Alert; singleMessageId?: number }[] = [];
+    const closed: { alert: Alert; closureAuditId: string; singleMessageId?: number }[] = [];
     const refused: ({ id: string } & Refusal)[] = [];
     const now = deps.now ?? new Date();
     const footer = `✅ ${alertCloseLabels[closeReason]} · ${clock.format(now)}`;
@@ -121,6 +121,11 @@ export async function run([command, ...args]: string[], deps: Deps = {}): Promis
         continue;
       }
 
+      const { id: closureAuditId } = await audit({
+        threadId: alert.threadId, project: alert.project, saw: `Telegram alert #${alert.id} (${alert.kind})`,
+        did: `Resolved alert: ${closeReason}`, rule: "telegram.alert.close", outcome: "done",
+      });
+      Object.assign(alert, { closureAuditId });
       alert.status = "resolved";
       delete alert.snoozeUntil;
       alert.resolvedAt = now.toISOString();
@@ -128,7 +133,7 @@ export async function run([command, ...args]: string[], deps: Deps = {}): Promis
       const messageId = alert.telegramMessageId;
       const hasKeyboard = "telegramKeyboard" in alert && alert.telegramKeyboard === true;
       closed.push({
-        alert,
+        alert, closureAuditId,
         singleMessageId: hasKeyboard && messageId !== undefined && messageCounts.get(messageId) === 1
           ? messageId : undefined,
       });
@@ -139,7 +144,7 @@ export async function run([command, ...args]: string[], deps: Deps = {}): Promis
   });
   if (!result) return paused;
 
-  const closed = await Promise.all(result.closed.map(async ({ alert, singleMessageId }) => {
+  const closed = await Promise.all(result.closed.map(async ({ alert, closureAuditId, singleMessageId }) => {
     const id = alert.id;
     let edited = false;
     if (singleMessageId !== undefined) {
@@ -152,8 +157,8 @@ export async function run([command, ...args]: string[], deps: Deps = {}): Promis
       }
     }
     await auditAlertClosure({
-      threadId: alert.threadId, project: alert.project, saw: `Telegram alert #${id} (${alert.kind})`,
-      did: `Resolved alert: ${closeReason}`, rule: "telegram.alert.close", outcome: "done",
+      threadId: alert.threadId, project: alert.project, saw: closureAuditId,
+      did: edited ? "Telegram edited" : "Telegram not edited", rule: "telegram.alert.close.edit", outcome: "done",
     }, { id, edited });
     return { id, edited };
   }));
