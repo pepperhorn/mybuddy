@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** a1aa14e (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Review of PR #18 (https://github.com/pepperhorn/mybuddy/pull/18#pullrequestreview-6055003629): the urgent de-duplication record added in item 0016 is validated strictly (`src/core/state.ts:50`). If it is ever malformed, for example by a hand edit, the whole state file fails to load and every gate stops, although the record is only a convenience.

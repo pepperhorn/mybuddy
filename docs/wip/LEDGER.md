@@ -11,7 +11,6 @@ Next ID: 0020
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0017 | [quick] A damaged urgent-dedupe record no longer stops the state file loading (S27) | in-review | review 0017-review-r1 | codex/gpt-6.2-sol | orch/0017-dedupe-record-tolerant | [#20](https://github.com/pepperhorn/mybuddy/pull/20) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0017-dedupe-record-tolerant--lead-to-codex.md | 2026-11-25 |
 | 0018 | [quick] A tap that needs an answer in words gets an accurate receipt (S20) | in-review | review 0018-review-r1 | codex/gpt-6.2-sol | orch/0018-tap-receipt-wording | [#21](https://github.com/pepperhorn/mybuddy/pull/21) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0018-tap-receipt-wording--lead-to-codex.md | 2026-11-25 |
 | 0019 | [quick] Closing an alert records it before editing Telegram (S25) | in-review | review 0019-review-r1 | codex/gpt-6.2-sol | orch/0019-close-audit-order | [#22](https://github.com/pepperhorn/mybuddy/pull/22) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0019-close-audit-order--lead-to-codex.md | 2026-11-25 |
 
@@ -19,6 +18,7 @@ Next ID: 0020
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0017 | [quick] A damaged urgent-dedupe record no longer stops the state file loading (S27) | [#20](https://github.com/pepperhorn/mybuddy/pull/20) | 2026-11-25 (f6ed2b0) | 1 review round; self-started under §5a (low, two-way); 74 changed lines, approve; `bun run ci` on main: 313 pass, tsc clean |
 | 0014 | [quick] Local CI: one command runs the checks, keeps the log, and reports to the PR (S26) | [#19](https://github.com/pepperhorn/mybuddy/pull/19) | 2026-11-25 (a1aa14e) | 1 review round; Shaun approved the merge; `bun run ci` on main: 309 pass, tsc clean |
 | 0016 | [quick] Repeated urgent text alerts are sent once an hour, not every sweep (S15) | [#18](https://github.com/pepperhorn/mybuddy/pull/18) | 2026-11-25 (46a32cb) | 1 review round; merged under §5a (180 changed lines, approve; Shaun accepted S15); verify passes on main (301 tests) |
 | 0015 | [quick] Reconcile markers: the prompt names the separator and the parser accepts spaces (S16) | [#17](https://github.com/pepperhorn/mybuddy/pull/17) | 2026-11-25 (e685515) | 1 review round; merged under §5a (66 changed lines, approve; Shaun accepted S16); verify passes on main (292 tests) |
@@ -53,7 +53,7 @@ Next ID: 0020
 | S24 | improvement | Check `answered` against the pending requests; close a deleted thread's merge alert from GitHub alone; rename `telegramClosureText` (it is a flag) | prompts/sweep.md:211; review of PR #15 | S | low | reviewer | med | two-way | new |
 | S25 | fix | `buddy alert close` writes its audit entry after the Telegram edit; a crash during the edit leaves a closed alert that never reaches the digest | review of PR #16 (pullrequestreview-6054577608) | S | low | reviewer | low | two-way | accepted → 0019 |
 | S26 | risk | An intermittent test failure: 1 of 287 failed once on main at 4007b2b (run took 15 s under load), then 10 clean runs; the failing test name was not captured. Likely timing-sensitive. Capture it with a repeat run under load, or add CI that keeps the log | this session, 2026-11-25 | S | med | lead | — | — | done (PR #19); the flaky test itself is still unidentified |
-| S27 | fix | A malformed urgent-dedupe record makes the whole state file fail to load, which stops the gates; drop a bad record on load instead. Also include the running repeat count in the "suppressed" output | src/core/state.ts:50; review of PR #18 (pullrequestreview-6055003629) | S | med | reviewer | low | two-way | accepted → 0017 |
+| S27 | fix | A malformed urgent-dedupe record makes the whole state file fail to load, which stops the gates; drop a bad record on load instead. Also include the running repeat count in the "suppressed" output | src/core/state.ts:50; review of PR #18 (pullrequestreview-6055003629) | S | med | reviewer | low | two-way | done (PR #20) |
 | S28 | fix | `bun run ci --report` can wrongly refuse when the branch containing HEAD has not been fetched locally; a failed run's status could include the fail count | review of PR #19 (pullrequestreview-6055082940) | S | low | reviewer | low | two-way | new |
 | S18 | improvement | Decide how a plain Telegram `Y`/`N` (not a reply to an alert) is handled, and what `Y` does on an attention alert that has a recommendation; today both do nothing useful | Trial sweep 3, 2026-11-24: audit entries inbound.unknown ×2 and inbound.yes "no proposed action"; the sweep thread has asked Shaun both questions | M | high | lead | — | — | accepted → 0007 |
 | S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | — | — | done (PR #17) |
@@ -78,6 +78,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0017 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #20 at f6ed2b0; main: 313 pass, tsc clean
 2026-11-25 0019 dispatched→in-review — PR #22 at d69f946, local-ci passed (314 tests); review delegated to claudeAgent/claude-opus-5-5 (0019-review-r1)
 2026-11-25 0019 draft PR #22 opened by the implementer; still waiting on its final message
 2026-11-25 0018 dispatched→in-review — PR #21 at 6fda14f, local-ci passed (311 tests); review delegated to claudeAgent/claude-opus-5-5 (0018-review-r1)
