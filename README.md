@@ -101,13 +101,18 @@ head moves, the named question is no longer pending, or the owner posts in T3
 after the alert was sent.
 
 ```sh
-buddy alert close --thread <threadId> [--alert <id>] --reason <handled|merged|closed|superseded|answered>
+buddy alert close --thread <threadId> [--alert <id>] --reason <handled|merged|closed|superseded|answered> [--request <requestId>]
 ```
 
 Use the same `inf run` prefix as the sweep for Telegram edits. Omit
 `--alert` to close every matching open or snoozed alert whose reason check passes.
 The command verifies PR state or head with GitHub for `merged`, `closed`, and
-`superseded`. It records the reason and time in state and an audit entry
+`superseded`. For a missing thread, use `--missing-thread` with one alert ID
+and `merged` or `closed` only. The command checks the alert's stored project
+against the exclusions and still verifies the PR with GitHub.
+For `answered`, `--request` must match the alert's stored request ID.
+The sweep lists pending T3 requests first. The CLI checks the ID, not T3.
+The command records the reason and time in state and an audit entry
 per closure. It does not act on the thread or reset the action cap. Dry run
 does not block closure, but pause does.
 

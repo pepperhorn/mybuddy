@@ -113,9 +113,13 @@ alert, stop, and leave confirmation to the owner.
      `refused[].currentReason` of `closed` or `superseded` for this alert,
      try that reason once. The command rechecks GitHub. Never infer a
      merge, close, or moved head from thread text or a missing PR listing.
-   - For an alert with `action: "answer"`, use `answered` if a successful
-     `t3_pending_request` list for this thread returns a `requestIds` array
-     without the alert's exact `requestId`. A failed list is not an empty list.
+   - For an alert with `action: "answer"`, call `t3_pending_request` with
+     `action: "list"` for this thread. If the call fails or does not return a
+     valid `requestIds` array, leave this alert open and skip to the next alert.
+     Close as `answered` only if the alert has a stored `requestId` and that
+     exact ID is absent from the list. Run
+     `buddy alert close --thread <threadId> --alert <id> --reason answered --request <requestId>`
+     with the ID stored on the alert.
    - If those checks did not close the alert, use `handled` only if T3
      shows a completed local `user_message` created by the user with an `updatedAt`
      strictly later than the alert's `sentAt` (compare timestamps as instants)
@@ -213,7 +217,15 @@ alert, stop, and leave confirmation to the owner.
    the listing. Use direct reads by the stored thread ID and use T3
    metadata to keep the same top-level and project exclusions from step 2.
    Do not run a disposition or advance positions for these closure-only
-   checks. If the thread cannot be identified, leave its alerts open.
+   checks. If the direct read says the thread is missing, use the stored
+   alert alone for merge alerts, except for the sweep and inbound thread IDs.
+   Run `buddy alert close --thread <threadId> --alert <id> --reason merged --missing-thread`.
+   The command checks the alert's stored project against the project exclusions
+   and verifies the stored PR with GitHub. Retry once with `closed` only if
+   the command returns `refused[].currentReason: "closed"` for that alert. Keep
+   `--missing-thread` on the retry. Never use `superseded`, `answered`, or `handled`
+   for a missing thread. Other read failures or incomplete metadata are not
+   proof a thread is missing. Leave those alerts open. Stop on `paused: true`.
 9. End a successful sweep with `buddy notify --flush` for held alerts and
    reminders. Run `buddy digest` on the first sweep in each configured
    `digest_times` slot, using the host clock and the sweep interval as

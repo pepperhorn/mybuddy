@@ -9,7 +9,8 @@ import { defaultGh, parsePrUrl, samePr, type GhRunner } from "../github/pr";
 import { appendAlertFooter, removeKeyboard, type AppendAlertFooter, type RemoveKeyboard } from "../telegram/client";
 import { statusThread } from "../telegram/parse";
 
-const usage = "Usage: alert close --thread <id> [--alert <id>] --reason handled|merged|closed|superseded|answered";
+const usage = "Usage: alert close --thread <id> [--alert <id>] --reason handled|merged|closed|superseded|answered " +
+  "[--request <requestId> (required for answered)] [--missing-thread (single alert, merged or closed only)]";
 const sha = z.string().regex(/^[0-9a-f]{40}$/i);
 const prSchema = z.object({
   html_url: z.string(),
@@ -38,12 +39,14 @@ async function readPr(url: string, gh: GhRunner) {
 type Refusal = { reason: string; currentReason?: "merged" | "closed" | "superseded" };
 
 async function checkReason(
-  alert: Alert, reason: AlertCloseReason,
+  alert: Alert, reason: AlertCloseReason, request: string | undefined,
   getPr: (url: string) => ReturnType<typeof readPr>,
 ): Promise<Refusal | undefined> {
   if (reason === "handled") return;
   if (reason === "answered") {
-    return alert.action.type === "answer" ? undefined : { reason: "Alert has no pending request" };
+    if (alert.action.type !== "answer" || !alert.action.requestId.trim()) return { reason: "Alert has no request ID" };
+    if (alert.action.requestId !== request) return { reason: "Request ID does not match the alert" };
+    return;
   }
   if (alert.action.type !== "merge") return { reason: "Alert has no pull request action" };
   const pr = await getPr(alert.action.prUrl);
@@ -70,10 +73,12 @@ type Deps = {
 const paused: CommandResult = { exit: 2, out: { paused: true, reason: "Supervisor is paused" } };
 
 export async function run([command, ...args]: string[], deps: Deps = {}): Promise<CommandResult> {
-  const { thread, alert: id, reason } = (() => {
+  const { thread, alert: id, reason, request, "missing-thread": missingThread } = (() => {
     try {
       if (command !== "close") throw new Error();
-      return parseFlags(args, { thread: "string", alert: "string", reason: "string" });
+      return parseFlags(args, {
+        thread: "string", alert: "string", reason: "string", request: "string", "missing-thread": "boolean",
+      });
     } catch {
       throw new Error(usage);
     }
@@ -84,6 +89,12 @@ export async function run([command, ...args]: string[], deps: Deps = {}): Promis
   }
   if (thread === statusThread) return { exit: 2, out: { reason: "Not a T3 thread alert" } };
   const closeReason = parsed.data;
+  if (closeReason === "answered" && !request?.trim()) {
+    return { exit: 2, out: { reason: "--request is required for answered" } };
+  }
+  if (missingThread && (!id || (closeReason !== "merged" && closeReason !== "closed"))) {
+    throw new Error(usage);
+  }
   const snapshot = await readState();
   if (snapshot.paused) return paused;
   const candidates = Object.values(snapshot.alerts)
@@ -102,7 +113,14 @@ export async function run([command, ...args]: string[], deps: Deps = {}): Promis
     return lookup;
   };
   // Read GitHub without holding the state lock. Alert action identity is fixed at creation.
-  const checks = await Promise.all(candidates.map(async (a) => [a.id, await checkReason(a, closeReason, getPr)] as const));
+  const checks = await Promise.all(candidates.map(async (a) => {
+    const project = a.project.trim();
+    const excluded = missingThread &&
+      (!project || project.toLowerCase() === "mybuddy" || policy.ignore_projects.includes(project));
+    const refusal = excluded ? { reason: "Alert project is excluded from missing-thread closure" }
+      : await checkReason(a, closeReason, request, getPr);
+    return [a.id, refusal] as const;
+  }));
   const result = await withState(async (state) => {
     if (state.paused) return;
     const closed: { alert: Alert; closureAuditId: string; singleMessageId?: number }[] = [];
