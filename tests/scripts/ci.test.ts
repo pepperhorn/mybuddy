@@ -25,8 +25,9 @@ case "\${0##*/} $*" in
   'gh api --hostname github.com --method POST '*)
     printf '%s\n' "$@" > "$MYBUDDY_STATE_DIR/payload"; exit "$POST_EXIT" ;;
   'bun test')
-    if [ "$DIRTY_AFTER" = 1 ]; then touch "$MYBUDDY_STATE_DIR/changed"; fi
-    if [ -n "$HEAD_AFTER" ]; then touch "$MYBUDDY_STATE_DIR/moved"; fi
+    [ -d "$MYBUDDY_STATE_DIR" ] && [ "$MYBUDDY_STATE_DIR" != "\${0%/*}" ] || exit 97
+    if [ "$DIRTY_AFTER" = 1 ]; then touch "\${0%/*}/changed"; fi
+    if [ -n "$HEAD_AFTER" ]; then touch "\${0%/*}/moved"; fi
     if [ "$TEST_EXIT" = 0 ]; then echo '287 pass'; else
       echo 'tests/alpha.test.ts:'
       printf '\\033[31m(fail)\\033[0m Suite > first [0.32ms]\n' >&2

@@ -1,4 +1,5 @@
-import { appendFileSync, mkdirSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { stateDirectory } from "../src/core/storage";
 
@@ -40,11 +41,11 @@ function failingTests(output: string): string[] {
   return failures;
 }
 
-async function run(log: string, command: string[]): Promise<number> {
+async function run(log: string, command: string[], env?: NodeJS.ProcessEnv): Promise<number> {
   print(log, `$ ${command.join(" ")}`);
   try {
     // Merge streams before reading so each failure stays with its file heading.
-    const child = Bun.spawn(["bash", "-c", 'exec "$@" 2>&1', "ci", ...command], { stdout: "pipe" });
+    const child = Bun.spawn(["bash", "-c", 'exec "$@" 2>&1', "ci", ...command], { stdout: "pipe", env });
     for await (const chunk of child.stdout) {
       appendFileSync(log, chunk);
       process.stdout.write(chunk);
@@ -74,7 +75,9 @@ const dir = join(stateDirectory(), "ci-logs");
 mkdirSync(dir, { recursive: true, mode: 0o700 });
 const log = join(dir, `${new Date().toISOString()}-${sha.slice(0, 12)}-${process.pid}.log`);
 writeFileSync(log, "", { flag: "wx", mode: 0o600 });
-const tests = await run(log, ["bun", "test"]);
+const testDir = mkdtempSync(join(tmpdir(), "mybuddy-ci-"));
+const tests = await run(log, ["bun", "test"], { ...process.env, MYBUDDY_STATE_DIR: testDir });
+rmSync(testDir, { recursive: true, force: true });
 const output = Bun.stripANSI(await Bun.file(log).text());
 const tsc = await run(log, ["bunx", "tsc", "--noEmit"]);
 const pass = output.match(/^\s*(\d+) pass\s*$/m)?.[1];

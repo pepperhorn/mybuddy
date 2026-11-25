@@ -3,23 +3,22 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { GhResult, GhRunner } from "../../src/github/pr";
+import { runStateDir, stateDir } from "../setup";
 
 export const SHA = "abc1234abc1234abc1234abc1234abc1234abc1";
 export const PR_URL = "https://github.com/acme/app/pull/7";
 
-export const ctx = { dir: "" };
-let previous: string | undefined;
+export const ctx = { get dir() { return stateDir(); } };
+let fixtureDir: string;
 
 export function useTempState(): void {
   beforeEach(async () => {
-    ctx.dir = await mkdtemp(join(tmpdir(), "mybuddy-gate-"));
-    previous = process.env.MYBUDDY_STATE_DIR;
-    process.env.MYBUDDY_STATE_DIR = ctx.dir;
+    fixtureDir = await mkdtemp(join(tmpdir(), "mybuddy-gate-"));
+    process.env.MYBUDDY_STATE_DIR = fixtureDir;
   });
   afterEach(async () => {
-    if (previous === undefined) delete process.env.MYBUDDY_STATE_DIR;
-    else process.env.MYBUDDY_STATE_DIR = previous;
-    await rm(ctx.dir, { recursive: true, force: true });
+    process.env.MYBUDDY_STATE_DIR = runStateDir;
+    await rm(fixtureDir, { recursive: true, force: true });
   });
 }
 

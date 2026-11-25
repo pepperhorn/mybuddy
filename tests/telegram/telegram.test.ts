@@ -15,6 +15,7 @@ import type { GhRunner } from "../../src/github/pr";
 import { createTelegramApi, createTelegramClient, TELEGRAM_TEXT_LIMIT, type SendMessage } from "../../src/telegram/client";
 import { NotFromOwner, parseCallback, parseUpdate } from "../../src/telegram/parse";
 import { batchHeading } from "../../src/telegram/text";
+import { runStateDir, stateDir } from "../setup";
 
 const token = "123:synthetic-token";
 const config = { chat_id: 42, user_id: 42, chat_type: "private" };
@@ -22,20 +23,17 @@ const base = new Date("2026-11-22T00:00:00Z");
 const policy = loadPolicy();
 const quietPolicy = { ...policy, quiet_hours: { start: "22:00", end: "07:00", tz: "UTC" } };
 let dir: string;
-let priorDir: string | undefined;
 let messages: ({ text: string } & Parameters<SendMessage>[1])[];
 
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), "mybuddy-telegram-"));
-  priorDir = process.env.MYBUDDY_STATE_DIR;
   process.env.MYBUDDY_STATE_DIR = dir;
   await writeFile(join(dir, "telegram.json"), JSON.stringify(config));
   messages = [];
 });
 
 afterEach(async () => {
-  if (priorDir === undefined) delete process.env.MYBUDDY_STATE_DIR;
-  else process.env.MYBUDDY_STATE_DIR = priorDir;
+  process.env.MYBUDDY_STATE_DIR = runStateDir;
   await rm(dir, { recursive: true, force: true });
 });
 
@@ -71,6 +69,7 @@ const github = (state = "open", merged = false, sha = oldHead, url = prUrl): GhR
 };
 
 test("close edits a new single alert with the exact original text and removes its keyboard", async () => {
+  const dir = stateDir();
   await notify(alertArgs(), options());
   const original = messages[0].text;
   const code = codeFrom(original);
@@ -211,6 +210,7 @@ test("closing without an ID only closes alerts on the selected thread whose reas
 });
 
 test("a process exit before the Telegram edit leaves a digestible closure", async () => {
+  const dir = stateDir();
   await notify(alertArgs(), options());
   const [id] = Object.keys((await readState()).alerts);
   const command = join(import.meta.dir, "../../src/commands/alert.ts");
@@ -270,6 +270,7 @@ test("a state commit retry does not reuse an orphaned closure audit entry", asyn
 });
 
 test("an audit append failure leaves the alert open and skips the edit", async () => {
+  const dir = stateDir();
   await notify(alertArgs(), options());
   const [id] = Object.keys((await readState()).alerts);
   await writeFile(join(dir, "audit.jsonl"), "{partial");
@@ -323,6 +324,7 @@ test("quiet-hours batches are never edited, including a batch with only one deli
 });
 
 test("older state without closure metadata only removes existing buttons", async () => {
+  const dir = stateDir();
   await notify(alertArgs(), options());
   const state = await readState();
   const [id] = Object.keys(state.alerts);
@@ -352,6 +354,7 @@ test("pause blocks closure before GitHub and when it changes during the lookup",
 });
 
 test("CLI reports partial refusal in JSON and concurrent retries cannot close twice", async () => {
+  const dir = stateDir();
   const [qid, aid] = await withState((s) => [
     createAlert(s, { threadId: "thread-a", project: "studio", kind: "question",
       fingerprint: "q", action: { type: "answer", requestId: "req" } }).alert.id,
@@ -405,6 +408,7 @@ test("API, malformed response, and transport failures cannot expose the token", 
 });
 
 test("suppresses concurrent duplicates, sends one four-hour reminder, and supersedes a changed fingerprint", async () => {
+  const dir = stateDir();
   const results = await Promise.all([
     notify(alertArgs(), options()),
     notify(alertArgs(), options()),
@@ -486,6 +490,7 @@ const urgentAt = (minutes: number, text = urgentText) =>
   notify(["--text", text], options(new Date(base.getTime() + minutes * 60_000), quietPolicy));
 
 test("ordinary texts always send verbatim, even when state is corrupt", async () => {
+  const dir = stateDir();
   await writeFile(join(dir, "state.json"), "{");
   for (const text of ["Done", " Urgent: leading space", "urgent: lowercase"]) {
     for (let i = 0; i < 2; i++) {
@@ -498,6 +503,7 @@ test("ordinary texts always send verbatim, even when state is corrupt", async ()
 });
 
 test("urgent text sends while paused and reports repeats on the 60-minute boundary", async () => {
+  const dir = stateDir();
   await writeFile(join(dir, "state.json"), JSON.stringify({ paused: true, threads: {}, alerts: {}, heldAlerts: [] }));
   expect(await urgentAt(0)).toEqual({ exit: 0, out: { messageId: 1 } });
   for (const [minutes, repeats] of [[10, 1], [59, 2]]) {
@@ -515,6 +521,7 @@ test("urgent text sends while paused and reports repeats on the 60-minute bounda
 });
 
 test("different urgent texts send immediately and the oldest hash is evicted at 20", async () => {
+  const dir = stateDir();
   for (let i = 0; i < 21; i++) await urgentAt(i, urgentText + i);
   expect(messages).toHaveLength(21);
   expect((await readState()).recentUrgentTexts).toHaveLength(20);
@@ -538,6 +545,7 @@ test("a repeat remains deliverable when its suffix would exceed Telegram's limit
 });
 
 test("a corrupt state does not stop urgent delivery or get overwritten", async () => {
+  const dir = stateDir();
   const path = join(dir, "state.json");
   await writeFile(path, "{");
   expect(await urgentAt(0)).toEqual({ exit: 0, out: { messageId: 1 } });
@@ -546,6 +554,7 @@ test("a corrupt state does not stop urgent delivery or get overwritten", async (
 });
 
 test("a failed state write after delivery does not send twice", async () => {
+  const dir = stateDir();
   const sendAndBlockSave: SendMessage = async (text) => {
     await mkdir(join(dir, "state.json"));
     return send(text);
@@ -739,6 +748,7 @@ test.each(["forward_origin", "forward_from", "forward_from_chat", "forward_from_
 });
 
 test.each([false, true])("normal CLI output keeps alert codes private when send fails: %s", async (reject) => {
+  const dir = stateDir();
   const cli = join(import.meta.dir, "../../src/cli.ts");
   const script = `
     import { main } from ${JSON.stringify(cli)};
@@ -803,6 +813,7 @@ test("a snoozed alert remains deduplicated and receives its pending reminder aft
 });
 
 async function seedAudit(entries: AuditDecision[]) {
+  const dir = stateDir();
   const lines = entries.map((entry) => JSON.stringify({
     ...entry, id: crypto.randomUUID(), at: base.toISOString(), origin: "agent",
   }));
@@ -884,6 +895,7 @@ test("a mixed digest bounds closures, ignores owner resolutions, and retries bot
 });
 
 test("delivery is retained if the audit append fails", async () => {
+  const dir = stateDir();
   await writeFile(join(dir, "audit.jsonl"), "{partial");
   await expect(notify(alertArgs(), options())).rejects.toThrow("Incomplete last line in audit.jsonl");
   const state = await readState();
