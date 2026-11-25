@@ -13,17 +13,11 @@ function report(sha: string, startedClean: boolean, ok: boolean, description: st
   try {
     if (!startedClean || !clean()) return "Not reporting local-ci: working tree is not clean.";
     if (capture("git", "rev-parse", "HEAD") !== sha) return "Not reporting local-ci: HEAD changed during checks.";
-    const refs = capture("git", "ls-remote", "--heads", "--tags", "origin");
-    if (refs === undefined) return "Not reporting local-ci: could not verify HEAD on origin.";
-    const published = refs.split("\n").some((ref) => {
-      const [tip] = ref.split("\t");
-      return tip === sha || (/^[a-f0-9]{40}$/.test(tip) &&
-        capture("git", "merge-base", "--is-ancestor", sha, tip) !== undefined);
-    });
-    if (!published) return "Not reporting local-ci: HEAD is not on origin.";
     const origin = capture("git", "remote", "get-url", "origin");
     const repo = origin && capture("gh", "repo", "view", origin, "--json", "nameWithOwner", "--jq", ".nameWithOwner");
-    if (!repo) return "Could not report local-ci: gh could not resolve the origin repository.";
+    if (!repo) return "Not reporting local-ci: could not resolve origin on GitHub. Check origin, gh auth, and network access.";
+    const published = capture("gh", "api", "--hostname", "github.com", "--method", "GET", "--silent", `repos/${repo}/commits/${sha}`);
+    if (published === undefined) return "Not reporting local-ci: GitHub could not verify HEAD on origin. Check that HEAD is pushed, gh auth, and network access.";
     const state = ok ? "success" : "failure";
     const posted = capture("gh", "api", "--hostname", "github.com", "--method", "POST", "--silent",
       `repos/${repo}/statuses/${sha}`, "-f", "context=local-ci", "-f", `state=${state}`, "-f", `description=${description}`);
@@ -84,7 +78,11 @@ const tests = await run(log, ["bun", "test"]);
 const output = Bun.stripANSI(await Bun.file(log).text());
 const tsc = await run(log, ["bunx", "tsc", "--noEmit"]);
 const pass = output.match(/^\s*(\d+) pass\s*$/m)?.[1];
-const description = `${tests ? "tests failed" : pass ? `${pass} pass` : "tests passed"}, tsc ${tsc ? "failed" : "clean"}`;
+const fail = output.match(/^\s*(\d+) fail\s*$/m)?.[1];
+const testSummary: string[] = [];
+if (tests) testSummary.push(fail && fail !== "0" ? `${fail} fail` : "tests failed");
+if (pass) testSummary.push(`${pass} pass`);
+const description = `${testSummary.join(", ") || "tests passed"}; tsc ${tsc ? "failed" : "clean"}`.slice(0, 140);
 print(log, description);
 if (tests) {
   for (const failure of failingTests(output)) print(log, `FAIL ${failure}`);
