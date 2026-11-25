@@ -11,7 +11,7 @@ Next ID: 0020
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0017 | [quick] A damaged urgent-dedupe record no longer stops the state file loading (S27) | dispatched | child 0017-impl-r1 | codex/gpt-6.2-sol | orch/0017-dedupe-record-tolerant |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0017-dedupe-record-tolerant--lead-to-codex.md | 2026-11-25 |
+| 0017 | [quick] A damaged urgent-dedupe record no longer stops the state file loading (S27) | in-review | review 0017-review-r1 | codex/gpt-6.2-sol | orch/0017-dedupe-record-tolerant | [#20](https://github.com/pepperhorn/mybuddy/pull/20) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0017-dedupe-record-tolerant--lead-to-codex.md | 2026-11-25 |
 | 0018 | [quick] A tap that needs an answer in words gets an accurate receipt (S20) | dispatched | child 0018-impl-r1 | codex/gpt-6.2-sol | orch/0018-tap-receipt-wording |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0018-tap-receipt-wording--lead-to-codex.md | 2026-11-25 |
 | 0019 | [quick] Closing an alert records it before editing Telegram (S25) | dispatched | child 0019-impl-r1 | codex/gpt-6.2-sol | orch/0019-close-audit-order |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0019-close-audit-order--lead-to-codex.md | 2026-11-25 |
 
@@ -78,6 +78,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0017 dispatched→in-review — PR #20 at aff308a, local-ci passed (313 tests); review delegated to claudeAgent/claude-opus-5-5 (0017-review-r1)
 2026-11-25 0017, 0018, 0019 proposed→dispatched — self-started under AGENTS.md §5a (S27, S20, S25: all low risk, two-way); disjoint files
 2026-11-25 rule added to AGENTS.md §5a: Shaun's explicit request counts as approval to merge once green, whatever the risk rating (his answer on PR #19)
 2026-11-25 0014 ready→merged→closed — Shaun approved; squash-merged PR #19 at a1aa14e; `bun run ci` on main: 309 pass, tsc clean; verify command is now `bun run ci`
