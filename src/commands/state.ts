@@ -14,7 +14,7 @@ export async function run([action, ...args]: string[]): Promise<CommandResult> {
       if (args.length !== 0) throw new Error("Usage: state status");
       const { paused, dryRunOverride, threads, alerts, heldAlerts } = await readState();
       const openAlerts = Object.values(alerts)
-        .filter((a) => a.status === "open" && a.threadId !== statusThread)
+        .filter((a) => a.status !== "resolved" && a.threadId !== statusThread)
         .map(({ id, threadId, kind, action, sentAt }) => ({
           id, threadId, kind, sentAt,
           action: action.type,

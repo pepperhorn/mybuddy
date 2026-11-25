@@ -85,17 +85,17 @@ An Approve or Decline button uses the same alert proof as a reply to the origina
 
 ### Alerts handled in T3
 
-The sweep checks open alerts even when a thread is unchanged, settled, or
-snoozed. It closes stale alerts when a PR is merged or closed, its head moves,
-the named question is no longer pending, or the owner posts in T3 after the
-alert was sent.
+The sweep checks open and snoozed alerts even when a thread is unchanged,
+settled, or snoozed. It closes stale alerts when a PR is merged or closed, its
+head moves, the named question is no longer pending, or the owner posts in T3
+after the alert was sent.
 
 ```sh
 buddy alert close --thread <threadId> [--alert <id>] --reason <handled|merged|closed|superseded|answered>
 ```
 
 Use the same `inf run` prefix as the sweep for Telegram edits. Omit
-`--alert` to close every matching open alert whose reason check passes.
+`--alert` to close every matching open or snoozed alert whose reason check passes.
 The command verifies PR state or head with GitHub for `merged`, `closed`, and
 `superseded`. It records the reason and time in state and an audit entry
 per closure. It does not act on the thread or reset the action cap. Dry run
@@ -109,6 +109,11 @@ An unedited message is reported as `edited: false`, whether it was skipped
 or the edit failed. In either case the alert stays resolved.
 Resolved alerts no longer get reminders or appear as open in
 `/status`. Taps and replies follow the existing resolved-alert handling.
+
+The digest lists sweep closures since the previous digest, with the alert ID,
+project, title, reason, and whether the Telegram message was edited. Older audit
+entries may show an unknown edit status. Owner replies and taps are not listed.
+Up to 20 closures are shown, followed by a count of any remaining closures.
 
 ## Initial production setup
 

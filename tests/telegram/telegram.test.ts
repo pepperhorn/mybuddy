@@ -132,6 +132,10 @@ test("close edits a new single alert with the exact original text and removes it
   const statusFile = join(dir, "status-update.json");
   await writeFile(statusFile, JSON.stringify(update("/status")));
   expect((await inbound(["--update-file", statusFile], { send })).out.reply).toContain("No open alerts.");
+  expect(await digest([], send)).toEqual({ exit: 0, out: { sent: true, count: 1, messageId: 2 } });
+  expect(messages[1].text).toContain(`#${id} · studio · "Add export flow" · Handled in T3 · Telegram edited`);
+  expect(messages[1].text).not.toContain(code);
+  expect(messages[1].text).not.toContain(before.alerts[id].codeHash);
   expect(await digest([], send)).toEqual({ exit: 0, out: { sent: false, count: 0 } });
 });
 
@@ -194,13 +198,15 @@ test("closing without an ID only closes alerts on the selected thread whose reas
       requestId: "req-12", sentAt: expect.any(String) }]),
   });
   const result = await alertCommand([...closing, "answered"], { now: closedAt });
-  expect(result).toMatchObject({ exit: 2, out: { closed: [{ id: question, edited: false }], refused: [{ id: approval }] } });
+  expect(result).toMatchObject({ exit: 2, out: {
+    closed: [{ id: question, edited: false }, { id: snoozed, edited: false }], refused: [{ id: approval }],
+  } });
   const state = await readState();
   expect(state.heldAlerts).toEqual([other]);
   expect(state.alerts[question].resolvedReason).toBe("answered");
   expect(state.alerts[approval].status).toBe("open");
   expect(state.alerts[other].status).toBe("open");
-  expect(state.alerts[snoozed].status).toBe("snoozed");
+  expect(state.alerts[snoozed].resolvedReason).toBe("answered");
   expect((await alertCommand([...closing, "merged", "--alert", approval])).exit).toBe(2);
 });
 
@@ -222,6 +228,8 @@ test("a failed footer edit stays resolved and cannot expose Telegram text or err
   const result = await alertCommand([...closing, "answered"], { appendAlertFooter: api.appendAlertFooter });
   expect(result).toEqual({ exit: 0, out: { closed: [{ id, edited: false }], refused: [] } });
   expect((await readState()).alerts[id].status).toBe("resolved");
+  await digest([], send);
+  expect(messages[1].text).toContain(`#${id} · studio · "Question" · Answered in T3 · Telegram not edited`);
 });
 
 test("quiet-hours batches are never edited, including a batch with only one delivered alert", async () => {
@@ -660,6 +668,57 @@ test("a digest counts overflow once and catches up even when the next audit batc
   expect(messages[1].text).toContain("New decision");
   expect(messages[1].text).not.toContain("Decision ");
   expect(messages[1].text).not.toContain("…and");
+});
+
+test("a snoozed alert is listed and can close before its reminder is due", async () => {
+  await notify(alertArgs(), options());
+  const [id] = Object.keys((await readState()).alerts);
+  await withState((s) => {
+    s.alerts[id].status = "snoozed";
+    s.alerts[id].snoozeUntil = "2026-11-22T06:00:00Z";
+  });
+  expect((await stateCommand(["status"])).out).toMatchObject({ openAlerts: [{ id }] });
+  expect((await alertCommand([...closing, "answered"])).exit).toBe(2);
+  await alertCommand([...closing, "handled"], { appendAlertFooter: async () => {} });
+  await notify(["--flush"], options(closedAt));
+  expect(messages).toHaveLength(1);
+});
+
+test("a mixed digest bounds closures, ignores owner resolutions, and retries both sections", async () => {
+  const [legacy, owner] = await withState((s) => {
+    const alerts = Array.from({ length: 24 }, () => createAlert(s, {
+      threadId: "thread-a", project: " Long project ".repeat(20), kind: "attention",
+      action: { type: "none" }, fingerprint: "fixture",
+    }));
+    for (const { alert, code } of alerts) {
+      Object.assign(alert, { title: `${code}\n${alert.codeHash}\n${"😀".repeat(180)}` });
+    }
+    Object.assign(alerts[0].alert, { status: "resolved", resolvedReason: "handled" });
+    alerts[1].alert.status = "resolved";
+    return [alerts[0], alerts[1]];
+  });
+  const legacyEntry = { threadId: legacy.alert.threadId, project: legacy.alert.project,
+    saw: `Telegram alert #${legacy.alert.id} (attention)`, did: "Resolved alert: handled",
+    rule: "telegram.alert.close", outcome: "done" } as const;
+  await audit(legacyEntry);
+  await audit({ ...legacyEntry, saw: `Telegram alert #${owner.alert.id} (attention)` });
+  for (let i = 0; i < 30; i++) {
+    await audit({ ...legacyEntry, project: "studio", rule: "dry-run", outcome: "would",
+      did: `Would act ${legacy.code} ${legacy.alert.codeHash} ${"x".repeat(300)}` });
+  }
+  await alertCommand([...closing, "handled"]);
+  await expect(digest([], async () => { throw new Error("send failed"); })).rejects.toThrow("send failed");
+  expect((await digest([], send)).out).toMatchObject({ sent: true, count: 53 });
+  const { text } = messages[0];
+  const closureSection = text.split("Dry-run decisions")[0];
+  expect(text.length).toBeLessThanOrEqual(4096);
+  expect(closureSection.match(/^• #/gm)).toHaveLength(20);
+  expect(closureSection).toContain("…and 3 more");
+  expect(closureSection).toContain("Telegram edit status unknown");
+  expect(closureSection).not.toContain(`#${owner.alert.id}`);
+  expect(text.match(/[0-9a-f]{32}/gi)).toBeNull();
+  expect(text).toContain("Would act");
+  expect((await digest([], send)).out).toMatchObject({ sent: false, count: 0 });
 });
 
 test("delivery is retained if the audit append fails", async () => {

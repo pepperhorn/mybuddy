@@ -1,9 +1,46 @@
 import type { CommandResult } from "../cli";
 import { readAudit } from "../core/audit";
 import { withState } from "../core/state";
-import type { State } from "../core/types";
+import { alertCloseLabels, type AuditEntry, type State } from "../core/types";
 import { sendMessage, TELEGRAM_TEXT_LIMIT, type SendMessage } from "../telegram/client";
+import { redactCode } from "../telegram/parse";
 import { singleLine } from "../telegram/text";
+
+const closureLimit = 20;
+
+function safeText(text: string, s: State): string {
+  return redactCode(text.replace(/[0-9a-f]{64,}/gi, "[redacted]"), s);
+}
+
+function sweepClosures(audit: AuditEntry[], start: number, s: State) {
+  const recorded = new Set(audit.flatMap((entry) => entry.alertClosure ? [entry.alertClosure.id] : []));
+  const seen = new Set<string>();
+  const lines: string[] = [];
+  let count = 0;
+  for (const [index, entry] of audit.entries()) {
+    if (entry.rule !== "telegram.alert.close" || entry.origin !== "agent" || entry.outcome !== "done") continue;
+    // Older entries have no edit outcome. Correlate them with a CLI-resolved alert.
+    const id = entry.alertClosure?.id ?? /^Telegram alert #(a[0-9a-z]{3}) /.exec(entry.saw)?.[1];
+    if (!id || seen.has(id) || (!entry.alertClosure && recorded.has(id))) continue;
+    const alert = s.alerts[id];
+    if (!alert?.resolvedReason || alert.status !== "resolved" ||
+        entry.threadId !== alert.threadId || entry.project !== alert.project ||
+        entry.saw !== `Telegram alert #${id} (${alert.kind})` ||
+        entry.did !== `Resolved alert: ${alert.resolvedReason}`) continue;
+    seen.add(id);
+    if (index < start) continue;
+    if (++count > closureLimit) continue;
+
+    const title = "title" in alert && typeof alert.title === "string" ? alert.title : "Untitled alert";
+    const edit = entry.alertClosure === undefined ? "edit status unknown" :
+      entry.alertClosure.edited ? "edited" : "not edited";
+    // Leave room for dry-run decisions even with twenty closure rows.
+    const project = singleLine(safeText(alert.project, s), 44);
+    const name = singleLine(safeText(title, s), 80);
+    lines.push(`• #${id} · ${project} · "${name}" · ${alertCloseLabels[alert.resolvedReason]} · Telegram ${edit}`);
+  }
+  return { lines, count };
+}
 
 export async function run(args: string[], send: SendMessage = sendMessage): Promise<CommandResult> {
   if (args.length !== 0) throw new Error("Usage: digest");
@@ -11,22 +48,29 @@ export async function run(args: string[], send: SendMessage = sendMessage): Prom
     const audit = await readAudit();
     const start = audit.findIndex((entry) => entry.id === s.digestThroughAuditId) + 1;
     const entries = audit.slice(start).filter((entry) => entry.outcome === "would");
-    const last = entries.at(-1);
-    if (!last) return { exit: 0, out: { sent: false, count: 0 } };
+    const closures = sweepClosures(audit, start, s);
+    const count = entries.length + closures.count;
+    if (!count) return { exit: 0, out: { sent: false, count: 0 } };
 
-    const lines = ["Mybuddy dry-run digest"];
-    let length = lines[0].length;
+    const lines = [closures.count ? "Mybuddy digest" : "Mybuddy dry-run digest"];
+    if (closures.count) {
+      lines.push("", "Alerts closed by the sweep", ...closures.lines);
+      if (closures.count > closureLimit) lines.push(`…and ${closures.count - closureLimit} more`);
+      if (entries.length) lines.push("", "Dry-run decisions");
+    }
+    const decisionStart = lines.length;
+    let length = lines.join("\n").length;
 
     for (const entry of entries) {
       const context = [entry.project, entry.threadId].filter(Boolean).join(" / ");
       const line = "• " + singleLine(
-        `${entry.at} ${context ? context + " — " : ""}${entry.did} (${entry.rule}). ${entry.saw}`, 200,
+        safeText(`${entry.at} ${context ? context + " — " : ""}${entry.did} (${entry.rule}). ${entry.saw}`, s), 200,
       );
       if (length + 1 + line.length > TELEGRAM_TEXT_LIMIT) break;
       lines.push(line);
       length += 1 + line.length;
     }
-    let omitted = entries.length - (lines.length - 1);
+    let omitted = entries.length - (lines.length - decisionStart);
     if (omitted > 0) {
       while (length + 1 + `…and ${omitted} more`.length > TELEGRAM_TEXT_LIMIT) {
         length -= 1 + lines.pop()!.length;
@@ -36,7 +80,7 @@ export async function run(args: string[], send: SendMessage = sendMessage): Prom
     }
 
     const { messageId } = await send(lines.join("\n"));
-    s.digestThroughAuditId = last.id;
-    return { exit: 0, out: { sent: true, count: entries.length, messageId } };
+    s.digestThroughAuditId = audit.at(-1)!.id;
+    return { exit: 0, out: { sent: true, count, messageId } };
   });
 }
