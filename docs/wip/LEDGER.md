@@ -11,7 +11,7 @@ Next ID: 0013
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0012 | Telegram alerts are updated when the owner handles them in T3 | in-review | review 0012-review-r1 | codex/gpt-6.2-sol | orch/0012-close-handled-alerts | [#15](https://github.com/pepperhorn/mybuddy/pull/15) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0012-close-handled-alerts--lead-to-codex.md | 2026-11-25 |
+| 0012 | Telegram alerts are updated when the owner handles them in T3 | ready | human: approve merge (617 changed lines; adds a CLI command and state fields) | codex/gpt-6.2-sol | orch/0012-close-handled-alerts | [#15](https://github.com/pepperhorn/mybuddy/pull/15) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0012-close-handled-alerts--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
@@ -41,6 +41,9 @@ Next ID: 0013
 | S19 | risk | Inbound resolves an alert before the thread send is confirmed, so a failed send cannot be retried with `y` (deny path has the same gap) | PR #10 review r1 (pullrequestreview-6034091749); src/commands/inbound.ts | S | medium | reviewer | new |
 | S20 | fix | A button tap that ends with "answer in words" gets the receipt "#id was already handled" although the alert stays open | src/commands/inbound.ts:66-69; review of PR #14 (pullrequestreview-6048190087) | S | low | reviewer | open |
 | S21 | fix | A button tap on a snoozed alert answers "Already handled" and does nothing, while a typed `y` reply to the same message still acts | review of PR #13 | S | low | reviewer | open |
+| S22 | risk | List closed alerts in the digest so a wrongly closed one is caught; `handled` cannot be verified by the CLI and closes every open alert on the thread | review of PR #15 (pullrequestreview-6054123112) | S | high | reviewer | open |
+| S23 | fix | Snoozed alerts cannot be closed, so one handled in T3 still reminds when the snooze ends | src/commands/alert.ts:97, src/commands/state.ts:17; review of PR #15 | S | med | reviewer | open |
+| S24 | improvement | Check `answered` against the pending requests; close a deleted thread's merge alert from GitHub alone; rename `telegramClosureText` (it is a flag) | prompts/sweep.md:211; review of PR #15 | S | low | reviewer | open |
 | S18 | improvement | Decide how a plain Telegram `Y`/`N` (not a reply to an alert) is handled, and what `Y` does on an attention alert that has a recommendation; today both do nothing useful | Trial sweep 3, 2026-11-24: audit entries inbound.unknown ×2 and inbound.yes "no proposed action"; the sweep thread has asked Shaun both questions | M | high | lead | accepted → 0007 |
 | S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | new |
 | S17 | improvement | Tests should tie the `--kind` and `--action` lists in the prompts to the code in both directions | PR #8 review r1; tests/inbound/prompts.test.ts | S | low | reviewer | new |
@@ -64,6 +67,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0012 in-review→ready — review r1 approve at a4d3a18 (pullrequestreview-6054123112), no blocking findings; residual risk: a misled sweep can close an alert the owner still needs (loses a notification, never approves); asked Shaun to approve the merge
 2026-11-25 0012 dispatched→in-review — PR #15 at a4d3a18, 285 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0012-review-r1)
 2026-11-25 0012 proposed→dispatched — Shaun asked for sent alerts to be updated when he approves in T3; 20 alerts open in state; spec section added
 2026-11-25 delivery check: a synthetic callback-shaped update posted to the webhook returned 202 and started an inbound run, so relay → T3 works; no real tap has reached inbound since the buttons went live
