@@ -3,7 +3,7 @@
 - Date: 2026-11-25 · Type: return · Ledger: 0014
 - Branch: `orch/0014-ci` · Worktree: `t3-7e746bd6-8ccfed2bfeaa3e5a`
 - Base: `bf2e79c` (revised brief) · Implementation: `b9e00c1`
-- PR: draft for `orch/0014-ci`. The PR body records the exact-head status.
+- PR: [#19](https://github.com/pepperhorn/mybuddy/pull/19) (draft). The PR body records the exact-head status.
 - Brief: [revised dispatch](2026-11-25-0014-ci--lead-to-codex.md)
 
 ## Outcome
