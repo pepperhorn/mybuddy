@@ -35,3 +35,5 @@ bun test && bunx tsc --noEmit
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+
+I’ll document a single comma-separated `--markers` argument in sweep step 4, and let `parseMarkers` also split on whitespace. Tests will cover the example and preserve marker order, duplicates, and pause-on-unknown behavior. No open questions.

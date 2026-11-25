@@ -5,8 +5,7 @@ import { withState } from "../core/state";
 import type { AuditEntry } from "../core/types";
 
 export function parseMarkers(raw: string): string[] {
-  if (raw === "") return [];
-  return raw.split(",").map((marker) => marker.trim()).filter(Boolean)
+  return raw.split(/[,\s]+/).filter(Boolean)
     .map((marker) => marker.replace(/^#/, "").slice(0, 64) || "missing");
 }
 

@@ -62,8 +62,14 @@ describe("buddy reconcile", () => {
     await expect(run(["--markers", "a"])).rejects.toThrow();
   });
 
-  test("parseMarkers trims and strips #, preserving duplicates", () => {
-    expect(parseMarkers(" #a, b ,a,,")).toEqual(["a", "b", "a"]);
+  test.each([
+    [" #b,a,,", ["b", "a"]],
+    ["b a", ["b", "a"]],
+    [" #b,\ta\n#c b ,,", ["b", "a", "c", "b"]],
+    ["", []],
+    ["#", ["missing"]],
+  ])("parseMarkers(%j) preserves marker order and duplicates", (raw, expected) => {
+    expect(parseMarkers(raw)).toEqual(expected);
   });
 
   test("works through the real CLI without requiring Telegram for an empty list", async () => {
@@ -121,7 +127,9 @@ test("a failed batch preserves both the previous checkpoint and marker set", asy
   const a = await action("approve");
   const b = await action("answer");
   expect((await run(args(a.id, 7), send)).exit).toBe(0);
-  expect((await run(args(`${b.id},ghost`, 8), send)).exit).toBe(2);
+  expect(await run(args(`${b.id} ghost`, 8), send)).toMatchObject({
+    exit: 2, out: { unknown: ["ghost"], paused: true },
+  });
   expect((await readState()).threads.t1).toMatchObject({ reconciledPosition: 7, reconciledMarkers: [a.id] });
 });
 

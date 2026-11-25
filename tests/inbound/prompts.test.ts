@@ -2,8 +2,18 @@ import { expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { parseMarkers } from "../../src/gate/reconcile";
 
 const prompt = (name: string) => Bun.file(join(import.meta.dir, "../../prompts", name)).text();
+
+test("the sweep reconciliation example passes both marker IDs in thread order", async () => {
+  const step = (await prompt("sweep.md")).match(/^4\. [\s\S]*?(?=^5\. )/m)?.[0] ?? "";
+  const ids = [...step.matchAll(/`\[mybuddy #([a-f0-9-]{36})\]`/g)].map((match) => match[1]);
+  const arg = step.match(/`--markers "([^"]*)"`/)?.[1] ?? "";
+  expect(ids).toHaveLength(2);
+  expect(arg).toBe(ids.join(","));
+  expect(parseMarkers(arg)).toEqual(ids);
+});
 
 test.each(["sweep.md", "inbound.md"])("%s uses only validated buddy JSON to act on a command result", async (name) => {
   const text = (await prompt(name)).replace(/\s+/g, " ");
