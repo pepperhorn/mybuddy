@@ -67,6 +67,11 @@ If the tap can no longer act, the receipt says it was already handled.
 Quiet-hours batches, reminders, digests, status messages, and plain
 notices have no buttons. Telegram reactions do nothing.
 
+Identical `buddy notify --text` messages starting with `Urgent:` are skipped
+for 60 minutes after delivery, and the next send reports the repeat count if it fits.
+Ordinary confirmations always send, and urgent delivery still works while
+paused or when supervisor state is unavailable.
+
 | Reply | Effect |
 | --- | --- |
 | `y`, 👍, `approve`, `merge` | Reply to the original alert message for code proof. Y approves the proposed action. For a thread attention alert, Y sends its saved recommendation to the thread. A question approval sends the recommendation shown in the alert, up to 1,500 characters. If a question has no saved answer, reply with the answer in words. If a thread attention alert has no recommendation to send, reply with the text you want sent. |

@@ -72,6 +72,7 @@ export interface State {
   threads: Record<string, ThreadState>;
   alerts: Record<string, Alert>;
   heldAlerts: string[];
+  recentUrgentTexts?: { hash: string; sentAt: string; suppressed: number }[];
 }
 
 export type AuditAction = "merge" | "approve" | "answer" | "relay" | "deny";

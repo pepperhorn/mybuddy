@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { run as alertCommand } from "../../src/commands/alert";
@@ -12,7 +12,7 @@ import { audit, readAudit } from "../../src/core/audit";
 import { loadPolicy } from "../../src/core/policy";
 import { readState, withState } from "../../src/core/state";
 import type { GhRunner } from "../../src/github/pr";
-import { createTelegramApi, createTelegramClient, type SendMessage } from "../../src/telegram/client";
+import { createTelegramApi, createTelegramClient, TELEGRAM_TEXT_LIMIT, type SendMessage } from "../../src/telegram/client";
 import { NotFromOwner, parseCallback, parseUpdate } from "../../src/telegram/parse";
 import { batchHeading } from "../../src/telegram/text";
 
@@ -417,6 +417,97 @@ test("plain confirmation creates no alert and ignores quiet hours", async () => 
   });
   expect(messages).toEqual([{ text: "Done" }]);
   expect((await readState()).alerts).toEqual({});
+});
+
+const urgentText = "Urgent: sweep failed";
+const urgentAt = (minutes: number, text = urgentText) =>
+  notify(["--text", text], options(new Date(base.getTime() + minutes * 60_000), quietPolicy));
+
+test("ordinary texts always send verbatim, even when state is corrupt", async () => {
+  await writeFile(join(dir, "state.json"), "{");
+  for (const text of ["Done", " Urgent: leading space", "urgent: lowercase"]) {
+    for (let i = 0; i < 2; i++) {
+      const messageId = messages.length + 1;
+      expect(await urgentAt(i, text)).toEqual({ exit: 0, out: { messageId } });
+      expect(messages.at(-1)).toEqual({ text });
+    }
+  }
+  expect(messages).toHaveLength(6);
+});
+
+test("urgent text sends while paused and reports repeats on the 60-minute boundary", async () => {
+  await writeFile(join(dir, "state.json"), JSON.stringify({ paused: true, threads: {}, alerts: {}, heldAlerts: [] }));
+  expect(await urgentAt(0)).toEqual({ exit: 0, out: { messageId: 1 } });
+  for (const minutes of [10, 59]) {
+    expect(await urgentAt(minutes)).toEqual({ exit: 0, out: { sent: false, suppressed: true } });
+  }
+  expect(await urgentAt(60)).toEqual({ exit: 0, out: { messageId: 2 } });
+  expect((await readState()).recentUrgentTexts?.[0].suppressed).toBe(0);
+  await urgentAt(120);
+  expect(messages).toEqual([
+    { text: urgentText },
+    { text: urgentText + " (repeated 2 times since 00:00 UTC)" },
+    { text: urgentText },
+  ]);
+  expect((await readState()).paused).toBe(true);
+});
+
+test("different urgent texts send immediately and the oldest hash is evicted at 20", async () => {
+  for (let i = 0; i < 21; i++) await urgentAt(i, urgentText + i);
+  expect(messages).toHaveLength(21);
+  expect((await readState()).recentUrgentTexts).toHaveLength(20);
+  expect(await readFile(join(dir, "state.json"), "utf8")).not.toContain(urgentText);
+  expect((await urgentAt(21, urgentText + 1)).out).toMatchObject({ suppressed: true });
+  expect((await urgentAt(22, urgentText + 0)).out).toEqual({ messageId: 22 });
+});
+
+test("overlapping copies of an urgent text send once", async () => {
+  const results = await Promise.all([urgentAt(0), urgentAt(0)]);
+  expect(results.map(({ out }) => out)).toContainEqual({ sent: false, suppressed: true });
+  expect(messages).toEqual([{ text: urgentText }]);
+});
+
+test("a repeat remains deliverable when its suffix would exceed Telegram's limit", async () => {
+  const text = urgentText.padEnd(TELEGRAM_TEXT_LIMIT, "!");
+  await urgentAt(0, text);
+  await urgentAt(30, text);
+  await urgentAt(60, text);
+  expect(messages).toEqual([{ text }, { text }]);
+});
+
+test("a corrupt state does not stop urgent delivery or get overwritten", async () => {
+  const path = join(dir, "state.json");
+  await writeFile(path, "{");
+  expect(await urgentAt(0)).toEqual({ exit: 0, out: { messageId: 1 } });
+  expect(messages).toEqual([{ text: urgentText }]);
+  expect(await readFile(path, "utf8")).toBe("{");
+});
+
+test("a failed state write after delivery does not send twice", async () => {
+  const sendAndBlockSave: SendMessage = async (text) => {
+    await mkdir(join(dir, "state.json"));
+    return send(text);
+  };
+  expect(await notify(["--text", urgentText], { send: sendAndBlockSave })).toEqual({
+    exit: 0, out: { messageId: 1 },
+  });
+  expect(messages).toEqual([{ text: urgentText }]);
+});
+
+test("an unsavable suppression count falls back to delivery", async () => {
+  await urgentAt(0);
+  // Force state validation to reject the next increment.
+  await withState((s) => { s.recentUrgentTexts![0].suppressed = Number.MAX_SAFE_INTEGER; });
+  expect(await urgentAt(1)).toEqual({ exit: 0, out: { messageId: 2 } });
+  expect(messages).toEqual([{ text: urgentText }, { text: urgentText }]);
+});
+
+test("a rejected urgent delivery is not retried or recorded", async () => {
+  let attempts = 0;
+  const fail: SendMessage = async () => { attempts++; throw new Error("sendMessage failed"); };
+  await expect(notify(["--text", urgentText], { ...options(), send: fail })).rejects.toThrow("sendMessage failed");
+  expect(attempts).toBe(1);
+  expect(await urgentAt(0)).toEqual({ exit: 0, out: { messageId: 1 } });
 });
 
 test("approve, answer and default attention actions persist with only their relevant fields", async () => {
