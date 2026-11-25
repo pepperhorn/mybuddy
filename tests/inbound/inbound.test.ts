@@ -596,6 +596,7 @@ test.each([
 test("invalid or stale taps do not act, and only owner messages get receipts", async () => {
   const { id, code, original } = await alertFixture();
   const { callback_query: good } = callback(original);
+  const otherId = id === "aaaa" ? "aaab" : "aaaa";
   const inputs = [
     { ...good, from: { id: 99 } },
     { ...good, message: { ...good.message, chat: { id: 99 } } },
@@ -604,13 +605,15 @@ test("invalid or stale taps do not act, and only owner messages get receipts", a
     { ...good, message: { ...good.message, date: 0 } },
     { ...good, message: { ...good.message, text: "Supervisor status" } },
     { ...good, message: { ...good.message, message_id: 8 } },
+    { ...good, message: { ...good.message, message_id: 8, text: original.replace(id, otherId) } },
+    { ...good, message: { ...good.message, text: original.replace(id, otherId) } },
     { ...good, message: { ...good.message, text: original.replace(code, "0".repeat(32)) } },
     { ...good, data: "n", message: { ...good.message, text: original.split("\n")[0] } },
   ];
   const responses: string[] = [];
   const receipts: unknown[] = [];
   const deps = {
-    gate: async () => { throw new Error("unexpected gate call"); },
+    gate: async () => { receipts.push("gate"); throw new Error("unexpected gate call"); },
     answerCallback: async (_: string, text: string) => { responses.push(text); },
     send: async (text: string, opts?: { replyTo?: number }) => { receipts.push([text, opts]); return { messageId: 9 }; },
     removeKeyboard: async () => { throw new Error("unexpected keyboard removal"); },
@@ -619,13 +622,17 @@ test("invalid or stale taps do not act, and only owner messages get receipts", a
   const open = await readState();
   const handled = [`👍 Got it. #${id} was already handled.`, { replyTo: 7 }];
   const unknown = ["👍 Got it. This alert was already handled.", { replyTo: 8 }];
-  const expected = [[], [], [handled], [], [handled], [handled], [unknown], [handled], [handled]];
+  const refused = [`👍 Got it, but this button is no longer valid for #${id}. Reply to the alert message with y or n.`, { replyTo: 7 }];
+  const expected = [[], [], [refused], [], [refused], [handled], [unknown], [unknown], [refused], [refused], [refused]];
   for (const [index, query] of inputs.entries()) {
     expect(await inbound({ callback_query: query }, deps)).toEqual(ignored);
     expect(await readState()).toEqual(open);
     expect(receipts.splice(0)).toEqual(expected[index]);
   }
-  expect(responses).toHaveLength(inputs.length);
+  expect(responses).toEqual([
+    "Ignored", "Ignored", "Ignored", "Already handled", "Ignored", "Already handled",
+    "Already handled", "Already handled", "Already handled", "Ignored", "Ignored",
+  ]);
   for (const setState of [
     () => withState((s) => { s.heldAlerts.push(id); }),
     () => withState((s) => { s.heldAlerts = []; s.alerts[id].status = "snoozed"; }),
