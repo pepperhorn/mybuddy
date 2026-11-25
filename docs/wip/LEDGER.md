@@ -12,7 +12,7 @@ Next ID: 0023
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0020 | [quick] Tests stop timing out when the machine is busy (S30) | dispatched | child 0020-impl-r1 | codex/gpt-6.2-sol | orch/0020-test-timeouts |  |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0020-test-timeouts--lead-to-codex.md | 2026-11-25 |
-| 0021 | [quick] A tap with a wrong code is told it was ignored, not "already handled" (S29) | dispatched | child 0021-impl-r1 | codex/gpt-6.2-sol | orch/0021-forged-tap-receipt | [#24](https://github.com/pepperhorn/mybuddy/pull/24) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0021-forged-tap-receipt--lead-to-codex.md | 2026-11-25 |
+| 0021 | [quick] A tap with a wrong code is told it was ignored, not "already handled" (S29) | in-review | review 0021-review-r1 | codex/gpt-6.2-sol | orch/0021-forged-tap-receipt | [#24](https://github.com/pepperhorn/mybuddy/pull/24) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0021-forged-tap-receipt--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
@@ -84,6 +84,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0021 dispatched→in-review — PR #24 at 2c20d0d, local-ci passed (320 tests); lead answered one implementer question (generic receipt kept for unrecognised messages); review delegated (0021-review-r1)
 2026-11-25 0022 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #23 at 654e276; main: 324 pass; tsc clean
 2026-11-25 0021 draft PR #24 opened by the implementer; still waiting on its final message
 2026-11-25 0022 dispatched→in-review — PR #23 at ab36e77; its local-ci status is failure: six existing tests timed out under load (318 passed, tsc clean), the problem 0020 fixes; review delegated (0022-review-r1); merge needs a green local-ci on the reviewed head
