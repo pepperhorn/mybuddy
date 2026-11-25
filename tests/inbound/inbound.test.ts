@@ -574,6 +574,25 @@ test.each([
   }
 });
 
+test.each([
+  ["question", answer, "Please reply with the answer in words. I will relay it to the thread."],
+  ["attention", { type: "none" } as const, "Please reply with the text you want to send to the thread."],
+] as const)("a %s tap without a saved recommendation asks for words and leaves the alert open", async (_, action, reply) => {
+  const { id, original, code } = await alertFixture(action, true);
+  await withState((s) => { Object.assign(s.alerts[id], { telegramKeyboard: true }); });
+  const events: unknown[] = [];
+  const result = await inbound(callback(original), {
+    answerCallback: async (...args) => { events.push(args); },
+    send: async (...args) => { events.push(args); return { messageId: 9 }; },
+    gate: async () => { events.push("gate"); throw new Error("unexpected gate call"); },
+    removeKeyboard: async () => { events.push("remove keyboard"); },
+  });
+  expect(result).toEqual({ exit: 0, out: { reply, next: { type: "none" } } });
+  expect(events).toEqual([["fixture-query", "Received"], [`👍 Got it. #${id} needs your answer in words.`, { replyTo: 7 }]]);
+  expect(JSON.stringify(events)).not.toContain(code);
+  expect((await readState()).alerts[id]).toMatchObject({ status: "open", telegramKeyboard: true });
+});
+
 test("invalid or stale taps do not act, and only owner messages get receipts", async () => {
   const { id, code, original } = await alertFixture();
   const { callback_query: good } = callback(original);
