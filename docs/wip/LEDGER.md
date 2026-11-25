@@ -13,7 +13,7 @@ Next ID: 0017
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0014 | [quick] Local CI: one command runs the checks, keeps the log, and reports to the PR (S26) | dispatched | child 0014-impl-r1 | codex/gpt-6.2-sol | orch/0014-ci |  |  |  | — | — | docs/handoffs/2026-11-25-0014-ci--lead-to-codex.md | 2026-11-25 |
 | 0015 | [quick] Reconcile markers: the prompt names the separator and the parser accepts spaces (S16) | in-review | review 0015-review-r1 | codex/gpt-6.2-sol | orch/0015-marker-separator | [#17](https://github.com/pepperhorn/mybuddy/pull/17) |  |  | — | — | docs/handoffs/2026-11-25-0015-marker-separator--lead-to-codex.md | 2026-11-25 |
-| 0016 | [quick] Repeated urgent text alerts are sent once an hour, not every sweep (S15) | dispatched | child 0016-impl-r1 | codex/gpt-6.2-sol | orch/0016-urgent-dedupe |  |  |  | — | — | docs/handoffs/2026-11-25-0016-urgent-dedupe--lead-to-codex.md | 2026-11-25 |
+| 0016 | [quick] Repeated urgent text alerts are sent once an hour, not every sweep (S15) | in-review | review 0016-review-r1 | codex/gpt-6.2-sol | orch/0016-urgent-dedupe | [#18](https://github.com/pepperhorn/mybuddy/pull/18) |  |  | — | — | docs/handoffs/2026-11-25-0016-urgent-dedupe--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
@@ -73,6 +73,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0016 dispatched→in-review — PR #18 at 5ef2f66, 296 tests pass; review delegated to claudeAgent/claude-opus-5-5 (0016-review-r1)
 2026-11-25 0015 dispatched→in-review — PR #17 at e1b371f; review delegated to claudeAgent/claude-opus-5-5 (0015-review-r1)
 2026-11-25 suggestions are now weighed by risk and reversibility (AGENTS.md §5a), on Shaun's instruction: low any-way and med two-way go ahead and merge when green; med one-way and all high are asked first. Open rows rated; S21, S5, S1, S2 need Shaun
 2026-11-25 0014 brief revised — Shaun: "switch to local ci"; no GitHub Actions workflow; `bun run ci` with a kept log and an optional commit status; running implementer steered to the revised handoff
