@@ -15,8 +15,13 @@ Linux with glibc, Bun, T3 Code, authenticated `gh`, and the `inf` wrapper.
 
 ```sh
 bun install
-bun test && bunx tsc --noEmit
+bun run ci
 ```
+
+Local CI runs `bun test` and `bunx tsc --noEmit` and keeps the latest 50 logs
+under `ci-logs/` in `MYBUDDY_STATE_DIR` (default `~/.local/state/mybuddy`).
+After pushing a clean commit, run `bun run ci --report` to post its `local-ci`
+status to GitHub using your existing `gh` login.
 
 Run supervisor commands from that checkout. This example reads state
 without making a GitHub or Telegram request.
