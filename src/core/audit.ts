@@ -15,13 +15,18 @@ const schema = z.object({
   rule: z.string().min(1),
   origin: z.enum(["gate", "inbound", "agent"]).default("agent"),
   action: z.enum(["merge", "approve", "answer", "relay", "deny"]).optional(),
+  alertClosure: z.object({ id: z.string().regex(/^a[0-9a-z]{3}$/), edited: z.boolean() }).optional(),
   outcome: z.enum(["done", "would", "refused", "asked", "error"]),
 });
 
-export type AuditDecision = Omit<AuditEntry, "id" | "at" | "origin" | "action">;
+export type AuditDecision = Omit<AuditEntry, "id" | "at" | "origin" | "action" | "alertClosure">;
 
 export function audit(e: AuditDecision): Promise<AuditEntry> {
   return append(e, "agent");
+}
+
+export function auditAlertClosure(e: AuditDecision, closure: NonNullable<AuditEntry["alertClosure"]>): Promise<AuditEntry> {
+  return append({ ...e, alertClosure: closure }, "agent");
 }
 
 export function auditGate(e: AuditDecision, action?: Extract<AuditAction, "merge" | "approve" | "answer">): Promise<AuditEntry> {
@@ -32,7 +37,11 @@ export function auditInbound(e: AuditDecision, action?: Extract<AuditAction, "re
   return append(e, "inbound", action);
 }
 
-async function append(e: AuditDecision, origin: AuditEntry["origin"], action?: AuditAction): Promise<AuditEntry> {
+async function append(
+  e: AuditDecision & Pick<AuditEntry, "alertClosure">,
+  origin: AuditEntry["origin"],
+  action?: AuditAction,
+): Promise<AuditEntry> {
   const entry = schema.parse({ ...e, id: randomUUID(), at: new Date().toISOString(), origin, action });
   const dir = stateDirectory();
   await withFileLock(dir, "audit.lock", async () => {

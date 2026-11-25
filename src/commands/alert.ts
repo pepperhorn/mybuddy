@@ -1,22 +1,15 @@
 import { z } from "zod";
 import type { CommandResult } from "../cli";
-import { audit } from "../core/audit";
+import { auditAlertClosure } from "../core/audit";
 import { loadPolicy } from "../core/policy";
 import { readState, withState } from "../core/state";
-import { alertCloseReasons, type Alert, type AlertCloseReason, type Policy } from "../core/types";
+import { alertCloseLabels, alertCloseReasons, type Alert, type AlertCloseReason, type Policy } from "../core/types";
 import { parseFlags } from "../gate/args";
 import { defaultGh, parsePrUrl, samePr, type GhRunner } from "../github/pr";
 import { appendAlertFooter, removeKeyboard, type AppendAlertFooter, type RemoveKeyboard } from "../telegram/client";
 import { statusThread } from "../telegram/parse";
 
 const usage = "Usage: alert close --thread <id> [--alert <id>] --reason handled|merged|closed|superseded|answered";
-const labels: Record<AlertCloseReason, string> = {
-  handled: "Handled in T3",
-  merged: "Merged",
-  closed: "Closed",
-  superseded: "Replaced by a newer alert",
-  answered: "Answered in T3",
-};
 const sha = z.string().regex(/^[0-9a-f]{40}$/i);
 const prSchema = z.object({
   html_url: z.string(),
@@ -94,7 +87,7 @@ export async function run([command, ...args]: string[], deps: Deps = {}): Promis
   const snapshot = await readState();
   if (snapshot.paused) return paused;
   const candidates = Object.values(snapshot.alerts)
-    .filter((a) => a.status === "open" && a.threadId === thread && (id === undefined || a.id === id));
+    .filter((a) => a.status !== "resolved" && a.threadId === thread && (id === undefined || a.id === id));
   if (!candidates.length) return { exit: 0, out: { closed: [], refused: [] } };
 
   const policy = deps.policy ?? loadPolicy();
@@ -115,20 +108,21 @@ export async function run([command, ...args]: string[], deps: Deps = {}): Promis
     const closed: { alert: Alert; singleMessageId?: number }[] = [];
     const refused: ({ id: string } & Refusal)[] = [];
     const now = deps.now ?? new Date();
-    const footer = `✅ ${labels[closeReason]} · ${clock.format(now)}`;
+    const footer = `✅ ${alertCloseLabels[closeReason]} · ${clock.format(now)}`;
     const messageCounts = new Map<number, number>();
     for (const { telegramMessageId: messageId } of Object.values(state.alerts)) {
       if (messageId !== undefined) messageCounts.set(messageId, (messageCounts.get(messageId) ?? 0) + 1);
     }
     for (const [alertId, refusal] of checks) {
       const alert = state.alerts[alertId];
-      if (alert?.status !== "open" || alert.threadId !== thread) continue;
+      if (!alert || alert.status === "resolved" || alert.threadId !== thread) continue;
       if (refusal) {
         refused.push({ id: alertId, ...refusal });
         continue;
       }
 
       alert.status = "resolved";
+      delete alert.snoozeUntil;
       alert.resolvedAt = now.toISOString();
       alert.resolvedReason = closeReason;
       const messageId = alert.telegramMessageId;
@@ -145,22 +139,23 @@ export async function run([command, ...args]: string[], deps: Deps = {}): Promis
   });
   if (!result) return paused;
 
-  for (const { alert } of result.closed) {
-    await audit({
-      threadId: alert.threadId, project: alert.project, saw: `Telegram alert #${alert.id} (${alert.kind})`,
-      did: `Resolved alert: ${closeReason}`, rule: "telegram.alert.close", outcome: "done",
-    });
-  }
   const closed = await Promise.all(result.closed.map(async ({ alert, singleMessageId }) => {
     const id = alert.id;
-    if (singleMessageId === undefined) return { id, edited: false };
-    try {
-      if (alert.telegramClosureText) await (deps.appendAlertFooter ?? appendAlertFooter)(singleMessageId, result.footer);
-      else await (deps.removeKeyboard ?? removeKeyboard)(singleMessageId);
-      return { id, edited: true };
-    } catch {
-      return { id, edited: false };
+    let edited = false;
+    if (singleMessageId !== undefined) {
+      try {
+        if (alert.telegramClosureText) await (deps.appendAlertFooter ?? appendAlertFooter)(singleMessageId, result.footer);
+        else await (deps.removeKeyboard ?? removeKeyboard)(singleMessageId);
+        edited = true;
+      } catch {
+        // A skipped or failed edit does not undo resolution.
+      }
     }
+    await auditAlertClosure({
+      threadId: alert.threadId, project: alert.project, saw: `Telegram alert #${id} (${alert.kind})`,
+      did: `Resolved alert: ${closeReason}`, rule: "telegram.alert.close", outcome: "done",
+    }, { id, edited });
+    return { id, edited };
   }));
   return { exit: result.refused.length ? 2 : 0, out: { closed, refused: result.refused } };
 }

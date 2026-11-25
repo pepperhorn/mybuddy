@@ -31,6 +31,13 @@ export type AlertAction =
 
 export const alertCloseReasons = ["handled", "merged", "closed", "superseded", "answered"] as const;
 export type AlertCloseReason = (typeof alertCloseReasons)[number];
+export const alertCloseLabels: Record<AlertCloseReason, string> = {
+  handled: "Handled in T3",
+  merged: "Merged",
+  closed: "Closed",
+  superseded: "Replaced by a newer alert",
+  answered: "Answered in T3",
+};
 
 export interface Alert {
   id: string;
@@ -79,5 +86,6 @@ export interface AuditEntry {
   rule: string;
   origin: "gate" | "inbound" | "agent";
   action?: AuditAction;
+  alertClosure?: { id: string; edited: boolean };
   outcome: "done" | "would" | "refused" | "asked" | "error";
 }
