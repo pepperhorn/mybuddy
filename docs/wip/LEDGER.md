@@ -11,7 +11,7 @@ Next ID: 0026
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0024 | [quick] The test setup fails loudly when a test file would miss its protections (S33) | dispatched | child 0024-impl-r1 | codex/gpt-6.2-sol | orch/0024-test-setup-strict | [#28](https://github.com/pepperhorn/mybuddy/pull/28) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0024-test-setup-strict--lead-to-codex.md | 2026-11-25 |
+| 0024 | [quick] The test setup fails loudly when a test file would miss its protections (S33) | in-review | review 0024-review-r1 | codex/gpt-6.2-sol | orch/0024-test-setup-strict | [#28](https://github.com/pepperhorn/mybuddy/pull/28) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0024-test-setup-strict--lead-to-codex.md | 2026-11-25 |
 | 0025 | [quick] The sweep closes a question alert as answered only when its request is no longer pending (S24) | in-review | review 0025-review-r1 | codex/gpt-6.2-sol | orch/0025-close-answered-check | [#27](https://github.com/pepperhorn/mybuddy/pull/27) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0025-close-answered-check--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
@@ -89,6 +89,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0024 dispatched→in-review — PR #28 at 7870a62, local-ci passed (329 tests); review delegated (0024-review-r1)
 2026-11-25 0024 draft PR #28 opened by the implementer; still waiting on its final message
 2026-11-25 0025 dispatched→in-review — PR #27 at 4f00b26, local-ci passed (330 tests); review delegated (0025-review-r1)
 2026-11-25 0024, 0025 proposed→dispatched — self-started under §5a (S33 low, S24 med; both two-way); disjoint files
