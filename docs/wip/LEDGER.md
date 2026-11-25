@@ -12,12 +12,12 @@ Next ID: 0026
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0024 | [quick] The test setup fails loudly when a test file would miss its protections (S33) | in-review | review 0024-review-r1 | codex/gpt-6.2-sol | orch/0024-test-setup-strict | [#28](https://github.com/pepperhorn/mybuddy/pull/28) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0024-test-setup-strict--lead-to-codex.md | 2026-11-25 |
-| 0025 | [quick] The sweep closes a question alert as answered only when its request is no longer pending (S24) | in-review | review 0025-review-r1 | codex/gpt-6.2-sol | orch/0025-close-answered-check | [#27](https://github.com/pepperhorn/mybuddy/pull/27) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0025-close-answered-check--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0025 | [quick] The sweep closes a question alert as answered only when its request is no longer pending (S24) | [#27](https://github.com/pepperhorn/mybuddy/pull/27) | 2026-11-25 (8ab9e09) | 1 review round; self-started under §5a (med, two-way); approve; `bun run ci` on main: 330 pass; tsc clean |
 | 0023 | [quick] Tests can never write to the real state folder (S32) | [#26](https://github.com/pepperhorn/mybuddy/pull/26) | 2026-11-25 (d54e854) | 1 review round; self-started under §5a (low, two-way); 144 changed lines, tests only, approve; `bun run ci` on main: 325 pass; tsc clean |
 | 0020 | [quick] Tests stop timing out when the machine is busy (S30) | [#25](https://github.com/pepperhorn/mybuddy/pull/25) | 2026-11-25 (53a7632) | 1 review round; self-started under §5a (low, two-way); 114 changed lines, tests only, approve; `bun run ci` on main: 324 pass; tsc clean |
 | 0021 | [quick] A tap with a wrong code is told it was ignored, not "already handled" (S29) | [#24](https://github.com/pepperhorn/mybuddy/pull/24) | 2026-11-25 (1ae62d5) | 1 review round; self-started under §5a (low, two-way); 61 changed lines, approve; `bun run ci` on main failed twice on 5 s timeouts under load (1 then 12 tests; the 0020 implementer was load-testing), the failing files pass alone (12/12 and 66/66); a clean full run on main is still owed after 0020 |
@@ -56,7 +56,7 @@ Next ID: 0026
 | S21 | fix | A button tap on a snoozed alert answers "Already handled" and does nothing, while a typed `y` reply to the same message still acts | review of PR #13 | S | low | reviewer | high | two-way | needs Shaun |
 | S22 | risk | List closed alerts in the digest so a wrongly closed one is caught; `handled` cannot be verified by the CLI and closes every open alert on the thread | review of PR #15 (pullrequestreview-6054123112) | S | high | reviewer | — | — | done (PR #16) |
 | S23 | fix | Snoozed alerts cannot be closed, so one handled in T3 still reminds when the snooze ends | src/commands/alert.ts:97, src/commands/state.ts:17; review of PR #15 | S | med | reviewer | — | — | done (PR #16) |
-| S24 | improvement | Check `answered` against the pending requests; close a deleted thread's merge alert from GitHub alone; rename `telegramClosureText` (it is a flag) | prompts/sweep.md:211; review of PR #15 | S | low | reviewer | med | two-way | accepted → 0025 |
+| S24 | improvement | Check `answered` against the pending requests; close a deleted thread's merge alert from GitHub alone; rename `telegramClosureText` (it is a flag) | prompts/sweep.md:211; review of PR #15 | S | low | reviewer | med | two-way | done (PR #27) |
 | S25 | fix | `buddy alert close` writes its audit entry after the Telegram edit; a crash during the edit leaves a closed alert that never reaches the digest | review of PR #16 (pullrequestreview-6054577608) | S | low | reviewer | low | two-way | done (PR #22) |
 | S26 | risk | An intermittent test failure: 1 of 287 failed once on main at 4007b2b (run took 15 s under load), then 10 clean runs; the failing test name was not captured. Likely timing-sensitive. Capture it with a repeat run under load, or add CI that keeps the log | this session, 2026-11-25 | S | med | lead | — | — | done (PR #19); cause found, see S30 |
 | S27 | fix | A malformed urgent-dedupe record makes the whole state file fail to load, which stops the gates; drop a bad record on load instead. Also include the running repeat count in the "suppressed" output | src/core/state.ts:50; review of PR #18 (pullrequestreview-6055003629) | S | med | reviewer | low | two-way | done (PR #20) |
@@ -89,6 +89,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0025 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #27 at 8ab9e09; main: 330 pass; tsc clean
 2026-11-25 0024 dispatched→in-review — PR #28 at 7870a62, local-ci passed (329 tests); review delegated (0024-review-r1)
 2026-11-25 0024 draft PR #28 opened by the implementer; still waiting on its final message
 2026-11-25 0025 dispatched→in-review — PR #27 at 4f00b26, local-ci passed (330 tests); review delegated (0025-review-r1)

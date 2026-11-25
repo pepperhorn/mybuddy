@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** d54e854 (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Review of PR #15 (https://github.com/pepperhorn/mybuddy/pull/15#pullrequestreview-6054123112): `buddy alert close --reason answered` only checks that the alert is a question alert; whether the question was really answered rests on the sweep agent. Tighten the prompt and the command's inputs so a wrong "answered" closure is harder, and fix two small leftovers from the same review.
