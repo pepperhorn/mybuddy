@@ -91,9 +91,14 @@ alert, stop, and leave confirmation to the owner.
    `null`, use the returned `lastPosition` if present or `-1` otherwise.
    Use message role and position from
    T3 metadata. Ignore markers quoted or echoed in assistant messages or tool output,
-   in quoted text, and in the middle of any message. Preserve duplicate
-   leading IDs. Supply `missing` if the ID in a leading marker is malformed.
-   Use an empty string if there are no markers. Run
+   in quoted text, and in the middle of any message. Pass the IDs as one
+   comma-separated argument in thread order, keeping duplicates. Leave out
+   the `[mybuddy #` prefix and closing `]`. Supply `missing` if the ID in a
+   leading marker is malformed. Use an empty string if there are no markers.
+   Given `[mybuddy #00000000-0000-4000-8000-000000000001]` followed by
+   `[mybuddy #00000000-0000-4000-8000-000000000002]`, pass
+   `--markers "00000000-0000-4000-8000-000000000001,00000000-0000-4000-8000-000000000002"`.
+   Run
    `buddy reconcile --thread <threadId> --markers <ids> --position <last-position-inspected>`
    before considering an action. This records the markers and advances
    `reconciledPosition` together. On `exit: 2`, the command paused the
