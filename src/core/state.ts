@@ -41,17 +41,19 @@ function recordEntries(value: unknown): [string, unknown][] | undefined {
   return Object.entries(value);
 }
 
+const urgentTextCache = z.array(z.strictObject({
+  hash: z.string().regex(/^[0-9a-f]{64}$/),
+  sentAt: z.iso.datetime(),
+  suppressed: z.int().nonnegative(),
+})).max(20).optional();
+
 const schema = z.looseObject({
   paused: z.boolean(),
   dryRunOverride: z.boolean().optional(),
   threads: z.preprocess(recordEntries, z.array(z.tuple([z.string(), thread]))),
   alerts: z.preprocess(recordEntries, z.array(z.tuple([alertId, alert]))),
   heldAlerts: z.array(alertId),
-  recentUrgentTexts: z.array(z.strictObject({
-    hash: z.string().regex(/^[0-9a-f]{64}$/),
-    sentAt: z.iso.datetime(),
-    suppressed: z.int().nonnegative(),
-  })).max(20).optional(),
+  recentUrgentTexts: urgentTextCache,
 }).refine((s) => s.alerts.every(([id, entry]) => id === entry.id), {
   message: "Alert keys must match their ids",
   path: ["alerts"],
@@ -75,6 +77,10 @@ async function readStateAt(path: string): Promise<State> {
     data = JSON.parse(raw);
   } catch {
     throw new Error("Invalid JSON in state.json");
+  }
+  if (data && typeof data === "object" && "recentUrgentTexts" in data &&
+    !urgentTextCache.safeParse(data.recentUrgentTexts).success) {
+    delete data.recentUrgentTexts;
   }
   validateState(data);
   Object.setPrototypeOf(data.threads, null);
