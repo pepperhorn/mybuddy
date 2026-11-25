@@ -8,7 +8,7 @@ import { run as inbound } from "../../src/commands/inbound";
 import { run as notify } from "../../src/commands/notify";
 import { run as stateCommand } from "../../src/commands/state";
 import { createAlert, verifyAlertCode } from "../../src/core/alerts";
-import { audit, auditAlertClosure, readAudit } from "../../src/core/audit";
+import { audit, auditAlertClosure, readAudit, type AuditDecision } from "../../src/core/audit";
 import { loadPolicy } from "../../src/core/policy";
 import { readState, withState } from "../../src/core/state";
 import type { GhRunner } from "../../src/github/pr";
@@ -802,9 +802,16 @@ test("a snoozed alert remains deduplicated and receives its pending reminder aft
   expect(Object.values((await readState()).alerts)[0]).toMatchObject({ status: "open", remindedAt: "2026-11-22T06:00:00.000Z" });
 });
 
+async function seedAudit(entries: AuditDecision[]) {
+  const lines = entries.map((entry) => JSON.stringify({
+    ...entry, id: crypto.randomUUID(), at: base.toISOString(), origin: "agent",
+  }));
+  await writeFile(join(dir, "audit.jsonl"), lines.join("\n") + "\n");
+}
+
 test("a digest counts overflow once and catches up even when the next audit batch is large", async () => {
   const entry = { saw: "x".repeat(700) + "\nsecond line", did: "Would act", rule: "dry-run", outcome: "would" } as const;
-  for (let i = 0; i < 30; i++) await audit({ ...entry, did: `Decision ${i}.` });
+  await seedAudit(Array.from({ length: 30 }, (_, i) => ({ ...entry, did: `Decision ${i}.` })));
   await expect(digest([], send)).resolves.toMatchObject({ out: { sent: true, count: 30 } });
   await digest([], send);
   expect(messages).toHaveLength(1);
@@ -853,12 +860,14 @@ test("a mixed digest bounds closures, ignores owner resolutions, and retries bot
   const legacyEntry = { threadId: legacy.alert.threadId, project: legacy.alert.project,
     saw: `Telegram alert #${legacy.alert.id} (attention)`, did: "Resolved alert: handled",
     rule: "telegram.alert.close", outcome: "done" } as const;
-  await audit(legacyEntry);
-  await audit({ ...legacyEntry, saw: `Telegram alert #${owner.alert.id} (attention)` });
-  for (let i = 0; i < 30; i++) {
-    await audit({ ...legacyEntry, project: "studio", rule: "dry-run", outcome: "would",
-      did: `Would act ${legacy.code} ${legacy.alert.codeHash} ${"x".repeat(300)}` });
-  }
+  await seedAudit([
+    legacyEntry,
+    { ...legacyEntry, saw: `Telegram alert #${owner.alert.id} (attention)` },
+    ...Array.from({ length: 30 }, () => ({
+      ...legacyEntry, project: "studio", rule: "dry-run", outcome: "would" as const,
+      did: `Would act ${legacy.code} ${legacy.alert.codeHash} ${"x".repeat(300)}`,
+    })),
+  ]);
   await alertCommand([...closing, "handled"]);
   await expect(digest([], async () => { throw new Error("send failed"); })).rejects.toThrow("send failed");
   expect((await digest([], send)).out).toMatchObject({ sent: true, count: 53 });
