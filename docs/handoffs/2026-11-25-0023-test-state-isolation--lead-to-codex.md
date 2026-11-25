@@ -37,3 +37,5 @@ bun run ci
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+
+I’ll establish a temporary baseline before tests load, isolate fixture and late writes, and keep CI reporting and log placement intact. I’ll prove the boundaries with an isolated child run, without touching live state or sending Telegram messages. No open scope questions.

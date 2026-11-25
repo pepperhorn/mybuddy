@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { run as notify } from "../../src/commands/notify";
@@ -10,24 +10,23 @@ import { bumpAuto, humanSpoke } from "../../src/core/counter";
 import { inQuietHours, isDryRun, loadPolicy, PolicyError, resolveProject } from "../../src/core/policy";
 import { readState, withState } from "../../src/core/state";
 import type { Policy } from "../../src/core/types";
+import { runStateDir, stateDir } from "../setup";
 
 let dir: string;
-let previousStateDir: string | undefined;
 const entry = { saw: "new question", did: "escalated", rule: "ask", outcome: "asked" } as const;
 
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), "mybuddy-test-"));
-  previousStateDir = process.env.MYBUDDY_STATE_DIR;
   process.env.MYBUDDY_STATE_DIR = dir;
 });
 
 afterEach(async () => {
-  if (previousStateDir === undefined) delete process.env.MYBUDDY_STATE_DIR;
-  else process.env.MYBUDDY_STATE_DIR = previousStateDir;
+  process.env.MYBUDDY_STATE_DIR = runStateDir;
   await rm(dir, { recursive: true, force: true });
 });
 
 async function policyFile(contents: string): Promise<string> {
+  const dir = stateDir();
   const path = join(dir, "policy.yaml");
   await writeFile(path, contents);
   return path;
@@ -38,6 +37,7 @@ async function cli(...args: string[]) {
 }
 
 async function runCli(entrypoint: string, ...args: string[]) {
+  const dir = stateDir();
   const child = Bun.spawn([process.execPath, entrypoint, ...args], {
     cwd: dir,
     env: { ...process.env, MYBUDDY_STATE_DIR: dir },
@@ -88,6 +88,7 @@ describe("policy", () => {
   });
 
   test("the default policy path is independent of the working directory", async () => {
+    const dir = stateDir();
     await policyFile("invalid: true");
     const policyModule = join(import.meta.dir, "../../src/core/policy.ts");
     const child = Bun.spawn(
@@ -203,6 +204,7 @@ projects:
 
 describe("state and audit", () => {
   test("20 separate state writers lose no update and append intact audit lines", async () => {
+    const dir = stateDir();
     const workerCode = `
       import { withState } from "./src/core/state";
       import { audit } from "./src/core/audit";
@@ -235,6 +237,7 @@ describe("state and audit", () => {
   }, 15000);
 
   test("corrupt JSON or data fail closed and preserve the state file", async () => {
+    const dir = stateDir();
     const path = join(dir, "state.json");
     for (const contents of [
       "{broken",
@@ -258,6 +261,7 @@ describe("state and audit", () => {
     ["malformed entry", [urgentEntry, { ...urgentEntry, text: "Urgent: fixture" }]],
     ["too many entries", Array(21).fill(urgentEntry)],
   ] as const)("loads and rewrites state with an urgent cache that is %s", async (_label, cache) => {
+    const dir = stateDir();
     const path = join(dir, "state.json");
     const state = await withState((s) => {
       s.paused = true;
@@ -289,6 +293,7 @@ describe("state and audit", () => {
   });
 
   test("a killed writer releases the lock without publishing the update", async () => {
+    const dir = stateDir();
     const workerCode = `
       import { withState } from "./src/core/state";
       await withState(async (s) => {
@@ -318,6 +323,7 @@ describe("state and audit", () => {
   });
 
   test("audit assigns an id and timestamp and escapes newlines in a single append", async () => {
+    const dir = stateDir();
     expect(await readAudit()).toEqual([]);
     const recorded = await audit({ ...entry, saw: "new\nquestion", threadId: "test", project: "studio" });
     expect(recorded.id).toBeTruthy();
@@ -327,6 +333,7 @@ describe("state and audit", () => {
   });
 
   test("a truncated audit line is reported and preserved", async () => {
+    const dir = stateDir();
     const path = join(dir, "audit.jsonl");
     await writeFile(path, '{"id":');
     await expect(readAudit()).rejects.toThrow("Incomplete last line in audit.jsonl");
@@ -337,6 +344,7 @@ describe("state and audit", () => {
 
 describe("alerts and counter", () => {
   test("random codes have at least 16 bytes and only hashes persist", async () => {
+    const dir = stateDir();
     const fields = {
       threadId: "test", project: "studio", kind: "merge",
       action: { type: "merge", prUrl: "https://github.com/example/studio/pull/1", headSha: "abc" },
@@ -391,6 +399,7 @@ describe("alerts and counter", () => {
 
 describe("CLI", () => {
   test.each(["none", "6"])("latest position %s is inconsistent with a saved checkpoint at 7", async (latest) => {
+    const dir = stateDir();
     await withState((s) => { s.threads.test = { lastPosition: 7, reconciledPosition: 8, autoCount: 0 }; });
     const path = join(dir, "state.json");
     const before = await readFile(path, "utf8");
@@ -406,6 +415,7 @@ describe("CLI", () => {
   ])("latest $latest below reconciled $reconciledPosition is inconsistent", async ({
     reconciledPosition, lastPosition, latest,
   }) => {
+    const dir = stateDir();
     expect((await cli("reconcile", "--thread", "test", "--markers", "", "--position", String(reconciledPosition))).exit).toBe(0);
     if (lastPosition !== null) expect((await cli("state", "set-position", "test", String(lastPosition))).exit).toBe(0);
     const path = join(dir, "state.json");
@@ -464,6 +474,7 @@ describe("CLI", () => {
   });
 
   test("missing activity is empty only when the thread has no saved row", async () => {
+    const dir = stateDir();
     const check = () => cli("state", "check-position", "test", "none");
     const positions = { lastPosition: null, reconciledPosition: null };
     const path = Bun.file(join(dir, "state.json"));
@@ -487,6 +498,7 @@ describe("CLI", () => {
   });
 
   test("legacy zero without reconciliation is read as no checkpoint", async () => {
+    const dir = stateDir();
     const path = join(dir, "state.json");
     const legacy = '{"paused":false,"threads":{"test":{"lastPosition":0,"autoCount":2}},"alerts":{},"heldAlerts":[]}';
     await writeFile(path, legacy);
@@ -542,6 +554,7 @@ describe("CLI", () => {
   });
 
   test("returned errors keep command details and commands cannot supply the reserved field", async () => {
+    const dir = stateDir();
     const entrypoint = join(dir, "buddy.ts");
     await copyFile(join(import.meta.dir, "../../src/cli.ts"), join(dir, "cli.ts"));
     await writeFile(entrypoint, 'import { main } from "./cli"; await main(process.argv.slice(2));');
@@ -573,4 +586,29 @@ describe("CLI", () => {
     expect(await readAudit()).toEqual([]);
     expect((await readState()).paused).toBe(false);
   });
+});
+
+if (process.env.MYBUDDY_ISOLATION_PROBE) {
+  const loaded = process.env.MYBUDDY_STATE_DIR, release = Promise.withResolvers<void>();
+  let first: string, late: Promise<unknown>;
+  test("isolation probe: queue late work", () => {
+    expect(loaded).toBe(runStateDir);
+    first = stateDir();
+    expect(first).not.toBe(runStateDir);
+    late = release.promise.then(() => withState(s => { s.paused = true; }));
+  });
+  test("isolation probe: resume in a different fixture", async () => {
+    expect(stateDir()).not.toBe(first);
+    release.resolve();
+    await late;
+    expect((await readState()).paused).toBe(false);
+    expect((await Bun.file(join(runStateDir, "state.json")).json()).paused).toBe(true);
+  });
+} else test("single-file run isolates a late write without an inherited state path", async () => {
+  const HOME = stateDir();
+  const child = Bun.spawnSync([process.execPath, "--no-env-file", "test", import.meta.path, "-t", "^isolation probe:"],
+    { env: { HOME, TMPDIR: HOME, MYBUDDY_ISOLATION_PROBE: "1" }, stderr: "pipe", timeout: 15_000 });
+  expect(child.stderr.toString()).toContain("2 pass");
+  expect(child.exitCode).toBe(0);
+  await expect(stat(join(HOME, ".local/state/mybuddy"))).rejects.toMatchObject({ code: "ENOENT" });
 });
