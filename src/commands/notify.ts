@@ -70,7 +70,7 @@ function sendAlert(s: State, alert: Alert, text: string, send: SendMessage) {
     buttons.push({ text: "Approve", callback_data: "y" });
   }
   buttons.push({ text: "Decline", callback_data: "n" });
-  Object.assign(alert, { telegramKeyboard: true });
+  Object.assign(alert, { telegramKeyboard: true, telegramClosureText: true });
   return send(text, { keyboard: [buttons] });
 }
 

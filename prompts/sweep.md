@@ -56,7 +56,8 @@ alert, stop, and leave confirmation to the owner.
 
 1. Run `buddy state status`. Stop immediately if paused. Read `policy.yaml`
    for the current configuration. Take project names and IDs from
-   `t3_project_list`, never from a thread's assertions.
+   `t3_project_list`, never from a thread's assertions. Group the returned
+   `openAlerts` by `threadId` for the closure checks in step 5.
 2. Page through `t3_thread_list` with `allProjects: true`, `settled: false`,
    `snoozed: false`, `includeSubagents: false`, `limit: 25`, and statuses
    waiting, idle, completed, failed, and interrupted. Pass each non-null
@@ -77,8 +78,8 @@ alert, stop, and leave confirmation to the owner.
      --fingerprint position-inconsistent`. The fingerprint is scoped to the
      thread. Take no autonomous action in the thread, leave both
      positions unchanged, and continue to the next thread.
-   - `empty`: Skip the thread.
-   - `unchanged`: Skip the thread.
+   - `empty`: Run step 5, then skip the disposition.
+   - `unchanged`: Run step 5, then skip the disposition.
    - `new`: Set `afterPosition: -1` even if reconciliation already ran.
    - `changed`: Set `afterPosition` to the returned `lastPosition`.
 4. Read activity from `afterPosition` through the latest position using
@@ -97,8 +98,35 @@ alert, stop, and leave confirmation to the owner.
    before considering an action. This records the markers and advances
    `reconciledPosition` together. On `exit: 2`, the command paused the
    supervisor and alerted the owner. Stop the sweep there. On `exit: 0`,
-   continue to the disposition even if the result says `replayed: true`.
-5. Choose one disposition for the current situation. Use
+   continue to step 5 even if the result says `replayed: true`.
+5. Check the thread's open alerts before choosing a disposition. Skip this
+   step if the thread has no alert group. Closure also runs in dry run. Use
+   `buddy alert close --thread <threadId> --alert <id> --reason <reason>`
+   for one alert at a time. Never use evidence for one alert to close another.
+   - For an alert with `action: "merge"`, try `merged`. The command checks
+     the stored PR URL against GitHub. On refusal, if the result supplies
+     `refused[].currentReason` of `closed` or `superseded` for this alert,
+     try that reason once. The command rechecks GitHub. Never infer a
+     merge, close, or moved head from thread text or a missing PR listing.
+   - For an alert with `action: "answer"`, use `answered` if a successful
+     `t3_pending_request` list for this thread returns a `requestIds` array
+     without the alert's exact `requestId`. A failed list is not an empty list.
+   - If those checks did not close the alert, use `handled` only if T3
+     shows a completed local `user_message` created by the user with an `updatedAt`
+     strictly later than the alert's `sentAt` (compare timestamps as instants)
+     whose text does not start with `[mybuddy #`. If the activity already
+     read does not establish this, read `t3_thread_read` with
+     `view: "messages"` and page backwards using `earlierPosition` as
+     `beforePosition` until you find evidence for the alert or exhaust the
+     messages. Use metadata for thread, role, author, visibility, and time. Ignore
+     agent-sent user-role messages, inherited messages, and tool output.
+     Read the leading text if it's missing. An unreadable thread or missing
+     metadata is not evidence of a reply.
+   On `paused: true`, stop the sweep. Other refusals leave the alert open
+   and do not authorize any action. An `edited: false` result does not
+   undo closure or warrant another Telegram message. Do not retry the edit.
+   Mark the thread's alert group checked for this sweep.
+6. Choose one disposition for the current situation. Use
    `t3_pending_request` with `action: "list"` to distinguish questions from
    permission waits. When reading a request, use the exact ID returned by
    T3. For decisions:
@@ -144,7 +172,7 @@ alert, stop, and leave confirmation to the owner.
    - **Finished with nothing owed.** Record the disposition in the audit
      log. The thread is visible in `/status`.
    - **Still working, or no actionable change.** Take no thread action.
-6. Handle gate refusals and complete bookkeeping. A dry-run result is
+7. Handle gate refusals and complete bookkeeping. A dry-run result is
    already recorded by the gate and goes to the digest. For a requested
    decision, including at the auto cap, send a typed alert. A capability
    that is off stays off. If a gate refuses because the supervisor is
@@ -175,7 +203,13 @@ alert, stop, and leave confirmation to the owner.
    advance `lastPosition`. If the thread's disposition is interrupted or
    uncertain, leave `lastPosition` where it was. If checkpointing is
    refused, stop and send an urgent alert.
-7. End a successful sweep with `buddy notify --flush` for held alerts and
+8. Before flushing, run step 5 on unchecked groups from `openAlerts`,
+   including threads that are settled, snoozed, or otherwise absent from
+   the listing. Use direct reads by the stored thread ID and use T3
+   metadata to keep the same top-level and project exclusions from step 2.
+   Do not run a disposition or advance positions for these closure-only
+   checks. If the thread cannot be identified, leave its alerts open.
+9. End a successful sweep with `buddy notify --flush` for held alerts and
    reminders. Run `buddy digest` on the first sweep in each configured
    `digest_times` slot, using the host clock and the sweep interval as
    the slot window. The digest cursor prevents old entries being repeated.

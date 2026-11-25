@@ -2,14 +2,19 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { run as alertCommand } from "../../src/commands/alert";
 import { run as digest } from "../../src/commands/digest";
+import { run as inbound } from "../../src/commands/inbound";
 import { run as notify } from "../../src/commands/notify";
+import { run as stateCommand } from "../../src/commands/state";
 import { createAlert, verifyAlertCode } from "../../src/core/alerts";
 import { audit, readAudit } from "../../src/core/audit";
 import { loadPolicy } from "../../src/core/policy";
 import { readState, withState } from "../../src/core/state";
+import type { GhRunner } from "../../src/github/pr";
 import { createTelegramApi, createTelegramClient, type SendMessage } from "../../src/telegram/client";
-import { NotFromOwner, parseUpdate } from "../../src/telegram/parse";
+import { NotFromOwner, parseCallback, parseUpdate } from "../../src/telegram/parse";
+import { batchHeading } from "../../src/telegram/text";
 
 const token = "123:synthetic-token";
 const config = { chat_id: 42, user_id: 42, chat_type: "private" };
@@ -54,6 +59,249 @@ const update = (text: string, original?: string, messageId?: number) => ({
   }) },
 });
 const codeFrom = (text: string) => text.match(/\nref: (\w+)$/)![1];
+
+const closing = ["close", "--thread", "thread-a", "--reason"];
+const closedAt = new Date("2026-11-22T12:34:00Z");
+const oldHead = "a".repeat(40);
+const newHead = "b".repeat(40);
+const prUrl = "https://github.com/acme/studio/pull/12";
+const github = (state = "open", merged = false, sha = oldHead, url = prUrl): GhRunner => async (args) => {
+  expect(args).toEqual(["api", "--hostname", "github.com", "--method", "GET", "repos/acme/studio/pulls/12"]);
+  return { code: 0, stderr: "", stdout: JSON.stringify({ state, merged, number: 12, head: { sha }, html_url: url }) };
+};
+
+test("close edits a new single alert with the exact original text and removes its keyboard", async () => {
+  await notify(alertArgs(), options());
+  const original = messages[0].text;
+  const code = codeFrom(original);
+  const [id] = Object.keys((await readState()).alerts);
+  await withState((s) => {
+    s.dryRunOverride = true;
+    s.threads["thread-a"] = { autoCount: 3, lastHumanAt: base.toISOString(), lastPosition: 4 };
+  });
+  const methods: string[] = [];
+  const api = createTelegramApi(async (url, request) => {
+    const method = url.split("/").at(-1)!;
+    methods.push(method);
+    expect(request.method).toBe("POST");
+    const payload = JSON.parse(String(request.body));
+    const target = { chat_id: 42, message_id: 1, reply_markup: { inline_keyboard: [] } };
+    if (method === "editMessageReplyMarkup") {
+      expect(payload).toEqual(target);
+      return Response.json({ ok: true, result: { message_id: 1, text: original } });
+    }
+    expect(method).toBe("editMessageText");
+    expect(payload).toEqual({ ...target, text: original + "\n✅ Handled in T3 · 22 Nov 2026, 07:34 GMT-5" });
+    return Response.json({ ok: true, result: { message_id: 1, text: payload.text } });
+  }, () => token);
+  const deps = {
+    appendAlertFooter: api.appendAlertFooter, now: closedAt,
+    policy: { ...quietPolicy, quiet_hours: { ...quietPolicy.quiet_hours, tz: "America/New_York" } },
+  };
+  const before = await readState();
+  const visible = (await stateCommand(["status"])).out;
+  expect(visible).toMatchObject({ openAlerts: [{ id, threadId: "thread-a", kind: "merge",
+    action: "merge", prUrl, headSha: "head-sha", sentAt: base.toISOString() }] });
+  expect(JSON.stringify(visible)).not.toContain(before.alerts[id].codeHash);
+  const result = await alertCommand([...closing, "handled", "--alert", id], deps);
+  expect(result).toEqual({ exit: 0, out: { closed: [{ id, edited: true }], refused: [] } });
+  expect(methods).toEqual(["editMessageReplyMarkup", "editMessageText"]);
+  const state = await readState();
+  expect(state.alerts[id]).toMatchObject({ status: "resolved", resolvedReason: "handled", resolvedAt: closedAt.toISOString() });
+  expect(state.alerts[id].codeHash).toBe(before.alerts[id].codeHash);
+  expect(state.threads).toEqual(before.threads);
+  expect(state.dryRunOverride).toBe(true);
+  expect(state.paused).toBe(false);
+  expect((await stateCommand(["status"])).out).toMatchObject({ openAlerts: [] });
+  expect(parseUpdate(update("y", original, 1), state).verb).toBe("unknown");
+  expect(parseCallback({ id: "tap", query: {
+    from: { id: 42 }, data: "y", message: { ...update("y", original, 1).message.reply_to_message, chat: { id: 42 } },
+  } }, state)).toBe("Already handled");
+  await notify(["--flush"], options(closedAt));
+  expect(messages).toHaveLength(1);
+  expect((await alertCommand([...closing, "handled", "--alert", id], deps)).out).toEqual({ closed: [], refused: [] });
+  expect(methods).toHaveLength(2);
+  const entries = (await readAudit()).filter((entry) => entry.rule === "telegram.alert.close");
+  expect(entries).toHaveLength(1);
+  expect(entries[0]).toMatchObject({ did: "Resolved alert: handled", origin: "agent", outcome: "done" });
+  expect(entries[0].action).toBeUndefined();
+  for (const name of ["state.json", "audit.jsonl"]) {
+    expect(await readFile(join(dir, name), "utf8")).not.toContain(code);
+  }
+  expect(JSON.stringify(result)).not.toContain(code);
+  const statusFile = join(dir, "status-update.json");
+  await writeFile(statusFile, JSON.stringify(update("/status")));
+  expect((await inbound(["--update-file", statusFile], { send })).out.reply).toContain("No open alerts.");
+  expect(await digest([], send)).toEqual({ exit: 0, out: { sent: false, count: 0 } });
+});
+
+test.each([
+  ["merged", "closed", true, oldHead, "Merged"],
+  ["closed", "closed", false, oldHead, "Closed"],
+  ["superseded", "open", false, newHead, "Replaced by a newer alert"],
+] as const)("close accepts %s only after checking GitHub", async (reason, state, merged, head, label) => {
+  await notify([...alertArgs().slice(0, -1), oldHead], options());
+  const [id] = Object.keys((await readState()).alerts);
+  let footer: string | undefined;
+  const result = await alertCommand([...closing, reason], {
+    gh: github(state, merged, head), now: closedAt,
+    appendAlertFooter: async (mid, text) => { expect(mid).toBe(1); footer = text; },
+  });
+  expect(result).toEqual({ exit: 0, out: { closed: [{ id, edited: true }], refused: [] } });
+  expect(footer).toStartWith(`✅ ${label} · `);
+  expect((await readState()).alerts[id].resolvedReason).toBe(reason);
+});
+
+test("PR reasons refuse mismatches, bad responses and lookup failures without editing", async () => {
+  await notify([...alertArgs().slice(0, -1), oldHead], options());
+  const [id] = Object.keys((await readState()).alerts);
+  for (const [reason, gh, currentReason] of [
+    ["merged", github(), undefined],
+    ["closed", github("closed", true), "merged"],
+    ["merged", github("closed", false), "closed"],
+    ["merged", github("open", false, newHead), "superseded"],
+    ["superseded", github("open", false, oldHead.toUpperCase()), undefined],
+    ["merged", github("closed", true, oldHead, "https://github.com/acme/other/pull/12"), undefined],
+    ["superseded", github("open", false, "invalid-sha"), undefined],
+    ["closed", async () => ({ code: 1, stdout: "", stderr: "do not echo" }), undefined],
+  ] as const) {
+    const result = await alertCommand([...closing, reason], { gh });
+    expect(result).toMatchObject({ exit: 2, out: { closed: [], refused: [{ id,
+      ...(currentReason === undefined ? {} : { currentReason }),
+    }] } });
+    expect(JSON.stringify(result)).not.toContain("do not echo");
+    expect((await readState()).alerts[id].status).toBe("open");
+  }
+  expect((await readAudit()).filter((entry) => entry.rule === "telegram.alert.close")).toEqual([]);
+});
+
+test("closing without an ID only closes alerts on the selected thread whose reason fits", async () => {
+  const [question, approval, other, snoozed] = await withState((s) => {
+    const create = (threadId: string, action: { type: "answer"; requestId: string } | { type: "approve" }) =>
+      createAlert(s, { threadId, project: "studio", action, kind: action.type === "answer" ? "question" : "approval",
+        fingerprint: action.type }).alert;
+    const request = { type: "answer", requestId: "req-12" } as const;
+    const q = create("thread-a", request);
+    const a = create("thread-a", { type: "approve" });
+    const b = create("thread-b", request);
+    const snoozed = create("thread-a", request);
+    snoozed.status = "snoozed";
+    s.heldAlerts = [q.id, b.id];
+    return [q, a, b, snoozed].map((alert) => alert.id);
+  });
+  expect((await stateCommand(["status"])).out).toMatchObject({
+    openAlerts: expect.arrayContaining([{ id: question, threadId: "thread-a", kind: "question", action: "answer",
+      requestId: "req-12", sentAt: expect.any(String) }]),
+  });
+  const result = await alertCommand([...closing, "answered"], { now: closedAt });
+  expect(result).toMatchObject({ exit: 2, out: { closed: [{ id: question, edited: false }], refused: [{ id: approval }] } });
+  const state = await readState();
+  expect(state.heldAlerts).toEqual([other]);
+  expect(state.alerts[question].resolvedReason).toBe("answered");
+  expect(state.alerts[approval].status).toBe("open");
+  expect(state.alerts[other].status).toBe("open");
+  expect(state.alerts[snoozed].status).toBe("snoozed");
+  expect((await alertCommand([...closing, "merged", "--alert", approval])).exit).toBe(2);
+});
+
+test("a failed footer edit stays resolved and cannot expose Telegram text or errors", async () => {
+  const args = [
+    "--thread", "thread-a", "--project", "studio", "--title", "Question", "--kind", "question",
+    "--ask", "Which option?", "--fingerprint", "request-12", "--action", "answer", "--request", "req-12",
+  ];
+  await notify(args, options());
+  const [id] = Object.keys((await readState()).alerts);
+  const original = messages[0].text;
+  const api = createTelegramApi(async (url, request) => {
+    if (url.endsWith("/editMessageReplyMarkup")) {
+      return Response.json({ ok: true, result: { message_id: 1, text: original } });
+    }
+    expect(JSON.parse(String(request.body)).text).toContain("\n✅ Answered in T3 · ");
+    return Response.json({ ok: false, description: original }, { status: 400 });
+  }, () => token);
+  const result = await alertCommand([...closing, "answered"], { appendAlertFooter: api.appendAlertFooter });
+  expect(result).toEqual({ exit: 0, out: { closed: [{ id, edited: false }], refused: [] } });
+  expect((await readState()).alerts[id].status).toBe("resolved");
+});
+
+test("quiet-hours batches are never edited, including a batch with only one delivered alert", async () => {
+  const quiet = options(base, quietPolicy);
+  await notify(alertArgs(), quiet);
+  await notify(alertArgs("thread-b"), quiet);
+  await notify(["--flush"], options(closedAt, quietPolicy));
+  await notify(alertArgs("thread-c"), quiet);
+  await notify([
+    "--thread", "thread-d", "--project", "studio", "--title", "Question", "--kind", "question",
+    "--ask", "Which option?", "--fingerprint", "request-1", "--action", "answer", "--request", "req-1",
+    "--recommend", "two\nlines",
+  ], quiet);
+  await notify(["--flush"], options(closedAt, quietPolicy));
+  const before = await readState();
+  const held = Object.values(before.alerts).find((a) => a.threadId === "thread-d")!;
+  expect(before.heldAlerts).toEqual([held.id]);
+  expect(messages).toHaveLength(2);
+  expect(messages.every(({ text }) => text.startsWith(batchHeading + "\n\n"))).toBe(true);
+  const edits: number[] = [];
+  const track = async (mid: number) => { edits.push(mid); };
+  for (const thread of ["thread-a", "thread-b", "thread-c"]) {
+    const id = Object.values(before.alerts).find((a) => a.threadId === thread)!.id;
+    expect(await alertCommand(["close", "--thread", thread, "--reason", "handled"], {
+      appendAlertFooter: track, removeKeyboard: track,
+    })).toEqual({ exit: 0, out: { closed: [{ id, edited: false }], refused: [] } });
+  }
+  expect(edits).toEqual([]);
+});
+
+test("older state without closure metadata only removes existing buttons", async () => {
+  await notify(alertArgs(), options());
+  const state = await readState();
+  const [id] = Object.keys(state.alerts);
+  delete state.alerts[id].telegramClosureText;
+  await writeFile(join(dir, "state.json"), JSON.stringify(state));
+  const removed: number[] = [];
+  expect(await alertCommand([...closing, "handled"], {
+    removeKeyboard: async (mid) => { removed.push(mid); },
+  })).toEqual({ exit: 0, out: { closed: [{ id, edited: true }], refused: [] } });
+  expect(removed).toEqual([1]);
+});
+
+test("pause blocks closure before GitHub and when it changes during the lookup", async () => {
+  await notify([...alertArgs().slice(0, -1), oldHead], options());
+  const [id] = Object.keys((await readState()).alerts);
+  let reads = 0;
+  const gh: GhRunner = async (args) => {
+    reads++;
+    await withState((s) => { s.paused = true; });
+    return github("closed", true)(args);
+  };
+  const deps = { gh };
+  expect(await alertCommand([...closing, "merged"], deps)).toMatchObject({ exit: 2, out: { paused: true } });
+  expect(await alertCommand([...closing, "merged"], deps)).toMatchObject({ exit: 2, out: { paused: true } });
+  expect(reads).toBe(1);
+  expect((await readState()).alerts[id].status).toBe("open");
+});
+
+test("CLI reports partial refusal in JSON and concurrent retries cannot close twice", async () => {
+  const [qid, aid] = await withState((s) => [
+    createAlert(s, { threadId: "thread-a", project: "studio", kind: "question",
+      fingerprint: "q", action: { type: "answer", requestId: "req" } }).alert.id,
+    createAlert(s, { threadId: "thread-a", project: "studio", kind: "approval",
+      fingerprint: "a", action: { type: "approve" } }).alert.id,
+  ]);
+  const proc = Bun.spawnSync([
+    process.execPath, join(import.meta.dir, "../../bin/buddy"), "alert", ...closing, "answered",
+  ], { cwd: dir, env: { MYBUDDY_STATE_DIR: dir } });
+  expect(proc.exitCode).toBe(2);
+  expect(JSON.parse(proc.stdout.toString())).toMatchObject({
+    exit: 2, closed: [{ id: qid, edited: false }], refused: [{ id: aid }],
+  });
+  const results = await Promise.all([
+    alertCommand([...closing, "handled"]),
+    alertCommand([...closing, "handled"]),
+  ]);
+  expect(results.filter(({ out }) => JSON.stringify(out).includes(aid))).toHaveLength(1);
+  expect((await readAudit()).filter((e) => e.rule === "telegram.alert.close")).toHaveLength(2);
+});
 
 test("client sends plain text to the configured chat and sets reply parameters", async () => {
   const sendMessage = createTelegramClient(async (url, request) => {

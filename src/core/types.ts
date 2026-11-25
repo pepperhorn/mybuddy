@@ -29,6 +29,9 @@ export type AlertAction =
   | { type: "answer"; requestId: string }
   | { type: "none" };
 
+export const alertCloseReasons = ["handled", "merged", "closed", "superseded", "answered"] as const;
+export type AlertCloseReason = (typeof alertCloseReasons)[number];
+
 export interface Alert {
   id: string;
   threadId: string;
@@ -39,10 +42,13 @@ export interface Alert {
   recommendation?: string;
   codeHash: string;
   telegramMessageId?: number;
+  telegramClosureText?: boolean;
   sentAt: string;
   remindedAt?: string;
   status: "open" | "resolved" | "snoozed";
   snoozeUntil?: string;
+  resolvedAt?: string;
+  resolvedReason?: AlertCloseReason;
 }
 
 export interface ThreadState {

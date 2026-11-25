@@ -14,7 +14,7 @@ const successfulResponse = z.object({
 });
 const successfulEdit = z.object({
   ok: z.literal(true),
-  result: z.union([z.literal(true), successfulResponse.shape.result]),
+  result: z.union([z.literal(true), successfulResponse.shape.result.extend({ text: z.string().optional() })]),
 });
 const successfulAnswer = z.object({ ok: z.literal(true), result: z.literal(true) });
 
@@ -35,11 +35,17 @@ export type SendMessage = (text: string, opts?: {
 }) => Promise<{ messageId: number }>;
 export type AnswerCallback = (id: string, text: string) => Promise<void>;
 export type RemoveKeyboard = (messageId: number) => Promise<void>;
+export type AppendAlertFooter = (messageId: number, footer: string) => Promise<void>;
 
 export function createTelegramApi(
   request: (url: string, options: RequestInit) => Promise<Response>,
   readToken: () => string | undefined = () => process.env.TELEGRAM_BOT_TOKEN,
-): { sendMessage: SendMessage; answerCallback: AnswerCallback; removeKeyboard: RemoveKeyboard } {
+): {
+  sendMessage: SendMessage;
+  answerCallback: AnswerCallback;
+  removeKeyboard: RemoveKeyboard;
+  appendAlertFooter: AppendAlertFooter;
+} {
   async function call<T>(method: string, body: object, schema: z.ZodType<T>): Promise<T> {
     const token = readToken();
     if (!token || !/^\d+:[\w-]+$/.test(token)) throw new Error("Missing or invalid TELEGRAM_BOT_TOKEN");
@@ -71,15 +77,32 @@ export function createTelegramApi(
     }, successfulResponse);
     return { messageId: body.result.message_id };
   };
+  function clearKeyboard(chat_id: number, message_id: number) {
+    return call("editMessageReplyMarkup", {
+      chat_id, message_id, reply_markup: { inline_keyboard: [] },
+    }, successfulEdit);
+  }
+
   return {
     sendMessage,
     async answerCallback(id, text) {
       await call("answerCallbackQuery", { callback_query_id: id, text }, successfulAnswer);
     },
     async removeKeyboard(messageId) {
-      await call("editMessageReplyMarkup", {
-        chat_id: readTelegramConfig().chat_id,
-        message_id: messageId,
+      await clearKeyboard(readTelegramConfig().chat_id, messageId);
+    },
+    async appendAlertFooter(messageId, footer) {
+      const { chat_id } = readTelegramConfig();
+      // Telegram returns the original text when it removes an ordinary message's keyboard.
+      // Reuse it here so the proof code never has to leave the Telegram client.
+      const { result } = await clearKeyboard(chat_id, messageId);
+      if (result === true || result.message_id !== messageId || !result.text) {
+        throw new Error("Telegram did not return the original alert");
+      }
+      const text = result.text + "\n" + footer;
+      if (text.length > TELEGRAM_TEXT_LIMIT) throw new Error("Edited Telegram alert exceeds the text limit");
+      await call("editMessageText", {
+        chat_id, message_id: messageId, text,
         reply_markup: { inline_keyboard: [] },
       }, successfulEdit);
     },
@@ -93,4 +116,5 @@ export function createTelegramClient(
   return createTelegramApi(request, readToken).sendMessage;
 }
 
-export const { sendMessage, answerCallback, removeKeyboard } = createTelegramApi((url, options) => fetch(url, options));
+export const { sendMessage, answerCallback, removeKeyboard, appendAlertFooter } =
+  createTelegramApi((url, options) => fetch(url, options));
