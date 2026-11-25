@@ -5,7 +5,7 @@
 - **Dispatch:** [0024 brief and ack](2026-11-25-0024-test-setup-strict--lead-to-codex.md)
 - **Branch:** `orch/0024-test-setup-strict` · **Worktree:** `t3-5ec6b7fc-e89f6e800b23a7b2`
 - **Base / implementation:** `2414d3b` / `136d612`
-- **PR:** Draft against `main` (link pending).
+- **PR:** https://github.com/pepperhorn/mybuddy/pull/28
 
 ## Scope and acceptance
 Only `tests/setup.ts`, its regression tests and fixtures, and the two handoffs changed. Multiline named imports get the existing 30 s timeout and state wrapper. Unsupported test imports and non-`.ts` test modules fail before registration with a path and the expected import. No existing tests, runtime code, CI scripts, or Bun config changed.
