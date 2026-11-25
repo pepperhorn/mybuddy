@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** d54e854 (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Reviews of PR #25 and PR #26 (https://github.com/pepperhorn/mybuddy/pull/26#pullrequestreview-6056211526): `tests/setup.ts` rewrites each test file as it loads to apply the 30 s timeout and the state-folder protection. A test file whose `bun:test` import is written differently (for example across several lines), or a `.tsx`/`.js` test file, silently misses both, so a late write from it could reach another test's folder. Make that impossible to miss.

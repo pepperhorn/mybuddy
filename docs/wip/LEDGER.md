@@ -11,12 +11,12 @@ Next ID: 0026
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0024 | [quick] The test setup fails loudly when a test file would miss its protections (S33) | in-review | review 0024-review-r2 | codex/gpt-6.2-sol | orch/0024-test-setup-strict | [#28](https://github.com/pepperhorn/mybuddy/pull/28) |  |  | docs/specs/0001-thread-supervisor.md | — | docs/handoffs/2026-11-25-0024-test-setup-strict--lead-to-codex.md | 2026-11-25 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0024 | [quick] The test setup fails loudly when a test file would miss its protections (S33) | [#28](https://github.com/pepperhorn/mybuddy/pull/28) | 2026-11-25 (0442232) | 2 review rounds; self-started under §5a (low, two-way); 99 changed lines, tests only, approve; `bun run ci` on main: 335 pass; tsc clean |
 | 0025 | [quick] The sweep closes a question alert as answered only when its request is no longer pending (S24) | [#27](https://github.com/pepperhorn/mybuddy/pull/27) | 2026-11-25 (8ab9e09) | 1 review round; self-started under §5a (med, two-way); approve; `bun run ci` on main: 330 pass; tsc clean |
 | 0023 | [quick] Tests can never write to the real state folder (S32) | [#26](https://github.com/pepperhorn/mybuddy/pull/26) | 2026-11-25 (d54e854) | 1 review round; self-started under §5a (low, two-way); 144 changed lines, tests only, approve; `bun run ci` on main: 325 pass; tsc clean |
 | 0020 | [quick] Tests stop timing out when the machine is busy (S30) | [#25](https://github.com/pepperhorn/mybuddy/pull/25) | 2026-11-25 (53a7632) | 1 review round; self-started under §5a (low, two-way); 114 changed lines, tests only, approve; `bun run ci` on main: 324 pass; tsc clean |
@@ -65,7 +65,7 @@ Next ID: 0026
 | S30 | fix | The intermittent test failures are 5 s timeouts under machine load: with load average about 35 the reviewer saw 2 telegram-suite tests and 1 gate test time out, each passing alone in about 1 s. Raise the per-test timeout for the slow suites or cut what makes them slow | review of PR #22 (pullrequestreview-6055444872) | S | med | reviewer | low | two-way | done (PR #25) |
 | S31 | improvement | Type the new `closureAuditId` alert field in `src/core/types.ts` and `state.ts`; keep the edit-result audit entry's closure id out of the readable `saw` field | review of PR #22 | S | low | reviewer | low | two-way | new |
 | S32 | risk | A timed-out test keeps running after cleanup; with `MYBUDDY_STATE_DIR` unset its writes go to the live state folder, and they can also corrupt the next test's folder | review of PR #25 (pullrequestreview-6055969426); live folder checked clean 2026-11-25 | S | high | reviewer | low | two-way | done (PR #26) |
-| S33 | improvement | `tests/setup.ts` rewrites test files as they load to apply the 30 s timeout (Bun 1.4.4 ignores `[test] timeout`); covers only `.ts` files and may break on a Bun upgrade; a test file whose `bun:test` import is written differently silently misses the state-folder protection, so the plugin should throw in that case (review of PR #26). Revisit when Bun honours the setting | tests/setup.ts:7; review of PR #25 | S | low | reviewer | low | two-way | accepted → 0024 |
+| S33 | improvement | `tests/setup.ts` rewrites test files as they load to apply the 30 s timeout (Bun 1.4.4 ignores `[test] timeout`); covers only `.ts` files and may break on a Bun upgrade; a test file whose `bun:test` import is written differently silently misses the state-folder protection, so the plugin should throw in that case (review of PR #26). Revisit when Bun honours the setting | tests/setup.ts:7; review of PR #25 | S | low | reviewer | low | two-way | done (PR #28) |
 | S18 | improvement | Decide how a plain Telegram `Y`/`N` (not a reply to an alert) is handled, and what `Y` does on an attention alert that has a recommendation; today both do nothing useful | Trial sweep 3, 2026-11-24: audit entries inbound.unknown ×2 and inbound.yes "no proposed action"; the sweep thread has asked Shaun both questions | M | high | lead | — | — | accepted → 0007 |
 | S16 | risk | `prompts/sweep.md` does not say `--markers` ids are comma-separated; a space-separated list reads as one unknown marker and pauses the supervisor | PR #8 review r1 (pullrequestreview-6033857801); prompts/sweep.md:91, src/gate/reconcile.ts:9 | S | high | reviewer | — | — | done (PR #17) |
 | S17 | improvement | Tests should tie the `--kind` and `--action` lists in the prompts to the code in both directions | PR #8 review r1; tests/inbound/prompts.test.ts | S | low | reviewer | low | two-way | new |
@@ -89,6 +89,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-11-25 0024 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #28 at 0442232; main: 335 pass; tsc clean
 2026-11-25 0024 changes-requested→in-review — fix pushed at 2aa4835, local-ci passed (330 tests); review r2 delegated (0024-review-r2)
 2026-11-25 0024 in-review→changes-requested — review r1 at 7870a62: the setup prepends two lines to each test file, so failing assertions report a line number two too high; implementer resumed (0024-impl-r2)
 2026-11-25 0025 in-review→merged→closed — review r1 approve, no blocking findings; squash-merged PR #27 at 8ab9e09; main: 330 pass; tsc clean
