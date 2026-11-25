@@ -46,7 +46,7 @@ function alertList(state: State): string {
 
 const receiptQuery = z.object({
   from: z.object({ id: z.int().positive() }),
-  message: z.object({ message_id: z.int().positive(), chat: z.object({ id: z.int() }) }),
+  message: z.object({ message_id: z.int().positive(), chat: z.object({ id: z.int() }), text: z.unknown().optional() }),
 });
 
 function tapReceipt(callback: CallbackUpdate, s: State, decision: Decision) {
@@ -66,7 +66,14 @@ function tapReceipt(callback: CallbackUpdate, s: State, decision: Decision) {
   if (acting) return { replyTo, text: `👍 Got it. Working on #${acting.id}…` };
   if (decision.needsWordsFor) return { replyTo, text: `👍 Got it. #${decision.needsWordsFor} needs your answer in words.` };
   const matches = Object.values(s.alerts).filter((alert) => alert.telegramMessageId === replyTo);
-  const label = matches.length === 1 ? `#${matches[0]!.id}` : "This alert";
+  const alert = matches.length === 1 ? matches[0] : undefined;
+  const label = alert ? `#${alert.id}` : "This alert";
+  // Use the stored message binding, never the existence of the quoted alert ID.
+  const header = typeof message.text === "string" ? /^#a[0-9a-z]{3}(?=\s|$)/.exec(message.text)?.[0] : undefined;
+  if (alert?.status === "open" && alert.threadId !== statusThread && !s.heldAlerts.includes(alert.id) &&
+      (decision.callbackText === "Ignored" || (header && header !== label))) {
+    return { replyTo, text: `👍 Got it, but this button is no longer valid for ${label}. Reply to the alert message with y or n.` };
+  }
   return { replyTo, text: `👍 Got it. ${label} was already handled.` };
 }
 
