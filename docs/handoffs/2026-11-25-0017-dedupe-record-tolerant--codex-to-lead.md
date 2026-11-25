@@ -11,7 +11,7 @@
 - **Outcome:** done. Missing cache is accepted. A malformed or oversized cache is dropped in memory and removed on the next successful state write. Other fields keep their previous validation. No cache data is logged. Suppressed urgent texts return `repeats` with the updated count.
 - **Scope:** `src/core/state.ts`, the `--text` suppressed result in `src/commands/notify.ts`, their core and Telegram tests, and the 0017 handoffs. Gates, inbound, Telegram client, and policy are unchanged.
 - **Commits:** `dc2d43b` ack, `4879461` implementation, plus this handoff.
-- **PR:** draft against `main` (to be opened).
+- **PR:** [#20](https://github.com/pepperhorn/mybuddy/pull/20), draft against `main`.
 - **Decision:** discard the entire cache if any entry fails validation. The cache is disposable, and writes still reject invalid new entries.
 - **Open questions:** none. Cross-model review is next.
 
