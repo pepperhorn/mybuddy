@@ -72,6 +72,10 @@ If the tap can no longer act, the receipt says it was already handled.
 Quiet-hours batches, reminders, digests, status messages, and plain
 notices have no buttons. Telegram reactions do nothing.
 
+Use `buddy notify --owner-only` for tasks only Shaun can do. These alerts
+have no buttons and need no reply. Mybuddy does not relay replies to them
+or send reminders for them.
+
 Identical `buddy notify --text` messages starting with `Urgent:` are skipped
 for 60 minutes after delivery, and the next send reports the repeat count if it fits.
 Ordinary confirmations always send, and urgent delivery still works while
@@ -92,6 +96,8 @@ reply to the batch with the alert ID before the response, such as `#a123 y`.
 For a relay, denial, or snooze, you can send the ID and response as a
 standalone message, such as `#a123 n`.
 An Approve or Decline button uses the same alert proof as a reply to the original message.
+Relays name the alert ID and title. A go-ahead also names the ask and
+recommendation. The marker's audit entry records the exact decision text.
 
 ### Alerts handled in T3
 

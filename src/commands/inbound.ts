@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { z } from "zod";
 import { clearAlertKeyboard, run as notify } from "./notify";
 import { verifyAlertCode } from "../core/alerts";
-import { auditInbound } from "../core/audit";
+import { auditInbound, withApprovalDecision } from "../core/audit";
 import { humanSpoke } from "../core/counter";
 import { isDryRun, loadPolicy } from "../core/policy";
 import { readState, withState } from "../core/state";
@@ -11,19 +11,26 @@ import { parseFlags, required } from "../gate/args";
 import { applyGate, type InboundGateDeps } from "../inbound/gated";
 import { answerCallback, readTelegramConfig, removeKeyboard, sendMessage, type AnswerCallback, type RemoveKeyboard, type SendMessage } from "../telegram/client";
 import { NotFromOwner, parseCallback, parseUpdate, readCallback, redactCode, statusThread, type CallbackUpdate } from "../telegram/parse";
-import { singleLine } from "../telegram/text";
+import { ownerOnlyNotice, singleLine } from "../telegram/text";
 
 type Marked = { threadId: string; marker: string };
 type Next = { type: "none" | "status" } |
-  (Marked & ({ type: "go_ahead" | "deny" } | { type: "relay" | "note"; text: string } | { type: "answer"; requestId: string; text: string }));
+  (Marked & { text: string } & ({ type: "go_ahead" | "deny" | "relay" | "note" } | { type: "answer"; requestId: string }));
 type Result = { exit: 0 | 1 | 2; out: { reply: string; next: Next; urgentAlert?: "sent" | "unconfirmed"; callbackAnswer?: "failed"; receipt?: "failed" } };
-type Decision = ((Result & { resolvedAlert?: Alert }) | { notice: string } | { alert: Alert; code: string }) &
+type GateDecision = { alert: Alert; code: string; approvalText?: string };
+type Decision = ((Result & { resolvedAlert?: Alert }) | { notice: string } | GateDecision) &
   { callbackText?: string; needsWordsFor?: string };
 type Deps = InboundGateDeps & { send?: SendMessage; now?: Date; answerCallback?: AnswerCallback; removeKeyboard?: RemoveKeyboard };
 
 const statusConfirmation = "Reply to my status message with /resume (or /dryrun off) to confirm.";
 const replyToAlert = "Reply to the original alert message to approve it.";
 const noOpenAlerts = "No open alerts.";
+const ownerOnlyCallback = "Owner-only alert";
+
+function alertReference(alert: Alert, state: State, code?: string): string {
+  const title = typeof alert.title === "string" ? singleLine(redactCode(alert.title, state, code), 160) : "";
+  return `(alert #${alert.id}, ${JSON.stringify(title || alert.kind)})`;
+}
 
 function result(reply: string, next: Next = { type: "none" }, exit: Result["exit"] = 0): Result {
   return { exit, out: { reply, next } };
@@ -36,7 +43,7 @@ function overview(state: State, policy: Policy): string {
 function alertList(state: State): string {
   const active = Object.values(state.alerts).filter((alert) => alert.status !== "resolved");
   const lines = active.slice(0, 16).map((alert) => {
-    const { title } = alert as Alert & { title?: unknown };
+    const { title } = alert;
     const label = typeof title === "string" ? title : alert.kind;
     return `#${alert.id} · ${singleLine(label, 120)}${alert.status === "snoozed" ? " (snoozed)" : ""}`;
   });
@@ -50,6 +57,7 @@ const receiptQuery = z.object({
 });
 
 function tapReceipt(callback: CallbackUpdate, s: State, decision: Decision) {
+  if (decision.callbackText === ownerOnlyCallback) return;
   // Even a stale or inaccessible message can be acknowledged. This narrower
   // parse only controls the receipt and never supplies proof to a decision.
   const { data } = receiptQuery.safeParse(callback.query);
@@ -95,9 +103,10 @@ async function decide(input: unknown, policy: Policy, now: Date, callback?: Call
     const { verb, alertId, code } = parsed;
     const alert = alertId ? s.alerts[alertId] : undefined;
     const proven = alert !== undefined && code !== undefined && verifyAlertCode(s, alert.id, code);
-    const record = (did: string, outcome: "done" | "refused" = "done", rule = `inbound.${verb}`, action?: "relay" | "deny") =>
+    const record = (did: string, outcome: "done" | "refused" = "done", rule = `inbound.${verb}`, action?: "relay" | "deny", text?: string) =>
       auditInbound({ threadId: alert?.threadId, project: alert?.project,
-        saw: alert ? `Telegram ${verb} for #${alert.id}` : `Telegram ${verb}`, did, rule, outcome }, action);
+        saw: alert ? `Telegram ${verb} for #${alert.id}` : `Telegram ${verb}`, did, rule, outcome,
+        ...(text === undefined ? {} : { alertId, decision: text, ownerProven: proven }) }, action);
 
     switch (verb) {
       case "pause":
@@ -130,7 +139,12 @@ async function decide(input: unknown, policy: Policy, now: Date, callback?: Call
 
     if (!alert) throw new Error("Missing alert for Telegram decision");
     const { id, threadId, action } = alert;
+    if (alert.ownerOnly === true) {
+      await record("owner-only alert", "refused", "inbound.owner_only");
+      return { ...result(ownerOnlyNotice, { type: "none" }, 2), callbackText: ownerOnlyCallback };
+    }
     const threadAlert = threadId !== statusThread;
+    const reference = () => alertReference(alert, s, code);
     switch (verb) {
       case "yes":
         if (action.type === "answer" && (typeof alert.recommendation !== "string" ||
@@ -143,13 +157,14 @@ async function decide(input: unknown, policy: Policy, now: Date, callback?: Call
           return result(replyToAlert, { type: "none" }, 2);
         }
         if (threadAlert && action.type === "none") {
-          const text = alert.recommendation;
-          const canRelay = typeof text === "string" && text.trim() !== "" && redactCode(text, s, code) === text;
-          const entry = canRelay
-            ? await record("relay owner recommendation", "done", "inbound.relay", "relay")
-            : await record("requested relay text", "refused");
+          const recommendation = alert.recommendation;
+          const text = typeof recommendation === "string" && recommendation.trim() && redactCode(recommendation, s, code) === recommendation
+            ? `Shaun decided via Telegram ${reference()}: ${recommendation}` : undefined;
+          const entry = text === undefined
+            ? await record("requested relay text", "refused")
+            : await record("relay owner recommendation", "done", "inbound.relay", "relay", text);
           humanSpoke(s, threadId, now.toISOString());
-          if (!canRelay) return { ...result("Please reply with the text you want to send to the thread."), needsWordsFor: id };
+          if (text === undefined) return { ...result("Please reply with the text you want to send to the thread."), needsWordsFor: id };
 
           alert.status = "resolved";
           return { ...result(`Sending the recommendation for #${id} to the thread.`,
@@ -158,6 +173,12 @@ async function decide(input: unknown, policy: Policy, now: Date, callback?: Call
         // Approve and answer already reset the cap under the gate's own proof check.
         if (proven && threadAlert && action.type === "merge") {
           humanSpoke(s, threadId, now.toISOString());
+        }
+        if (action.type === "approve" && code !== undefined) {
+          const ask = typeof alert.ask === "string" ? singleLine(redactCode(alert.ask, s, code), 850) : "";
+          const recommendation = typeof alert.recommendation === "string" ? redactCode(alert.recommendation, s, code) : "";
+          const details = [ask, recommendation].filter(Boolean).join(" → ");
+          return { alert, code, approvalText: `Shaun approved via Telegram ${reference()}${details ? `: ${details}` : "."}` };
         }
         if (action.type !== "none" && code !== undefined) return { alert, code };
         await record("no proposed action");
@@ -176,18 +197,22 @@ async function decide(input: unknown, policy: Policy, now: Date, callback?: Call
           if (proven) humanSpoke(s, threadId, now.toISOString());
           return { ...result(`Dismissed #${id}.`), resolvedAlert: alert };
         }
+        if (!threadAlert) {
+          await record("handled status notice", "done", "inbound.status_notice");
+          if (deny) alert.status = "resolved";
+          return result(overview(s, policy));
+        }
+        const text = deny ? `Shaun declined via Telegram ${reference()}.` :
+          `Shaun replied via Telegram ${reference()}: ${redactCode(parsed.text, s, code)}`;
         const entry = await record(
-          threadAlert ? (deny ? "relay denial" : "relay owner message") : "handled status notice",
-          "done", threadAlert ? "inbound.relay" : "inbound.status_notice",
-          threadAlert ? (deny ? "deny" : "relay") : undefined,
+          deny ? "relay denial" : "relay owner message", "done", "inbound.relay", deny ? "deny" : "relay", text,
         );
         if (deny) alert.status = "resolved";
-        if (!threadAlert) return result(overview(s, policy));
         if (proven) humanSpoke(s, threadId, now.toISOString());
-        const marked = { threadId, marker: `[mybuddy #${entry.id}]` };
+        const marked = { threadId, marker: `[mybuddy #${entry.id}]`, text };
         return deny
           ? { ...result(`Denied #${id}.`, { type: "deny", ...marked }), resolvedAlert: alert }
-          : result(`Relaying your reply to #${id}.`, { type: "relay", ...marked, text: redactCode(parsed.text, s, code) });
+          : result(`Relaying your reply to #${id}.`, { type: "relay", ...marked });
       }
     }
   }
@@ -197,10 +222,11 @@ async function decide(input: unknown, policy: Policy, now: Date, callback?: Call
   });
 }
 
-async function gatedDecision({ alert, code }: { alert: Alert; code: string }, deps: Deps): Promise<Result> {
+async function gatedDecision({ alert, code, approvalText }: GateDecision, deps: Deps): Promise<Result> {
   let gate;
   try {
-    gate = await applyGate(alert, code, deps);
+    const run = () => applyGate(alert, code, deps);
+    gate = await (approvalText === undefined ? run() : withApprovalDecision(alert.threadId, alert.id, approvalText, run));
   } catch {
     await auditInbound({ threadId: alert.threadId, project: alert.project, saw: `Telegram yes for #${alert.id}`,
       did: "inbound gate failed", rule: "inbound.gate", outcome: "error" });
@@ -237,7 +263,7 @@ async function gatedDecision({ alert, code }: { alert: Alert; code: string }, de
 
   if (gate.exit === 0 && out.allowed === true && marker) {
     const marked = { threadId: alert.threadId, marker };
-    if (alert.action.type === "approve") return result("Approval accepted.", { type: "go_ahead", ...marked });
+    if (approvalText !== undefined) return result("Approval accepted.", { type: "go_ahead", ...marked, text: approvalText });
     if (typeof out.requestId === "string" && out.requestId.length > 0 && !out.requestId.includes(code) && alert.recommendation) {
       return result("Answer accepted.", { type: "answer", ...marked, requestId: out.requestId, text: alert.recommendation });
     }

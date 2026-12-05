@@ -72,3 +72,5 @@ bun run ci
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+
+I will build and audit the complete thread text for relays, approvals and denials, and make owner-only alerts informational. I will keep owner proof, answers and the merge path unchanged. No open questions.

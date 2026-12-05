@@ -176,11 +176,13 @@ test("verified yes relays an attention recommendation with a reconcilable marker
   const now = new Date("2026-11-24T05:04:00Z");
   const decision = await inbound(update("y", original), { now });
   const [entry] = await readAudit();
+  const text = `Shaun decided via Telegram (alert #${id}, "Fixture thread"): ${recommendation}`;
   expect(decision).toEqual({ exit: 0, out: {
     reply: `Sending the recommendation for #${id} to the thread.`,
-    next: { type: "relay", threadId: "thread-1", marker: `[mybuddy #${entry.id}]`, text: recommendation },
+    next: { type: "relay", threadId: "thread-1", marker: `[mybuddy #${entry.id}]`, text },
   } });
-  expect(entry).toMatchObject({ origin: "inbound", rule: "inbound.relay", action: "relay", outcome: "done" });
+  expect(entry).toMatchObject({ origin: "inbound", rule: "inbound.relay", action: "relay", outcome: "done",
+    decision: text, alertId: id, ownerProven: true });
   expect(JSON.stringify([decision, entry])).not.toContain(code);
   const state = await readState();
   expect(state.alerts[id].status).toBe("resolved");
@@ -219,6 +221,19 @@ test("thumbs-up requires proof and then approves through the human gate", async 
   expect((await readState()).alerts[id].status).toBe("resolved");
 });
 
+test("go-ahead names the approved work and records the redacted text on the gate marker", async () => {
+  const { id, code, original } = await alertFixture();
+  await withState((s) => Object.assign(s.alerts[id], {
+    title: `Export\nflow ${code}`, ask: `Add CSV\nexport ${code}?`, recommendation: "Build CSV export.",
+  }));
+  const result = await inbound(update("y", original));
+  const [entry] = await readAudit();
+  const text = `Shaun approved via Telegram (alert #${id}, "Export flow [redacted]"): Add CSV export [redacted]? → Build CSV export.`;
+  expect(result.out.next).toEqual({ type: "go_ahead", threadId: "thread-1", marker: `[mybuddy #${entry.id}]`, text });
+  expect(entry).toMatchObject({ origin: "gate", action: "approve", outcome: "done", alertId: id, ownerProven: true, decision: text });
+  expect(JSON.stringify([result, entry])).not.toContain(code);
+});
+
 test("proven thumbs-up sends the saved thread attention recommendation", async () => {
   const { id, original } = await alertFixture({ type: "none" });
   await withState((s) => { s.alerts[id].recommendation = recommendation; });
@@ -226,7 +241,8 @@ test("proven thumbs-up sends the saved thread attention recommendation", async (
   const [entry] = await readAudit();
   expect(decision).toEqual({ exit: 0, out: {
     reply: `Sending the recommendation for #${id} to the thread.`,
-    next: { type: "relay", threadId: "thread-1", marker: `[mybuddy #${entry.id}]`, text: recommendation },
+    next: { type: "relay", threadId: "thread-1", marker: `[mybuddy #${entry.id}]`,
+      text: `Shaun decided via Telegram (alert #${id}, "Fixture thread"): ${recommendation}` },
   } });
   expect((await readState()).alerts[id].status).toBe("resolved");
 });
@@ -279,8 +295,9 @@ test.each([true, false])("denial resolves, has a reconcilable marker, and only v
   expect(state.alerts[id].status).toBe("resolved");
   expect(state.threads["thread-1"].autoCount).toBe(verified ? 0 : 3);
   const entry = (await readAudit()).at(-1)!;
-  expect(result.out.next).toMatchObject({ marker: `[mybuddy #${entry.id}]` });
-  expect(entry).toMatchObject({ origin: "inbound", action: "deny" });
+  const text = `Shaun declined via Telegram (alert #${id}, "Fixture thread").`;
+  expect(result.out.next).toMatchObject({ marker: `[mybuddy #${entry.id}]`, text });
+  expect(entry).toMatchObject({ origin: "inbound", action: "deny", decision: text, alertId: id, ownerProven: verified });
   expect((await reconcile(["--thread", "thread-1", "--markers", entry.id, "--position", "1"], async () => ({ messageId: 1 }))).exit).toBe(0);
 });
 
@@ -295,16 +312,19 @@ test("snooze sets its deadline and does not reset the cap", async () => {
 
 test.each([true, false])("relays free text with a marker, but only a verified reply resets the cap (%s)", async (verified) => {
   const { id, original } = await alertFixture();
-  const text = "add /tmp/foo to the allowlist";
-  const result = await inbound(verified ? update(text, original) : update(`#${id} ${text}`));
-  expect(result.out.next).toMatchObject({ type: "relay", threadId: "thread-1", marker: expect.any(String), text });
+  const reply = "add /tmp/foo to the allowlist";
+  const result = await inbound(verified ? update(reply, original) : update(`#${id} ${reply}`));
+  const [entry] = await readAudit();
+  const text = `Shaun replied via Telegram (alert #${id}, "Fixture thread"): ${reply}`;
+  expect(result.out.next).toEqual({ type: "relay", threadId: "thread-1", marker: `[mybuddy #${entry.id}]`, text });
+  expect(entry).toMatchObject({ decision: text, alertId: id, ownerProven: verified });
   expect((await readState()).threads["thread-1"].autoCount).toBe(verified ? 0 : 3);
 });
 
 test("does not copy an alert code that the owner echoed in a relay", async () => {
   const { id, code } = await alertFixture();
   const result = await inbound(update(`#${id} Can you check ${code}?`));
-  expect(result.out.next).toMatchObject({ type: "relay", text: "Can you check [redacted]?" });
+  expect(result.out.next).toMatchObject({ type: "relay", text: `Shaun replied via Telegram (alert #${id}, "Fixture thread"): Can you check [redacted]?` });
   expect(JSON.stringify([result, await readAudit()])).not.toContain(code);
 });
 
@@ -415,7 +435,9 @@ test("a legacy question remains open and asks for words that can then be relayed
   expect(decision.out.next).toEqual({ type: "none" });
   expect(decision.out.reply).toContain("reply with the answer in words");
   expect((await readState()).alerts[id].status).toBe("open");
-  expect((await inbound(update("Option C", original))).out.next).toMatchObject({ type: "relay", text: "Option C" });
+  expect((await inbound(update("Option C", original))).out.next).toMatchObject({
+    type: "relay", text: `Shaun replied via Telegram (alert #${id}, "Fixture thread"): Option C`,
+  });
 });
 
 test("a confirmed owner merge emits a marked thread note", async () => {
@@ -487,7 +509,9 @@ test("a 1501-character question recommendation is refused before storing or send
   expect(messages[0]).toContain("Reply with the answer in words");
   expect(messages[0]).not.toContain("Recommend:");
   expect((await inbound(update("y", messages[0]))).out.next).toEqual({ type: "none" });
-  expect((await inbound(update("Option D", messages[0]))).out.next).toMatchObject({ type: "relay", text: "Option D" });
+  expect((await inbound(update("Option D", messages[0]))).out.next).toMatchObject({
+    type: "relay", text: expect.stringMatching(/^Shaun replied via Telegram \(alert #a[\da-z]{3}, "Question"\): Option D$/),
+  });
 });
 
 test("a full multiline 1500-character recommendation remains actionable after quiet hours", async () => {

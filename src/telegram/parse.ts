@@ -74,7 +74,8 @@ export function parseCallback(callback: CallbackUpdate, s: State): Parsed | "Ign
       Object.values(s.alerts).some((a) => a.id !== alert.id && a.telegramMessageId === message.message_id)) {
     return "Already handled";
   }
-  if (!context.code || !verifyAlertCode(s, context.alertId, context.code)) return "Ignored";
+  // Owner-only messages carry no code. Inbound refuses all decisions on them.
+  if (alert.ownerOnly !== true && (!context.code || !verifyAlertCode(s, context.alertId, context.code))) return "Ignored";
 
   return { fromUserId: from.id, text: data, verb: data === "y" ? "yes" : "no", ...context };
 }

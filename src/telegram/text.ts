@@ -1,4 +1,5 @@
 export const batchHeading = "Alerts held during quiet hours. To respond, reply here with #alert-id followed by your response.";
+export const ownerOnlyNotice = "Only you can do this. No reply is needed; Mybuddy will not relay it.";
 
 export function singleLine(text: string, limit: number): string {
   const line = text.replace(/\s+/gu, " ").trim();
