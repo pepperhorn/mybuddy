@@ -12,7 +12,7 @@ Next ID: 0027
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0026-t6 | [quick] `buddy-verify` ignores BUN_OPTIONS and an inherited MYBUDDY_STATE_DIR (PR #30 review r2) | dispatched | child node:delegated-task:command%3Amcp%3A6eb598a3-acbf-4861-997d-c3a45ba9fd4f%3Adelegate-task%3A0026-t6-impl-r1 | codex/gpt-6.2-sol | orch/0026-t6-verify-env-hardening | — | — | — | [spec](../specs/0026-relay-trust.md) | — | [handoff](../handoffs/2026-12-05-0026-t6-verify-env-hardening--lead-to-codex.md) | 2026-12-05 |
-| 0026-t4 | Deduplicate repeat asks (E) + review follow-ups from PRs #29, #31 | dispatched | child node:delegated-task:command%3Amcp%3Aeff1ffaf-f219-4c09-baa7-5885509c1137%3Adelegate-task%3A0026-t4-impl-r1 | codex/gpt-6.2-sol | orch/0026-t4-dedupe-asks | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t4-dedupe-asks--lead-to-codex.md) | 2026-12-05 |
+| 0026-t4 | Deduplicate repeat asks (E) + review follow-ups from PRs #29, #31 | in-review | review node:delegated-task:command%3Amcp%3A6eb598a3-acbf-4861-997d-c3a45ba9fd4f%3Adelegate-task%3A0026-t4-review-r1 | codex/gpt-6.2-sol | orch/0026-t4-dedupe-asks | [#32](https://github.com/pepperhorn/mybuddy/pull/32) | ~/.t3/worktrees/mybuddy/t3-c211ec56-244e6f8d69ccec93 | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t4-dedupe-asks--lead-to-codex.md) | 2026-12-05 |
 | 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | planned | 0026-t6 (starts after it merges) | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
 
 ## Done / closed
@@ -97,6 +97,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-05 0026-t4 dispatched→in-review — PR #32 at 7bac692, 185 changed lines, local-ci 355 pass; review delegated (0026-t4-review-r1)
 2026-12-05 0026-t6 proposed→dispatched — quick hardening from PR #30 review r2 (pullrequestreview-6200601523), part of Shaun's fix B; t5 now waits on it
 2026-12-05 0026-t2 in-review→merged→closed — review r2 approve; squash-merged PR #30 at 2941282; main: 375 pass; tsc clean
 2026-12-05 0026-t2 changes-requested→in-review — fix at 3811e8b (bin/buddy-verify wrapper, --no-env-file; 365 pass); review r2 delegated (0026-t2-review-r2)
