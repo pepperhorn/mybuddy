@@ -1,11 +1,12 @@
 #!/bin/sh
 set -eu
 
-case "${MYBUDDY_STATE_DIR:-}" in
-  ""|/*) ;;
-  *) export MYBUDDY_STATE_DIR="$(pwd -P)/$MYBUDDY_STATE_DIR" ;;
+case "${HOME:-}" in
+  /*) ;;
+  *) echo "buddy-verify: HOME must be an absolute path" >&2; exit 1 ;;
 esac
 
 launcher=$(realpath -- "$0")
 cd "$(dirname -- "$launcher")/.."
-exec bun --no-env-file ./bin/buddy verify "$@"
+# Drop caller settings such as BUN_OPTIONS, which can preload code.
+exec env -i PATH="$PATH" HOME="$HOME" bun --no-env-file ./bin/buddy verify "$@"

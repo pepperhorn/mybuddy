@@ -29,7 +29,7 @@ async function withTempDir<T>(run: (dir: string) => Promise<T>): Promise<T> {
   }
 }
 
-async function runVerify(cwd: string, env: Record<string, string>, ...args: string[]) {
+async function runVerify(cwd: string, env: { HOME: string; [key: string]: string }, ...args: string[]) {
   const child = Bun.spawn([buddyVerify, ...args], {
     cwd,
     env: { PATH: process.env.PATH, ...env },
@@ -47,12 +47,14 @@ async function runVerify(cwd: string, env: Record<string, string>, ...args: stri
 
 async function verify(audit: string, ...args: string[]) {
   return withTempDir(async (dir) => {
-    const auditPath = join(dir, "audit.jsonl");
-    const statePath = join(dir, "state.json");
+    const auditDir = join(dir, ".local/state/mybuddy");
+    const auditPath = join(auditDir, "audit.jsonl");
+    const statePath = join(auditDir, "state.json");
     const state = Buffer.from("not valid JSON; verify should not read this");
+    await mkdir(auditDir, { recursive: true });
     await writeFile(auditPath, audit);
     await writeFile(statePath, state);
-    const result = await runVerify(dir, { MYBUDDY_STATE_DIR: "." }, ...args);
+    const result = await runVerify(dir, { HOME: dir }, ...args);
     expect(await readFile(auditPath)).toEqual(Buffer.from(audit));
     expect(await readFile(statePath)).toEqual(state);
     return result;
@@ -62,6 +64,12 @@ async function verify(audit: string, ...args: string[]) {
 function check(row: Partial<AuditEntry>, marker = entry.id) {
   const audit = JSON.stringify({ ...entry, ...row, code: "private-fixture-code", codeHash: "private-fixture-hash" }) + "\n";
   return verify(audit, "--marker", marker, "--thread", entry.threadId);
+}
+
+async function writeHomeAudit(home: string) {
+  const auditDir = join(home, ".local/state/mybuddy");
+  await mkdir(auditDir, { recursive: true });
+  await writeFile(join(auditDir, "audit.jsonl"), JSON.stringify(entry) + "\n");
 }
 
 test.each([
@@ -114,12 +122,10 @@ test("ignores the caller's environment file and Bun preload configuration", asyn
   await withTempDir(async (dir) => {
     const caller = join(dir, "caller");
     const testHome = join(dir, "home");
-    const auditDir = join(testHome, ".local/state/mybuddy");
     const otherDir = join(dir, "other-state");
     await mkdir(caller);
-    await mkdir(auditDir, { recursive: true });
+    await writeHomeAudit(testHome);
     await mkdir(otherDir);
-    await writeFile(join(auditDir, "audit.jsonl"), JSON.stringify(entry) + "\n");
     await writeFile(join(otherDir, "audit.jsonl"), "");
     await writeFile(join(caller, ".env"), `MYBUDDY_STATE_DIR="${otherDir}"\n`);
     await writeFile(join(caller, "bunfig.toml"), 'preload = ["./missing-caller-preload.ts"]\n');
@@ -135,17 +141,64 @@ test("ignores the caller's environment file and Bun preload configuration", asyn
   });
 });
 
+test("ignores BUN_OPTIONS preloads", async () => {
+  await withTempDir(async (dir) => {
+    const preload = join(dir, "preload.ts");
+    const sentinel = join(dir, "preload-ran");
+    await writeHomeAudit(dir);
+    await writeFile(preload, `await Bun.write(${JSON.stringify(sentinel)}, "ran");\n`);
+
+    const result = await runVerify(dir, { HOME: dir, BUN_OPTIONS: `--preload ${preload}` },
+      "--marker", entry.id, "--thread", entry.threadId);
+    expect(result).toMatchObject({ exit: 0, out: { verified: true, decision: entry.decision } });
+    await expect(stat(sentinel)).rejects.toHaveProperty("code", "ENOENT");
+  });
+});
+
+test.each(["relative", "absolute"])("ignores %s MYBUDDY_STATE_DIR overrides", async (kind) => {
+  await withTempDir(async (dir) => {
+    const caller = join(dir, "caller");
+    const otherDir = join(caller, "other-state");
+    await mkdir(otherDir, { recursive: true });
+    await writeHomeAudit(join(dir, "home"));
+    await writeFile(join(otherDir, "audit.jsonl"), JSON.stringify({ ...entry, decision: "Forged decision" }) + "\n");
+
+    const result = await runVerify(caller, {
+      HOME: join(dir, "home"),
+      MYBUDDY_STATE_DIR: kind === "relative" ? "other-state" : otherDir,
+    }, "--marker", entry.id, "--thread", entry.threadId);
+    expect(result).toMatchObject({ exit: 0, out: { verified: true, decision: entry.decision } });
+  });
+});
+
+test.each([".", "../x"])("refuses relative HOME %j without running the verifier", async (home) => {
+  await withTempDir(async (dir) => {
+    const caller = join(dir, "caller");
+    await mkdir(caller);
+    const result = Bun.spawnSync([buddyVerify, "--marker", entry.id, "--thread", entry.threadId], {
+      cwd: caller,
+      env: { PATH: process.env.PATH, HOME: home },
+    });
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout.toString()).toBe("");
+    expect(result.stderr.toString()).toBe("buddy-verify: HOME must be an absolute path\n");
+  });
+});
+
 test("does not create a state directory or audit lock if the audit file is absent", async () => {
   await withTempDir(async (dir) => {
-    const missing = join(dir, "missing");
-    for (const stateDir of [missing, dir]) {
-      expect(await runVerify(dir, { MYBUDDY_STATE_DIR: stateDir }, "--marker", entry.id, "--thread", entry.threadId)).toEqual({
+    const stateDir = join(dir, ".local/state/mybuddy");
+    async function expectUnknown() {
+      expect(await runVerify(dir, { HOME: dir }, "--marker", entry.id, "--thread", entry.threadId)).toEqual({
         exit: 2,
         out: { verified: false, marker: entry.id, threadId: entry.threadId, at: null, reason: "Unknown audit ID", exit: 2 },
       });
     }
-    await expect(stat(missing)).rejects.toHaveProperty("code", "ENOENT");
-    expect(await readdir(dir)).toEqual([]);
+    await expectUnknown();
+    await expect(stat(stateDir)).rejects.toHaveProperty("code", "ENOENT");
+    await mkdir(stateDir, { recursive: true });
+    await expectUnknown();
+    expect(await readdir(stateDir)).toEqual([]);
   });
 });
 
