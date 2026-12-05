@@ -12,7 +12,7 @@ Next ID: 0027
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | dispatched | child thread mcp:launch:14c8a8c66cd60db7d1c14d4d902a4da466e1fb0ea051c759b6d2c2b6fe041e5c (ph-orch project) | codex/gpt-6.2-sol | orch/mybuddy-0026-t5-verified-relays (pepperhorn/ph-orch) | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t5-kit-verified-relays--lead-to-codex.md) | 2026-12-05 |
-| 0026-t7 | [quick] The ph-orch merge-approval relay works in dry run (Shaun: "Relay ok in dry run") | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0026-t7-phorch-relay-in-dry-run | — | — | — | [spec](../specs/0026-relay-trust.md) | — | [handoff](../handoffs/2026-12-05-0026-t7-phorch-relay-in-dry-run--lead-to-codex.md) | 2026-12-05 |
+| 0026-t7 | [quick] The ph-orch merge-approval relay works in dry run (Shaun: "Relay ok in dry run") | dispatched | child node:delegated-task:command%3Amcp%3Abfc87d50-624c-4992-9b4e-c7e71a5c2424%3Adelegate-task%3A0026-t7-impl-r1 | codex/gpt-6.2-sol | orch/0026-t7-phorch-relay-in-dry-run | — | — | — | [spec](../specs/0026-relay-trust.md) | — | [handoff](../handoffs/2026-12-05-0026-t7-phorch-relay-in-dry-run--lead-to-codex.md) | 2026-12-05 |
 
 ## Done / closed
 
