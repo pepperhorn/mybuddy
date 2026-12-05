@@ -11,7 +11,7 @@ Next ID: 0027
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | in-review | review node:delegated-task:command%3Amcp%3A160ea73e-1cd3-489d-a9cf-613d969ca189%3Adelegate-task%3A0026-t5-review-r1 | codex/gpt-6.2-sol | orch/mybuddy-0026-t5-verified-relays (pepperhorn/ph-orch) | [ph-orch#14](https://github.com/pepperhorn/ph-orch/pull/14) | ~/.t3/worktrees/ph-orch/orch-mybuddy-0026-t5-ve-85e5f1ca66578a66 | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t5-kit-verified-relays--lead-to-codex.md) | 2026-12-05 |
+| 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | changes-requested | child thread mcp:launch:14c8a8c66cd60db7d1c14d4d902a4da466e1fb0ea051c759b6d2c2b6fe041e5c run 2 (top-level; lead checks it with t3_thread_wait) | codex/gpt-6.2-sol | orch/mybuddy-0026-t5-verified-relays (pepperhorn/ph-orch) | [ph-orch#14](https://github.com/pepperhorn/ph-orch/pull/14) | ~/.t3/worktrees/ph-orch/orch-mybuddy-0026-t5-ve-85e5f1ca66578a66 | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t5-kit-verified-relays--lead-to-codex.md) | 2026-12-05 |
 
 ## Done / closed
 
@@ -100,6 +100,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-05 0026-t5 in-review→changes-requested — review r1 at 2879935 (pullrequestreview-6201309478): a verified approval must lift the merge-without-asking limits for that PR/head (review, checks and exact head still required); orch-init still says v8; use "the human" not "Shaun"; implementer resumed
 2026-12-05 0026-t7 in-review→merged→closed — review r1 approve (pullrequestreview-6201305946); squash-merged PR #34 at 142f180; main: 389 pass; tsc clean; spec non-goals updated with the dry-run decision
 2026-12-05 0026-t5 dispatched→in-review — ph-orch PR #14 at 2879935 (kit v9; hooks-test 161 pass, context-test 6 PASS); review delegated (0026-t5-review-r1, reads the PR via gh)
 2026-12-05 0026-t7 dispatched→in-review — PR #34 at 4f0f710, local-ci 389 pass; review delegated (0026-t7-review-r1)
