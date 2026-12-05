@@ -11,14 +11,15 @@ Next ID: 0027
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0026-t2 | `buddy verify` (B) | in-review | review node:delegated-task:command%3Amcp%3Aeff1ffaf-f219-4c09-baa7-5885509c1137%3Adelegate-task%3A0026-t2-review-r2 | codex/gpt-6.2-sol | orch/0026-t2-buddy-verify | [#30](https://github.com/pepperhorn/mybuddy/pull/30) | ~/.t3/worktrees/mybuddy/t3-8c093dcd-5d0983697075da77 | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t2-buddy-verify--lead-to-codex.md) | 2026-12-05 |
+| 0026-t6 | [quick] `buddy-verify` ignores BUN_OPTIONS and an inherited MYBUDDY_STATE_DIR (PR #30 review r2) | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0026-t6-verify-env-hardening | — | — | — | [spec](../specs/0026-relay-trust.md) | — | [handoff](../handoffs/2026-12-05-0026-t6-verify-env-hardening--lead-to-codex.md) | 2026-12-05 |
 | 0026-t4 | Deduplicate repeat asks (E) + review follow-ups from PRs #29, #31 | dispatched | child node:delegated-task:command%3Amcp%3Aeff1ffaf-f219-4c09-baa7-5885509c1137%3Adelegate-task%3A0026-t4-impl-r1 | codex/gpt-6.2-sol | orch/0026-t4-dedupe-asks | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t4-dedupe-asks--lead-to-codex.md) | 2026-12-05 |
-| 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | planned | 0026-t2 (starts after it merges) | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
+| 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | planned | 0026-t6 (starts after it merges) | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0026-t2 | `buddy verify` (B) | [#30](https://github.com/pepperhorn/mybuddy/pull/30) | 2026-12-05 (2941282) | 2 review rounds (r1: caller's .env/bunfig.toml could forge a result → bin/buddy-verify wrapper); Shaun requested it (§5a); 298 changed lines, approve; `bun run ci` on main: 375 pass; tsc clean; env hardening follow-up is 0026-t6 |
 | 0026-t3 | ph-orch merges go to the lead (C) | [#31](https://github.com/pepperhorn/mybuddy/pull/31) | 2026-12-05 (8f64c4f) | 1 review round; Shaun requested it (§5a explicit request); 299 changed lines, approve; also makes proven answers and non-ph-orch merges verifiable; dry run still blocks the ph-orch relay (asked Shaun); `bun run ci` on main: 348 pass; tsc clean |
 | 0026-t1 | Relays state Shaun's decision; owner-only alerts (A, D) | [#29](https://github.com/pepperhorn/mybuddy/pull/29) | 2026-12-05 (8a9a11e) | 1 review round; Shaun requested it (§5a explicit request); 287 changed lines, approve; `bun run ci` on main: 338 pass; tsc clean |
 | 0024 | [quick] The test setup fails loudly when a test file would miss its protections (S33) | [#28](https://github.com/pepperhorn/mybuddy/pull/28) | 2026-11-25 (0442232) | 2 review rounds; self-started under §5a (low, two-way); 99 changed lines, tests only, approve; `bun run ci` on main: 335 pass; tsc clean |
@@ -96,6 +97,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-05 0026-t6 proposed→dispatched — quick hardening from PR #30 review r2 (pullrequestreview-6200601523), part of Shaun's fix B; t5 now waits on it
+2026-12-05 0026-t2 in-review→merged→closed — review r2 approve; squash-merged PR #30 at 2941282; main: 375 pass; tsc clean
 2026-12-05 0026-t2 changes-requested→in-review — fix at 3811e8b (bin/buddy-verify wrapper, --no-env-file; 365 pass); review r2 delegated (0026-t2-review-r2)
 2026-12-05 0026-t4 dispatched — delegated to codex/gpt-6.2-sol high (0026-t4-impl-r1)
 2026-12-05 0026-t4 planned→dispatched — handoff written; includes PR #31 review items 1, 3 and PR #29 item 3

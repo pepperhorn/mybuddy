@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** 8a9a11e (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Leads in other repos refuse Mybuddy posts because they can't check that the post came from Shaun. Add a read-only command any agent can run to check a `[mybuddy #<id>]` marker against Mybuddy's own audit log.
