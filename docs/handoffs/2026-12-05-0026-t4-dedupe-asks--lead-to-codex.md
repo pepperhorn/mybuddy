@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** 8f64c4f (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Leads were sent the same question again and again: merge 28 three times, two npm posts in drumlet, and six posts that only repeated the lead's own question back to it. Mybuddy must not alert again or relay again for a question that is already open for that thread. This task also takes three small review follow-ups from PRs #29 and #31.
