@@ -51,6 +51,7 @@ export interface FakeOptions {
   threadsPullRequest?: unknown;
   /** Default branch reported by the metadata query; one per call, the last repeats. */
   defaultBranch?: string | string[];
+  phOrch?: boolean;
   mergeCode?: number;
   /** Whether a `gh pr merge` call actually merges the PR on GitHub (default: when it exits 0). */
   mergeLands?: boolean;
@@ -120,6 +121,10 @@ export function fakeGh(o: FakeOptions = {}): { gh: GhRunner; calls: string[][]; 
       } } }));
     }
     const path = args[args.length - 1];
+    if (a === "api" && path.includes("/contents/.ph-orch.json?")) {
+      return o.phOrch ? ok("HTTP/2.0 200 OK\r\n\r\n{}")
+        : { code: 1, stdout: "HTTP/2.0 404 Not Found\r\n\r\n{}", stderr: "gh: Not Found (HTTP 404)" };
+    }
     if (a === "api" && args.includes("DELETE")) {
       deletes.push(args);
       return { code: 0, stdout: "", stderr: "" };

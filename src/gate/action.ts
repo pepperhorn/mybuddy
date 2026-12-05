@@ -17,7 +17,7 @@ export interface ActionInput {
   project: string;
   summary: string;
   /** A relayed Telegram decision. `code` is the alert code read from --code-file. */
-  human?: { alertId: string; code: string; requestId?: string };
+  human?: { alertId: string; code: string; requestId?: string; decision?: string };
 }
 
 /**
@@ -59,7 +59,7 @@ export async function gateAction(policy: Policy, input: ActionInput): Promise<Co
     if (s.paused) return refuse("paused", `refused ${kind}: supervisor is paused`);
 
     if (input.human) {
-      const { alertId, code, requestId } = input.human;
+      const { alertId, code, requestId, decision } = input.human;
       const alert = Object.hasOwn(s.alerts, alertId) ? s.alerts[alertId] : undefined;
       // Proof is checked before the counter or the alert is touched. One reason for
       // every failure, so the response does not say which part was wrong.
@@ -67,13 +67,17 @@ export async function gateAction(policy: Policy, input: ActionInput): Promise<Co
         alert !== undefined &&
         alert.threadId === thread &&
         alert.action.type === kind &&
-        (alert.action.type !== "answer" || requestId === undefined || alert.action.requestId === requestId) &&
+        (alert.action.type !== "answer" || (
+          (requestId === undefined || alert.action.requestId === requestId) &&
+          (decision === undefined || alert.recommendation === decision)
+        )) &&
         verifyAlertCode(s, alertId, code);
       if (!alert || !proven) return refuse("human", `refused ${kind}: no valid alert proof for this thread`);
 
       humanSpoke(s, thread, new Date().toISOString());
       alert.status = "resolved";
-      const entry = await auditGate({ ...base, did: `${kind} relayed for Shaun (alert ${alert.id})`, rule: `human:${alert.id}`, outcome: "done" }, kind);
+      const entry = await auditGate({ ...base, did: `${kind} relayed for Shaun (alert ${alert.id})`, rule: `human:${alert.id}`, outcome: "done",
+        ...(decision !== undefined ? { alertId, decision, ownerProven: true } : {}) }, kind);
       return {
         exit: 0,
         out: {

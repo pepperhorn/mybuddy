@@ -11,7 +11,7 @@ import { defaultGh } from "../github/pr";
 type Gate = (args: string[], deps: GateDeps) => Promise<CommandResult>;
 export type InboundGateDeps = GateDeps & { gate?: Gate };
 
-export async function applyGate(alert: Alert, code: string, deps: InboundGateDeps) {
+export async function applyGate(alert: Alert, code: string, deps: InboundGateDeps, approvalText?: string) {
   const action = alert.action;
   if (action.type === "none") throw new Error("No gate for this alert");
   const dir = await mkdtemp(join(tmpdir(), "mybuddy-proof-"));
@@ -27,6 +27,7 @@ export async function applyGate(alert: Alert, code: string, deps: InboundGateDep
     const gh = deps.gh ?? defaultGh;
     const result = await (deps.gate ?? runGate)(args, {
       policyPath: deps.policyPath,
+      decisionText: action.type === "answer" ? alert.recommendation : approvalText,
       gh: async (argv) => {
         if (action.type === "merge" && argv[0] === "pr" && argv[1] === "merge") {
           // The merge gate holds state.lock here. Read the committed snapshot

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { z } from "zod";
 import { clearAlertKeyboard, run as notify } from "./notify";
 import { verifyAlertCode } from "../core/alerts";
-import { auditInbound, withApprovalDecision } from "../core/audit";
+import { auditInbound } from "../core/audit";
 import { humanSpoke } from "../core/counter";
 import { isDryRun, loadPolicy } from "../core/policy";
 import { readState, withState } from "../core/state";
@@ -176,7 +176,7 @@ async function decide(input: unknown, policy: Policy, now: Date, callback?: Call
         }
         if (action.type === "approve" && code !== undefined) {
           const ask = typeof alert.ask === "string" ? singleLine(redactCode(alert.ask, s, code), 850) : "";
-          const recommendation = typeof alert.recommendation === "string" ? redactCode(alert.recommendation, s, code) : "";
+          const recommendation = typeof alert.recommendation === "string" ? singleLine(redactCode(alert.recommendation, s, code), 1500) : "";
           const details = [ask, recommendation].filter(Boolean).join(" → ");
           return { alert, code, approvalText: `Shaun approved via Telegram ${reference()}${details ? `: ${details}` : "."}` };
         }
@@ -225,8 +225,7 @@ async function decide(input: unknown, policy: Policy, now: Date, callback?: Call
 async function gatedDecision({ alert, code, approvalText }: GateDecision, deps: Deps): Promise<Result> {
   let gate;
   try {
-    const run = () => applyGate(alert, code, deps);
-    gate = await (approvalText === undefined ? run() : withApprovalDecision(alert.threadId, alert.id, approvalText, run));
+    gate = await applyGate(alert, code, deps, approvalText);
   } catch {
     await auditInbound({ threadId: alert.threadId, project: alert.project, saw: `Telegram yes for #${alert.id}`,
       did: "inbound gate failed", rule: "inbound.gate", outcome: "error" });
@@ -251,9 +250,14 @@ async function gatedDecision({ alert, code, approvalText }: GateDecision, deps: 
     if (gate.stale || out.mode === "auto") {
       return result("The approval alert is no longer open. Wait for a current alert.", { type: "none" }, 2);
     }
+    const text = typeof out.text === "string" && !out.text.includes(code) ? out.text : undefined;
+    if (gate.exit === 0 && out.phOrch === true && out.mode === "human" && out.allowed === true && out.merged === false) {
+      if (!marker || !text) return result("The gate did not mark the merge approval for relay.", { type: "none" }, 1);
+      return result("Merge approval passed to the lead.", { type: "note", threadId: alert.threadId, marker, text });
+    }
     if (gate.exit === 0 && out.merged === true) {
-      if (!marker) return result("The pull request merged, but the gate did not mark the thread note.", { type: "none" }, 1);
-      return result("Pull request merged.", { type: "note", threadId: alert.threadId, marker, text: "Shaun approved the merge. The pull request is merged." });
+      if (!marker || !text) return result("The pull request merged, but the gate did not mark the thread note.", { type: "none" }, 1);
+      return result("Pull request merged.", { type: "note", threadId: alert.threadId, marker, text });
     }
     if (out.dryRun === true) return result("The pull request did not merge because dry run is on.");
     const reasons = Array.isArray(out.reasons) ? out.reasons.filter((r): r is string => typeof r === "string") : [];

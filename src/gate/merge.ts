@@ -22,6 +22,21 @@ export function matchesDenyPath(path: string, patterns: string[]): string | unde
   return patterns.find((pattern) => new Bun.Glob(pattern.toLowerCase()).match(lower));
 }
 
+export function mergeAlertReasons(facts: Pick<PrFacts, "repo" | "number" | "headSha">, alert: Alert): string[] {
+  const action = alert.action;
+  if (action.type !== "merge") return ["alert is not a merge alert"];
+  let target: ReturnType<typeof parsePrUrl> | undefined;
+  try {
+    target = parsePrUrl(action.prUrl);
+  } catch {
+    // An invalid target is also a mismatch.
+  }
+  const reasons: string[] = [];
+  if (!target || !samePr(target, facts)) reasons.push("alert is for a different pull request");
+  if (action.headSha !== facts.headSha) reasons.push("head commit changed since the alert was sent");
+  return reasons;
+}
+
 export function decideMerge(facts: PrFacts, pp: ProjectPolicy, ctx: MergeContext): MergeDecision {
   const reasons: string[] = [];
   const mode = ctx.human ? "human" : "auto";
@@ -37,19 +52,7 @@ export function decideMerge(facts: PrFacts, pp: ProjectPolicy, ctx: MergeContext
   if (facts.checks.pending > 0) reasons.push(`${facts.checks.pending} check(s) pending`);
 
   if (ctx.human) {
-    const action = ctx.human.alert.action;
-    if (action.type !== "merge") {
-      reasons.push("alert is not a merge alert");
-    } else {
-      let target: { repo: string; number: number } | undefined;
-      try {
-        target = parsePrUrl(action.prUrl);
-      } catch {
-        // falls through to the mismatch reason
-      }
-      if (!target || !samePr(target, facts)) reasons.push("alert is for a different pull request");
-      if (action.headSha !== facts.headSha) reasons.push("head commit changed since the alert was sent");
-    }
+    reasons.push(...mergeAlertReasons(facts, ctx.human.alert));
   } else {
     if (pp.merge !== "auto") reasons.push(`merge policy is ${pp.merge}, not auto`);
     if (pp.merge_deploys_prod) reasons.push("project deploys to production on merge");
