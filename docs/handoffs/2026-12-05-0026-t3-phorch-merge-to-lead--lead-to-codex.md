@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** 8a9a11e (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 17 of 18 owner-approved merges failed with "pull request is a draft" (`src/gate/merge.ts:32`). ph-orch leads keep PRs as drafts until their own merge step, so Mybuddy can never merge them. In a repo with `.ph-orch.json` on its default branch, Mybuddy must hand Shaun's merge approval to the lead as a verifiable relay instead of calling `gh pr merge`.

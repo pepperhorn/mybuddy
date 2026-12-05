@@ -12,14 +12,14 @@ Next ID: 0027
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0026-t2 | `buddy verify` (B) | changes-requested | child node:delegated-task:command%3Amcp%3A023c16e3-4393-4df4-b4cc-ad699619ec9b%3Athread-send%3A0026-t2-impl-r2 | codex/gpt-6.2-sol | orch/0026-t2-buddy-verify | [#30](https://github.com/pepperhorn/mybuddy/pull/30) | ~/.t3/worktrees/mybuddy/t3-8c093dcd-5d0983697075da77 | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t2-buddy-verify--lead-to-codex.md) | 2026-12-05 |
-| 0026-t3 | ph-orch merges go to the lead (C) | in-review | review node:delegated-task:command%3Amcp%3A023c16e3-4393-4df4-b4cc-ad699619ec9b%3Adelegate-task%3A0026-t3-review-r1 | codex/gpt-6.2-sol | orch/0026-t3-phorch-merge-to-lead | [#31](https://github.com/pepperhorn/mybuddy/pull/31) | ~/.t3/worktrees/mybuddy/t3-4af68f21-bc7c9b2328fbe0e0 | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t3-phorch-merge-to-lead--lead-to-codex.md) | 2026-12-05 |
-| 0026-t4 | Deduplicate repeat asks (E; plus PR #29 review suggestion 3: test relayable↔owner-only on one fingerprint) | planned | 0026-t3 (starts after it merges) | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
+| 0026-t4 | Deduplicate repeat asks (E) + review follow-ups from PRs #29, #31 | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0026-t4-dedupe-asks | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t4-dedupe-asks--lead-to-codex.md) | 2026-12-05 |
 | 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | planned | 0026-t2 (starts after it merges) | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0026-t3 | ph-orch merges go to the lead (C) | [#31](https://github.com/pepperhorn/mybuddy/pull/31) | 2026-12-05 (8f64c4f) | 1 review round; Shaun requested it (§5a explicit request); 299 changed lines, approve; also makes proven answers and non-ph-orch merges verifiable; dry run still blocks the ph-orch relay (asked Shaun); `bun run ci` on main: 348 pass; tsc clean |
 | 0026-t1 | Relays state Shaun's decision; owner-only alerts (A, D) | [#29](https://github.com/pepperhorn/mybuddy/pull/29) | 2026-12-05 (8a9a11e) | 1 review round; Shaun requested it (§5a explicit request); 287 changed lines, approve; `bun run ci` on main: 338 pass; tsc clean |
 | 0024 | [quick] The test setup fails loudly when a test file would miss its protections (S33) | [#28](https://github.com/pepperhorn/mybuddy/pull/28) | 2026-11-25 (0442232) | 2 review rounds; self-started under §5a (low, two-way); 99 changed lines, tests only, approve; `bun run ci` on main: 335 pass; tsc clean |
 | 0025 | [quick] The sweep closes a question alert as answered only when its request is no longer pending (S24) | [#27](https://github.com/pepperhorn/mybuddy/pull/27) | 2026-11-25 (8ab9e09) | 1 review round; self-started under §5a (med, two-way); approve; `bun run ci` on main: 330 pass; tsc clean |
@@ -56,6 +56,7 @@ Next ID: 0027
 
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Risk | Way | Status |
 |---|---|---|---|---|---|---|---|---|---|
+| S35 | cleanup | The ph-orch human merge path reads the PR twice with no comment saying why; comment or remove the second read | review of PR #31 (pullrequestreview-6200562713, item 2); src/commands/gate.ts | S | low | reviewer | low | two-way | new |
 | S19 | risk | Inbound resolves an alert before the thread send is confirmed, so a failed send cannot be retried with `y` (deny path has the same gap) | PR #10 review r1 (pullrequestreview-6034091749); src/commands/inbound.ts | S | medium | reviewer | high | two-way | needs Shaun |
 | S20 | fix | A button tap that ends with "answer in words" gets the receipt "#id was already handled" although the alert stays open | src/commands/inbound.ts:66-69; review of PR #14 (pullrequestreview-6048190087) | S | low | reviewer | low | two-way | done (PR #21) |
 | S21 | fix | A button tap on a snoozed alert answers "Already handled" and does nothing, while a typed `y` reply to the same message still acts | review of PR #13 | S | low | reviewer | high | two-way | needs Shaun |
@@ -95,6 +96,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-05 0026-t4 planned→dispatched — handoff written; includes PR #31 review items 1, 3 and PR #29 item 3
+2026-12-05 0026-t3 in-review→merged→closed — review r1 approve (pullrequestreview-6200562713); squash-merged PR #31 at 8f64c4f; main: 348 pass; tsc clean
 2026-12-05 0026-t3 dispatched→in-review — PR #31 at 53a484e, 299 changed lines, local-ci 348 pass; dry run blocks ph-orch merge relays (per handoff AC7); review delegated (0026-t3-review-r1)
 2026-12-05 0026-t2 in-review→changes-requested — review r1 at 195ae91 (pullrequestreview-6200527086): run from another repo, Bun loads that repo's .env and bunfig.toml, so a planted .env forged verified:true; implementer resumed for a bin/buddy-verify wrapper with --no-env-file (0026-t2-impl-r2)
 2026-12-05 0026-t2 dispatched→in-review — PR #30 at 195ae91, 217 changed lines, local-ci 357 pass; review delegated (0026-t2-review-r1). Gap found: gate answer and direct-merge entries lack ownerProven, so they can't verify; added to t3's scope (steered)

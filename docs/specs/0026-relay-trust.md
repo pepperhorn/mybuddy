@@ -40,7 +40,7 @@ Leads did act when the post named the decision, or after they verified it in the
   - In a repo with `.ph-orch.json` on its default branch, Mybuddy never calls `gh pr merge`.
   - Shaun's merge approval is relayed (verifiable per A and B) as `Shaun approves merging PR #N at head <sha>`, and the lead runs its own gates and merge.
   - The sweep sends no merge alert for a draft PR it can't merge.
-  - When a ph-orch thread asks Shaun to merge, the sweep uses an approval alert whose approved text names the PR and head.
+  - When a ph-orch thread asks Shaun to merge, the sweep uses a merge alert; a yes becomes the relay above, naming the PR and head (decided in T3, PR #31).
   - Repos without `.ph-orch.json` keep the gate's own merge path.
 - **D. No relay for owner-only actions.**
   - An alert for something only Shaun can do (credentials, publishing, approvals recorded under his account, inbox checks) offers no `y` or Approve button.
