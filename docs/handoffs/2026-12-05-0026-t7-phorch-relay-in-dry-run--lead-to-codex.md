@@ -41,3 +41,5 @@ bun run ci
 - After pushing, run `bun run ci --report`.
 
 ## Receiver ack
+
+2026-12-05 (Codex). I will let an owner-proven ph-orch merge approval reach the lead in dry run with the same audit fields, marker, and thread text. Mybuddy will still refuse automatic ph-orch merges, direct merges in dry run, and ph-orch relays while paused. I will stay within the listed files and use stubs for GitHub, Telegram, and T3 in tests. No open questions.
