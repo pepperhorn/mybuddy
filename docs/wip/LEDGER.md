@@ -5,12 +5,17 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0026
+Next ID: 0027
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0026-t1 | Relays state Shaun's decision; owner-only alerts (A, D) | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0026-t1-relay-decision-text | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t1-relay-decision-text--lead-to-codex.md) | 2026-12-05 |
+| 0026-t2 | `buddy verify` (B) | planned | lead: dispatch after t1 merges | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
+| 0026-t3 | ph-orch merges go to the lead (C) | planned | lead: dispatch after t1 merges | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
+| 0026-t4 | Deduplicate repeat asks (E) | planned | lead: dispatch after t3 merges | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
+| 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | planned | lead: dispatch after t2 merges | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
 
 ## Done / closed
 
@@ -90,6 +95,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-05 0026 proposed→planned — relay-trust review from the sweep thread; Shaun chose all five fixes (A–E) via AskUserQuestion there (verified in the thread); spec and plan written, 5 tasks; t1 dispatched first
 2026-11-25 0024 in-review→merged→closed — review r2 approve, no blocking findings; squash-merged PR #28 at 0442232; main: 335 pass; tsc clean
 2026-11-25 0024 changes-requested→in-review — fix pushed at 2aa4835, local-ci passed (330 tests); review r2 delegated (0024-review-r2)
 2026-11-25 0024 in-review→changes-requested — review r1 at 7870a62: the setup prepends two lines to each test file, so failing assertions report a line number two too high; implementer resumed (0024-impl-r2)
