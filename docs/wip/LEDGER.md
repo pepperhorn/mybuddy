@@ -11,7 +11,7 @@ Next ID: 0027
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0026-t1 | Relays state Shaun's decision; owner-only alerts (A, D) | dispatched | child node:delegated-task:command%3Amcp%3A00f353fc-7076-4ff3-9245-c0f2316c085e%3Athread-send%3A0026-t1-impl-r1-answers | codex/gpt-6.2-sol | orch/0026-t1-relay-decision-text | — | — | childThread …0026-t1-impl-r1 | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t1-relay-decision-text--lead-to-codex.md) | 2026-12-05 |
+| 0026-t1 | Relays state Shaun's decision; owner-only alerts (A, D) | in-review | review node:delegated-task:command%3Amcp%3Ae4570876-8479-4879-bd6b-fb08e7b75324%3Adelegate-task%3A0026-t1-review-r1 | codex/gpt-6.2-sol | orch/0026-t1-relay-decision-text | [#29](https://github.com/pepperhorn/mybuddy/pull/29) | ~/.t3/worktrees/mybuddy/t3-a8fa16fb-ac8df3a115c0d10e | childThread …0026-t1-impl-r1 | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t1-relay-decision-text--lead-to-codex.md) | 2026-12-05 |
 | 0026-t2 | `buddy verify` (B) | planned | child 0026-t1-impl-r1 (starts after t1 merges) | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
 | 0026-t3 | ph-orch merges go to the lead (C) | planned | child 0026-t1-impl-r1 (starts after t1 merges) | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
 | 0026-t4 | Deduplicate repeat asks (E) | planned | 0026-t3 (starts after it merges) | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
@@ -95,6 +95,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-05 0026-t1 dispatched→in-review — PR #29 at ab4568a, 287 changed lines, local-ci 338 pass; review delegated to claudeAgent/claude-opus-5-5 (0026-t1-review-r1)
 2026-12-05 0026-t1 dispatched→blocked→dispatched — implementer blocked on owning relay assertions in tests/inbound/inbound.test.ts; lead granted those assertions only; implementer resumed
 2026-12-05 0026-t1 dispatched — delegated to codex/gpt-6.2-sol high (0026-t1-impl-r1)
 2026-12-05 0026 proposed→planned — relay-trust review from the sweep thread; Shaun chose all five fixes (A–E) via AskUserQuestion there (verified in the thread); spec and plan written, 5 tasks; t1 dispatched first
