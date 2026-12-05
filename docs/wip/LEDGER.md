@@ -11,7 +11,7 @@ Next ID: 0027
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0026-t2 | `buddy verify` (B) | dispatched | child node:delegated-task:command%3Amcp%3Af8d33c6a-7549-48f5-bc81-11ae450efc13%3Adelegate-task%3A0026-t2-impl-r1 | codex/gpt-6.2-sol | orch/0026-t2-buddy-verify | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t2-buddy-verify--lead-to-codex.md) | 2026-12-05 |
+| 0026-t2 | `buddy verify` (B) | in-review | review node:delegated-task:command%3Amcp%3Ac3438e5d-92af-47f6-945f-8269beb3f2ab%3Adelegate-task%3A0026-t2-review-r1 | codex/gpt-6.2-sol | orch/0026-t2-buddy-verify | [#30](https://github.com/pepperhorn/mybuddy/pull/30) | ~/.t3/worktrees/mybuddy/t3-8c093dcd-5d0983697075da77 | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t2-buddy-verify--lead-to-codex.md) | 2026-12-05 |
 | 0026-t3 | ph-orch merges go to the lead (C) | dispatched | child node:delegated-task:command%3Amcp%3Af8d33c6a-7549-48f5-bc81-11ae450efc13%3Adelegate-task%3A0026-t3-impl-r1 | codex/gpt-6.2-sol | orch/0026-t3-phorch-merge-to-lead | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t3-phorch-merge-to-lead--lead-to-codex.md) | 2026-12-05 |
 | 0026-t4 | Deduplicate repeat asks (E; plus PR #29 review suggestion 3: test relayable↔owner-only on one fingerprint) | planned | 0026-t3 (starts after it merges) | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
 | 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | planned | 0026-t2 (starts after it merges) | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
@@ -95,6 +95,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-05 0026-t2 dispatched→in-review — PR #30 at 195ae91, 217 changed lines, local-ci 357 pass; review delegated (0026-t2-review-r1). Gap found: gate answer and direct-merge entries lack ownerProven, so they can't verify; added to t3's scope (steered)
 2026-12-05 0026-t2, 0026-t3 planned→dispatched — delegated to codex/gpt-6.2-sol high (0026-t2-impl-r1, 0026-t3-impl-r1); — handoffs written; t3 also takes PR #29 review suggestions 1–2
 2026-12-05 0026-t1 in-review→merged→closed — review r1 approve (pullrequestreview-6200467550), no blocking findings; squash-merged PR #29 at 8a9a11e; main: 338 pass; tsc clean
 2026-12-05 0026-t1 dispatched→in-review — PR #29 at ab4568a, 287 changed lines, local-ci 338 pass; review delegated to claudeAgent/claude-opus-5-5 (0026-t1-review-r1)
