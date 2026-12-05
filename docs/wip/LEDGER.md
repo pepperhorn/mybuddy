@@ -11,13 +11,13 @@ Next ID: 0027
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0026-t6 | [quick] `buddy-verify` ignores BUN_OPTIONS and an inherited MYBUDDY_STATE_DIR (PR #30 review r2) | in-review | review node:delegated-task:command%3Amcp%3Abfc87d50-624c-4992-9b4e-c7e71a5c2424%3Adelegate-task%3A0026-t6-review-r2 | codex/gpt-6.2-sol | orch/0026-t6-verify-env-hardening | [#33](https://github.com/pepperhorn/mybuddy/pull/33) | ~/.t3/worktrees/mybuddy/t3-21a61333-65742c03470d2d8f | — | [spec](../specs/0026-relay-trust.md) | — | [handoff](../handoffs/2026-12-05-0026-t6-verify-env-hardening--lead-to-codex.md) | 2026-12-05 |
-| 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | planned | 0026-t6 (starts after it merges) | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
+| 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | blocked | human: delegate_task cannot target the ph-orch project from here; needs Shaun to OK a new ph-orch thread | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t5-kit-verified-relays--lead-to-codex.md) | 2026-12-05 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0026-t6 | [quick] `buddy-verify` ignores BUN_OPTIONS, an inherited MYBUDDY_STATE_DIR and a relative HOME (PR #30 review r2) | [#33](https://github.com/pepperhorn/mybuddy/pull/33) | 2026-12-05 (7a9c3db) | 2 review rounds (r1: relative HOME forged a result → refused); part of Shaun's fix B; 137 changed lines, approve; accepted residuals: absolute HOME, PATH, LD_PRELOAD (caller must set deliberately); `bun run ci` on main: 387 pass; tsc clean |
 | 0026-t4 | Deduplicate repeat asks (E) + review follow-ups from PRs #29, #31 | [#32](https://github.com/pepperhorn/mybuddy/pull/32) | 2026-12-05 (0c941ea) | 2 review rounds (r1: lead's AC2 wording blocked first alerts → "don't alert again"); Shaun requested it (§5a); 204 changed lines, approve; `bun run ci` on main: 382 pass; tsc clean |
 | 0026-t2 | `buddy verify` (B) | [#30](https://github.com/pepperhorn/mybuddy/pull/30) | 2026-12-05 (2941282) | 2 review rounds (r1: caller's .env/bunfig.toml could forge a result → bin/buddy-verify wrapper); Shaun requested it (§5a); 298 changed lines, approve; `bun run ci` on main: 375 pass; tsc clean; env hardening follow-up is 0026-t6 |
 | 0026-t3 | ph-orch merges go to the lead (C) | [#31](https://github.com/pepperhorn/mybuddy/pull/31) | 2026-12-05 (8f64c4f) | 1 review round; Shaun requested it (§5a explicit request); 299 changed lines, approve; also makes proven answers and non-ph-orch merges verifiable; dry run still blocks the ph-orch relay (asked Shaun); `bun run ci` on main: 348 pass; tsc clean |
@@ -58,6 +58,7 @@ Next ID: 0027
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Risk | Way | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | S36 | test | Cover request-id dedupe during quiet hours, and add a one-line comment on the request-id match in notify.ts | review of PR #32 (pullrequestreview-6200655229) | S | low | reviewer | low | two-way | new |
+| S37 | improvement | Read the verifier's home folder from passwd (getent) instead of HOME, closing the absolute-HOME residual; make the relative-HOME test plant a forged log | review of PR #33 r2 (pullrequestreview-6200682730) | S | low | reviewer | high | two-way | new |
 | S35 | cleanup | The ph-orch human merge path reads the PR twice with no comment saying why; comment or remove the second read | review of PR #31 (pullrequestreview-6200562713, item 2); src/commands/gate.ts | S | low | reviewer | low | two-way | new |
 | S19 | risk | Inbound resolves an alert before the thread send is confirmed, so a failed send cannot be retried with `y` (deny path has the same gap) | PR #10 review r1 (pullrequestreview-6034091749); src/commands/inbound.ts | S | medium | reviewer | high | two-way | needs Shaun |
 | S20 | fix | A button tap that ends with "answer in words" gets the receipt "#id was already handled" although the alert stays open | src/commands/inbound.ts:66-69; review of PR #14 (pullrequestreview-6048190087) | S | low | reviewer | low | two-way | done (PR #21) |
@@ -98,6 +99,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-05 0026-t5 planned→blocked — delegate_task refuses another project (invalid_request: local task runs in this thread's project); asking Shaun to OK a ph-orch thread
+2026-12-05 0026-t6 in-review→merged→closed — review r2 approve (pullrequestreview-6200682730); squash-merged PR #33 at 7a9c3db; main: 387 pass; tsc clean
 2026-12-05 0026-t6 changes-requested→in-review — fix at f79dc65 (relative HOME refused; 380 pass); review r2 delegated (0026-t6-review-r2)
 2026-12-05 0026-t4 in-review→merged→closed — review r2 approve; squash-merged PR #32 at 0c941ea; main: 382 pass; tsc clean
 2026-12-05 0026-t6 in-review→changes-requested — review r1 at 7d0e2de (pullrequestreview-6200653646): a relative HOME resolves from the caller's folder and forges verified:true; fix: refuse non-absolute HOME. Accepted residuals (caller must set deliberately): absolute HOME, PATH, LD_PRELOAD. Implementer resumed (0026-t6-impl-r2)

@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** 2941282 (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Review r2 of PR #30 (pullrequestreview-6200601523) found that two variables in the caller's environment can still force a forged `verified: true` from `bin/buddy-verify`:
