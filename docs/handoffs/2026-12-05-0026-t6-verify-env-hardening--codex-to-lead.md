@@ -6,7 +6,7 @@
 - [Spec](../specs/0026-relay-trust.md), [plan](../plans/0026-relay-trust.md), [dispatch](2026-12-05-0026-t6-verify-env-hardening--lead-to-codex.md)
 - Branch: orch/0026-t6-verify-env-hardening
 - Worktree: /home/shaun/.t3/worktrees/mybuddy/t3-21a61333-65742c03470d2d8f
-- PR: draft for this branch
+- PR: https://github.com/pepperhorn/mybuddy/pull/33
 - Base commit: 4d5e878 (dispatch), on 2941282
 - Implementation commit: 264a94c
 - Outcome: done. Ready for cross-model review.
