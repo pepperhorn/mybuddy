@@ -154,15 +154,19 @@ test("sweep sends a question without a recommendation after an over-limit refusa
   expect(sweep).toMatch(/recommendation_too_long[\s\S]*send the question alert without\s+`--recommend`/);
 });
 
-test("sweep skips questions the thread has already asked and keeps the pending-request route", async () => {
+test("sweep dedupes repeat asks without suppressing the first ph-orch merge alert", async () => {
   const sweep = (await prompt("sweep.md")).replace(/\s+/g, " ");
-  expect(sweep).toContain("Don't alert for a question the thread has already asked Shaun. For a pending T3 request, use the answer-alert path below.");
-  expect(sweep).toContain("Never rephrase the lead's own question as an attention alert that only repeats it back.");
+  expect(sweep).toContain("When an ask needs Shaun's input, send the first alert even if the thread already asked him in chat. For an explicit ph-orch merge approval request, use the merge-alert rule below.");
+  expect(sweep).toContain("If the same ask already has an open or snoozed alert on that thread, don't send another alert or repeat a relay for it.");
   expect(sweep).toContain("Reuse the same fingerprint for the same ask across sweeps.");
-});
-
-test("sweep requires an explicit merge approval request for any ph-orch PR", async () => {
-  const sweep = (await prompt("sweep.md")).replace(/\s+/g, " ");
+  expect(sweep).not.toContain("Don't alert for a question the thread has already asked Shaun.");
   expect(sweep).toContain("For either a draft or a non-draft ph-orch PR, send a merge alert only when the PR is open and the thread itself explicitly asks Shaun to approve merging that PR.");
   expect(sweep).toContain("The gate's ph-orch refusal isn't an approval request.");
+});
+
+test("sweep asks for a reply in words when it cannot offer a decision", async () => {
+  const sweep = (await prompt("sweep.md")).replace(/\s+/g, " ");
+  expect(sweep).toContain("For any attention, approval or question alert with `--recommend`, write Shaun's decision or instruction to the thread in his voice.");
+  expect(sweep).toContain("Never restate the lead's own question in `--recommend`.");
+  expect(sweep).toContain("If there is no concrete decision or instruction to offer, send a question alert without `--recommend` so Shaun can answer in words.");
 });

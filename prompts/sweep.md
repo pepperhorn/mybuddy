@@ -138,9 +138,11 @@ alert, stop, and leave confirmation to the owner.
 6. Choose one disposition for the current situation. Use
    `t3_pending_request` with `action: "list"` to distinguish questions from
    permission waits. When reading a request, use the exact ID returned by
-   T3. Don't alert for a question the thread has already asked Shaun. For a
-   pending T3 request, use the answer-alert path below. Never rephrase the
-   lead's own question as an attention alert that only repeats it back.
+   T3. When an ask needs Shaun's input, send the first alert even if the thread
+   already asked him in chat. For an explicit ph-orch merge approval request,
+   use the merge-alert rule below. If the same ask already has an open or
+   snoozed alert on that thread, don't send another alert or repeat a relay
+   for it. Reuse the same fingerprint for the same ask across sweeps.
    For decisions:
    - **Only Shaun can act.** Use an `attention` alert with `--owner-only`, no
      action, and no `--recommend`. Put what Shaun needs to do in `--ask`.
@@ -203,14 +205,15 @@ alert, stop, and leave confirmation to the owner.
    `none|merge|approve|answer`. Omission defaults to `none`. `merge` requires
    `--pr` and `--head`, and `answer` requires `--request`. Use those flags only
    with their respective actions. Question and owner-only alerts can omit `--recommend`.
-   For any attention, approval or question alert with `--recommend`, write it
-   as the instruction the thread should receive in Shaun's voice. Wrong:
-   “Reply 'merge 28' in the thread if you're happy.” Right: “Merge PR #28 at
-   head abc1234.” If you cannot write a concrete instruction, send a question
-   alert without `--recommend` so Shaun can answer in words.
-   When supplied, the recommendation must be nonblank. Reuse the same
-   fingerprint for the same ask across sweeps. Base it on the request ID,
-   proposal, failure, or PR and head identity. Leave current time out of it. Use
+   For any attention, approval or question alert with `--recommend`, write
+   Shaun's decision or instruction to the thread in his voice. Never restate
+   the lead's own question in `--recommend`. Use “Merge PR #28 at head abc1234,”
+   not “Reply 'merge 28' in the thread if you're happy.” If there is no concrete
+   decision or instruction to offer, send a question alert without
+   `--recommend` so Shaun can answer in words.
+   When supplied, the recommendation must be nonblank. Base the fingerprint
+   on the request ID, proposal, failure, or PR and head identity. Leave
+   current time out of it. Use
    `--urgent` only for failures requiring immediate attention. Keep
    summaries concise and omit secrets. Use
    `buddy log --thread <id> --project <name> --saw <summary>
