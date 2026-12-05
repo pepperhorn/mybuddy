@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** ea4528f (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 
