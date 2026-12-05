@@ -1,8 +1,12 @@
 #!/bin/sh
 set -eu
 
-home=$(realpath -m -- "${HOME:?HOME must be set}")
+case "${HOME:-}" in
+  /*) ;;
+  *) echo "buddy-verify: HOME must be an absolute path" >&2; exit 1 ;;
+esac
+
 launcher=$(realpath -- "$0")
 cd "$(dirname -- "$launcher")/.."
 # Drop caller settings such as BUN_OPTIONS, which can preload code.
-exec env -i PATH="$PATH" HOME="$home" bun --no-env-file ./bin/buddy verify "$@"
+exec env -i PATH="$PATH" HOME="$HOME" bun --no-env-file ./bin/buddy verify "$@"

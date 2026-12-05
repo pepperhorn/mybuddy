@@ -8,8 +8,8 @@
 - Worktree: /home/shaun/.t3/worktrees/mybuddy/t3-21a61333-65742c03470d2d8f
 - PR: https://github.com/pepperhorn/mybuddy/pull/33
 - Base commit: 4d5e878 (dispatch), on 2941282
-- Implementation commit: 264a94c
-- Outcome: done. Ready for cross-model review.
+- Original implementation commit: 264a94c
+- Outcome: [relative HOME review finding](https://github.com/pepperhorn/mybuddy/pull/33#pullrequestreview-6200653646) fixed. Ready for cross-model re-review.
 
 ## Goal and scope
 
@@ -18,8 +18,9 @@ Use the home audit log regardless of the caller's Bun options or state-directory
 ## Decisions made
 
 - The wrapper starts Bun with `env -i` and passes only `PATH` and `HOME`. This drops `BUN_OPTIONS`, every other `BUN_*` variable and `MYBUDDY_STATE_DIR`. It keeps `--no-env-file` and runs from the Mybuddy checkout.
-- Resolve `HOME` before changing directories. The verifier then uses its default absolute state path under that home. Verification assumes a trusted host `PATH`, home and Mybuddy checkout.
-- Tests use temporary homes. They check that the preload leaves no marker file and that relative and absolute state overrides cannot change the decision read from the home log. The README tells readers to change only the marker and thread ID in the documented command.
+- Reject non-absolute `HOME` before launching Bun. The wrapper exits 1 and writes an error to stderr. Tests cover `.` and `../x`, with no verifier output for either.
+- Accepted residual risks: an explicit absolute `HOME` can select a different log. Keep that input for isolated tests. `PATH` can substitute tools and `LD_PRELOAD` can affect startup before the wrapper runs. Use the documented command with a trusted host environment and Mybuddy checkout.
+- Tests use absolute temporary homes for legitimate verification. They check that the preload leaves no marker file and that relative and absolute state overrides cannot change the decision read from the home log.
 
 ## Verification
 
@@ -27,13 +28,13 @@ Use the home audit log regardless of the caller's Bun options or state-directory
 bun install
 sh -n bin/buddy-verify
 bun run ci
-378 pass
+380 pass
 0 fail
-Ran 378 tests across 16 files.
-378 pass; tsc clean
+Ran 380 tests across 16 files.
+380 pass; tsc clean
 ```
 
-CI logs went to a temporary state directory. The deslop pass consolidated audit fixture setup and reran verification.
+CI logs went to a temporary state directory. The review fix removes caller-relative home resolution. The deslop pass rechecked the diff and reran verification.
 
 ## Context and follow-ups
 

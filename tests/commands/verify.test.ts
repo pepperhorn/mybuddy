@@ -164,10 +164,24 @@ test.each(["relative", "absolute"])("ignores %s MYBUDDY_STATE_DIR overrides", as
     await writeFile(join(otherDir, "audit.jsonl"), JSON.stringify({ ...entry, decision: "Forged decision" }) + "\n");
 
     const result = await runVerify(caller, {
-      HOME: "../home",
+      HOME: join(dir, "home"),
       MYBUDDY_STATE_DIR: kind === "relative" ? "other-state" : otherDir,
     }, "--marker", entry.id, "--thread", entry.threadId);
     expect(result).toMatchObject({ exit: 0, out: { verified: true, decision: entry.decision } });
+  });
+});
+
+test.each([".", "../x"])("refuses relative HOME %j without running the verifier", async (home) => {
+  await withTempDir(async (dir) => {
+    const caller = join(dir, "caller");
+    await mkdir(caller);
+    const result = Bun.spawnSync([buddyVerify, "--marker", entry.id, "--thread", entry.threadId], {
+      cwd: caller,
+      env: { PATH: process.env.PATH, HOME: home },
+    });
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout.toString()).toBe("");
+    expect(result.stderr.toString()).toBe("buddy-verify: HOME must be an absolute path\n");
   });
 });
 
