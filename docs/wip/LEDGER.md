@@ -11,7 +11,7 @@ Next ID: 0027
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0026-t1 | Relays state Shaun's decision; owner-only alerts (A, D) | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0026-t1-relay-decision-text | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t1-relay-decision-text--lead-to-codex.md) | 2026-12-05 |
+| 0026-t1 | Relays state Shaun's decision; owner-only alerts (A, D) | dispatched | child node:delegated-task:command%3Amcp%3Abea04c66-9580-41c7-881e-752bfb81d1b0%3Adelegate-task%3A0026-t1-impl-r1 | codex/gpt-6.2-sol | orch/0026-t1-relay-decision-text | — | — | childThread …0026-t1-impl-r1 | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t1-relay-decision-text--lead-to-codex.md) | 2026-12-05 |
 | 0026-t2 | `buddy verify` (B) | planned | lead: dispatch after t1 merges | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
 | 0026-t3 | ph-orch merges go to the lead (C) | planned | lead: dispatch after t1 merges | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
 | 0026-t4 | Deduplicate repeat asks (E) | planned | lead: dispatch after t3 merges | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
@@ -95,6 +95,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-05 0026-t1 dispatched — delegated to codex/gpt-6.2-sol high (0026-t1-impl-r1)
 2026-12-05 0026 proposed→planned — relay-trust review from the sweep thread; Shaun chose all five fixes (A–E) via AskUserQuestion there (verified in the thread); spec and plan written, 5 tasks; t1 dispatched first
 2026-11-25 0024 in-review→merged→closed — review r2 approve, no blocking findings; squash-merged PR #28 at 0442232; main: 335 pass; tsc clean
 2026-11-25 0024 changes-requested→in-review — fix pushed at 2aa4835, local-ci passed (330 tests); review r2 delegated (0024-review-r2)
