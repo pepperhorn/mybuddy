@@ -163,7 +163,6 @@ async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult>
       const reasons = human ? mergeAlertReasons(meta, human.alert) : ["ph-orch repo: the lead merges"];
       if (human && state !== "OPEN") reasons.push(`pull request is ${state}, not OPEN`);
       if (human && s.paused) reasons.push("supervisor is paused");
-      if (human && dryRun) reasons.push("dry run: did not relay merge approval");
       if (!human || reasons.length) {
         const entry = await auditGate({ ...context, did: `refused: ${reasons.join("; ")}`, outcome: "refused" });
         return { exit: 2, out: { ...base, allowed: false, reasons, auditId: entry.id } };

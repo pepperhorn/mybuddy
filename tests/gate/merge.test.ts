@@ -127,9 +127,9 @@ describe("buddy gate merge", () => {
     expect([log[1].ownerProven, log[1].alertId, log[1].decision]).toEqual([undefined, undefined, undefined]);
   });
 
-  test("ph-orch auto refuses and caches the contents lookup on the default branch", async () => {
+  test.each([false, true])("ph-orch auto refuses and caches the contents lookup (dry run: %j)", async (dryRun) => {
     const fake = fakeGh({ phOrch: true, defaultBranch: "release/live", view: { isDraft: true } });
-    const deps = { gh: fake.gh, policyPath: await policyFile() };
+    const deps = { gh: fake.gh, policyPath: await policyFile(`dry_run: ${dryRun}\n`) };
     const args = ["merge", "--pr", PR_URL, "--project", "app"];
     for (let i = 0; i < 2; i++) {
       expect(await runGate(args, deps)).toMatchObject({ exit: 2, out: {
@@ -169,10 +169,12 @@ describe("buddy gate merge", () => {
     expect((await readAudit())[0]).toMatchObject({ outcome: "refused" });
   });
 
-  test("dry run audits 'would' and does not merge", async () => {
+  test("non-ph-orch auto in dry run audits 'would' and does not merge", async () => {
     const fake = fakeGh();
     const r = await runGate(["merge", "--pr", PR_URL, "--project", "app"], { gh: fake.gh, policyPath: await policyFile("dry_run: true\n") });
-    expect(r).toMatchObject({ exit: 0, out: { allowed: false, dryRun: true } });
+    expect(r).toMatchObject({ exit: 0, out: {
+      allowed: false, merged: false, dryRun: true, mode: "auto", reasons: [DRY_RUN_REASON],
+    } });
     expect(fake.merges).toHaveLength(0);
     expect((await readAudit())[0]?.outcome).toBe("would");
   });

@@ -93,10 +93,10 @@ test.each([false, true])("a superseded merge alert cannot fall back to auto (ph-
   expect(result.out.reply).toContain("no longer open");
 });
 
-test("a proven yes relays a draft ph-orch approval without merging", async () => {
+test.each([false, true])("a proven yes relays a draft ph-orch approval without merging (dry run: %j)", async (dryRun) => {
   const { id, code, original } = await alertFixture(merge);
   const fake = fakeGh({ phOrch: true, view: { isDraft: true } });
-  const result = await inbound(update("y", original), { gh: fake.gh, policyPath: await policyFile() });
+  const result = await inbound(update("y", original), { gh: fake.gh, policyPath: await policyFile(`dry_run: ${dryRun}\n`) });
   const [entry] = await readAudit();
   const text = `Shaun approves merging PR #7 at head abc1234 (alert #${id}). Run your own merge gates; this is not a merge.`;
   expect(result).toEqual({ exit: 0, out: { reply: "Merge approval passed to the lead.",
@@ -108,13 +108,14 @@ test("a proven yes relays a draft ph-orch approval without merging", async () =>
 });
 
 test.each([
-  [{ headRefOid: "0".repeat(40) }, false, "head commit changed"],
-  [{ state: "CLOSED" }, false, "not OPEN"],
-  [{}, true, "dry run"],
-] as const)("ph-orch relay refuses %j (dry run: %s)", async (view, dryRun, reason) => {
+  ["head commit changed", { headRefOid: "0".repeat(40) }, false],
+  ["not OPEN", { state: "CLOSED" }, false],
+  ["supervisor is paused", {}, true],
+] as const)("ph-orch relay still refuses in dry run: %s", async (reason, view, paused) => {
   const { id, original } = await alertFixture(merge);
+  if (paused) await withState((s) => { s.paused = true; });
   const fake = fakeGh({ phOrch: true, views: [{ isDraft: true }, { isDraft: true, ...view }] });
-  const result = await inbound(update("y", original), { gh: fake.gh, policyPath: await policyFile(`dry_run: ${dryRun}\n`) });
+  const result = await inbound(update("y", original), { gh: fake.gh, policyPath: await policyFile("dry_run: true\n") });
   expect(result).toMatchObject({ exit: 2, out: { reply: expect.stringContaining(reason), next: { type: "none" } } });
   expect((await readState()).alerts[id].status).toBe("open");
   expect((await readAudit()).every((entry) => !entry.action)).toBe(true);
