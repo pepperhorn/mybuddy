@@ -481,6 +481,73 @@ test("suppresses concurrent duplicates, sends one four-hour reminder, and supers
   expect(parseUpdate(update("y", original, 1), await readState()).verb).toBe("unknown");
 });
 
+const answerArgs = (thread: string, fingerprint: string, requestId = "req-a") => [
+  "--thread", thread, "--project", "studio", "--title", "Pick an option",
+  "--kind", "question", "--ask", "Which option?", "--fingerprint", fingerprint,
+  "--action", "answer", "--request", requestId,
+];
+
+test.each(["open", "snoozed"] as const)("reuses the answer alert when its fingerprint changes (status=%s)", async (status) => {
+  await notify(answerArgs("thread-a", "first"), options());
+  const [id] = Object.keys((await readState()).alerts);
+  const later = (hours: number) => options(new Date(base.getTime() + hours * 3_600_000));
+  const dueAt = status === "snoozed" ? 6 : 4;
+  if (status === "snoozed") {
+    await withState((s) => {
+      s.alerts[id].status = status;
+      s.alerts[id].snoozeUntil = later(dueAt).now.toISOString();
+    });
+  }
+
+  const before = await readState();
+  const repeat = answerArgs("thread-a", "rephrased");
+  expect((await notify(repeat, later(dueAt - 1))).out)
+    .toEqual({ alertId: id, sent: false, deduped: true, held: false });
+  expect(messages).toHaveLength(1);
+  expect(await readState()).toEqual(before);
+  expect((await notify(repeat, later(dueAt))).out)
+    .toEqual({ alertId: id, sent: true, deduped: true, held: false });
+  expect(messages[1]).toEqual({ text: `Reminder for #${id}. Reply to the original alert above.`, replyTo: 1 });
+  await notify(repeat, later(dueAt + 4));
+  expect(messages).toHaveLength(2);
+  expect(Object.keys((await readState()).alerts)).toEqual([id]);
+});
+
+test("request matching is scoped to the thread and does not suppress a new request", async () => {
+  await notify(answerArgs("thread-a", "first"), options());
+  await notify(answerArgs("thread-b", "second"), options());
+  await notify(answerArgs("thread-a", "third", "req-b"), options());
+
+  expect(messages).toHaveLength(3);
+  const alerts = Object.values((await readState()).alerts);
+  expect(alerts.find((a) => a.fingerprint === "first")?.status).toBe("resolved");
+  expect(alerts.filter((a) => a.status === "open").map((a) => [a.threadId, a.action])).toEqual([
+    ["thread-b", { type: "answer", requestId: "req-a" }],
+    ["thread-a", { type: "answer", requestId: "req-b" }],
+  ]);
+});
+
+test("a refused ph-orch relay explains that approval was not passed to the lead", async () => {
+  await notify(alertArgs(), options());
+  const file = join(stateDir(), "decision.json");
+  const original = messages[0].text;
+  await writeFile(file, JSON.stringify(update("y", original, 1)));
+  const result = await inbound(["--update-file", file], {
+    send,
+    gate: async () => ({ exit: 2, out: {
+      phOrch: true, mode: "human", allowed: false, merged: false,
+      reasons: ["dry run: did not relay merge approval"],
+    } }),
+  });
+
+  expect(result).toEqual({ exit: 2, out: {
+    reply: "Merge approval was not passed to the lead — dry run: did not relay merge approval.",
+    next: { type: "none" },
+  } });
+  expect(messages).toHaveLength(1);
+  expect(Object.values((await readState()).alerts)[0].status).toBe("open");
+});
+
 test("holds non-urgent alerts, drops a superseded held alert, and flushes one actionable batch", async () => {
   const quiet = options(base, quietPolicy);
   await notify(alertArgs(), quiet);
@@ -1055,4 +1122,25 @@ test.each([false, true])("owner-only alert needs no reply after delivery (held=%
   expect((await readState()).alerts[id].status).toBe("open");
   await notify([...args, "--owner-only"], options(closedAt));
   expect(messages).toHaveLength(messageId);
+});
+
+test("the same fingerprint replaces an alert when it switches to owner-only and back", async () => {
+  const args = ["--thread", "thread-a", "--project", "studio", "--title", "Publish package",
+    "--kind", "attention", "--ask", "Who should publish?", "--fingerprint", "publish"];
+  const relayable = [...args, "--recommend", "Publish the package."];
+  const ownerOnly = [...args, "--owner-only"];
+  const removed: number[] = [];
+  const deps = { ...options(), removeKeyboard: async (id: number) => { removed.push(id); } };
+  await notify(relayable, deps);
+  await notify(ownerOnly, deps);
+  await notify(relayable, deps);
+
+  expect(messages.map((m) => m.keyboard)).toEqual([[[approve, decline]], undefined, [[approve, decline]]]);
+  expect(removed).toEqual([1]);
+  const state = await readState();
+  expect(Object.values(state.alerts).map((a) => [a.status, a.ownerOnly === true])).toEqual([
+    ["resolved", false], ["resolved", true], ["open", false],
+  ]);
+  expect(parseUpdate(update("y", messages[0].text, 1), state).verb).toBe("unknown");
+  expect(parseUpdate(update("y", messages[2].text, 3), state).verb).toBe("yes");
 });

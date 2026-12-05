@@ -261,6 +261,11 @@ async function gatedDecision({ alert, code, approvalText }: GateDecision, deps: 
     }
     if (out.dryRun === true) return result("The pull request did not merge because dry run is on.");
     const reasons = Array.isArray(out.reasons) ? out.reasons.filter((r): r is string => typeof r === "string") : [];
+    if (out.phOrch === true) {
+      return result(reasons.length
+        ? `Merge approval was not passed to the lead — ${safe(reasons.join(", "))}.`
+        : "Merge approval was not passed to the lead. Check the audit log.", { type: "none" }, gate.exit);
+    }
     return result(reasons.length ? `Merge did not complete: ${safe(reasons.join(", "))}.` :
       "The pull request did not merge. Check the audit log.", { type: "none" }, gate.exit);
   }
