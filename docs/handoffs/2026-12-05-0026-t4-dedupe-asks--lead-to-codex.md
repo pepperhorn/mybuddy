@@ -45,3 +45,4 @@ bun run ci
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+I’ll reuse the open or snoozed alert for the same pending T3 request on the same thread, even if the fingerprint changes. Fingerprint matching and reminder timing stay in place. I’ll update the two sweep rules and the refused ph-orch relay wording, and test both directions of the owner-only transition. I won’t change owner proof, gates, or T2 files. No open questions.
