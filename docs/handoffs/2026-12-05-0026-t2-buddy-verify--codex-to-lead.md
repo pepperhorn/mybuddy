@@ -5,7 +5,7 @@
 - Ledger — 0026-t2 · [Spec](../specs/0026-relay-trust.md) · [Plan](../plans/0026-relay-trust.md) · [Dispatch](2026-12-05-0026-t2-buddy-verify--lead-to-codex.md)
 - Branch — `orch/0026-t2-buddy-verify`
 - Worktree — `/home/shaun/.t3/worktrees/mybuddy/t3-8c093dcd-5d0983697075da77`
-- PR — [draft PR for this branch](https://github.com/pepperhorn/mybuddy/pulls?q=is%3Apr+head%3Aorch%2F0026-t2-buddy-verify)
+- PR — [#30](https://github.com/pepperhorn/mybuddy/pull/30)
 - Base — `8a9a11e` · implementation — `b86de5a`
 - Port — none
 - Status — implementation done
