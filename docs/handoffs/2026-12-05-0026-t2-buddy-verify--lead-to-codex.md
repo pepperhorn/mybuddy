@@ -48,3 +48,5 @@ bun run ci
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+
+I’ll add a read-only verifier that checks the marker against the audit log for the exact T3 thread and accepts only completed, owner-proven inbound or gate decisions. I’ll add temporary-state tests and document the absolute invocation. I’ll leave core, inbound, gates and prompts unchanged. No open questions.
