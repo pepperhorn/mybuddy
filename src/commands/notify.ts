@@ -167,7 +167,10 @@ async function notifyAlert(
 ): Promise<Notification> {
   const active = Object.values(s.alerts).filter((a) => a.threadId === args.thread && a.status !== "resolved");
   const ownerOnly = args["owner-only"] === true;
-  const existing = active.find((a) => a.fingerprint === args.fingerprint && (a.ownerOnly === true) === ownerOnly);
+  const existing = active.find((a) => (a.ownerOnly === true) === ownerOnly && (
+    a.fingerprint === args.fingerprint ||
+    (action.type === "answer" && a.action.type === "answer" && a.action.requestId === action.requestId)
+  ));
   if (existing) {
     const held = s.heldAlerts.includes(existing.id);
     if (held) return alertResult(existing.id, false, true, true);

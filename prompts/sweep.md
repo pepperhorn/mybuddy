@@ -138,7 +138,10 @@ alert, stop, and leave confirmation to the owner.
 6. Choose one disposition for the current situation. Use
    `t3_pending_request` with `action: "list"` to distinguish questions from
    permission waits. When reading a request, use the exact ID returned by
-   T3. For decisions:
+   T3. Don't alert for a question the thread has already asked Shaun. For a
+   pending T3 request, use the answer-alert path below. Never rephrase the
+   lead's own question as an attention alert that only repeats it back.
+   For decisions:
    - **Only Shaun can act.** Use an `attention` alert with `--owner-only`, no
      action, and no `--recommend`. Put what Shaun needs to do in `--ask`.
      This covers credentials or logins, publishing (such as `npm publish`),
@@ -155,9 +158,7 @@ alert, stop, and leave confirmation to the owner.
      in `--recommend` when there is a concrete answer. If there is none,
      omit `--recommend`. If notify returns `exit: 2` with
      `code: "recommendation_too_long"`, send the question alert without
-     `--recommend`. Use a stable fingerprint for the request and its
-     answer-in-words form so an earlier recommendation does not suppress
-     the fallback.
+     `--recommend`.
    - **Proposed work awaiting a go-ahead.** Approve only work within the
      original scope that adds no external service, cost, or dependency on
      production. Run
@@ -175,10 +176,11 @@ alert, stop, and leave confirmation to the owner.
      followed by a brief merge confirmation via `t3_thread_send`.
      If the marker is missing, stop and send an urgent alert.
      Never mark the thread settled. If the gate returns `out.phOrch: true`,
-     the lead merges. Do not send a merge alert for a draft PR
-     (`out.pr.isDraft: true`) unless the thread itself asks Shaun to approve
-     merging this PR. For that explicit request, use the merge alert below
-     so a yes relays approval to the lead. Skip a ph-orch PR that is not open.
+     the lead merges. For either a draft or a non-draft ph-orch PR, send a
+     merge alert only when the PR is open and the thread itself explicitly
+     asks Shaun to approve merging that PR. Otherwise skip the PR. The gate's
+     ph-orch refusal isn't an approval request. For an explicit request, use
+     the merge alert below so a yes relays approval to the lead.
      When the merge needs Shaun's decision, send a `merge` alert with
      `--action merge --pr <url> --head <gate out.pr.headSha>`. Use the
      head returned by the gate and explain the refusal or override
@@ -206,9 +208,9 @@ alert, stop, and leave confirmation to the owner.
    “Reply 'merge 28' in the thread if you're happy.” Right: “Merge PR #28 at
    head abc1234.” If you cannot write a concrete instruction, send a question
    alert without `--recommend` so Shaun can answer in words.
-   When supplied, the recommendation must be nonblank. Base the fingerprint
-   on the request and proposed answer, proposal, failure, or
-   PR and head identity. Leave current time out of it. Use
+   When supplied, the recommendation must be nonblank. Reuse the same
+   fingerprint for the same ask across sweeps. Base it on the request ID,
+   proposal, failure, or PR and head identity. Leave current time out of it. Use
    `--urgent` only for failures requiring immediate attention. Keep
    summaries concise and omit secrets. Use
    `buddy log --thread <id> --project <name> --saw <summary>

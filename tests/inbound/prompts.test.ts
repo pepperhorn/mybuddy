@@ -153,3 +153,16 @@ test("sweep sends a question without a recommendation after an over-limit refusa
   const sweep = await prompt("sweep.md");
   expect(sweep).toMatch(/recommendation_too_long[\s\S]*send the question alert without\s+`--recommend`/);
 });
+
+test("sweep skips questions the thread has already asked and keeps the pending-request route", async () => {
+  const sweep = (await prompt("sweep.md")).replace(/\s+/g, " ");
+  expect(sweep).toContain("Don't alert for a question the thread has already asked Shaun. For a pending T3 request, use the answer-alert path below.");
+  expect(sweep).toContain("Never rephrase the lead's own question as an attention alert that only repeats it back.");
+  expect(sweep).toContain("Reuse the same fingerprint for the same ask across sweeps.");
+});
+
+test("sweep requires an explicit merge approval request for any ph-orch PR", async () => {
+  const sweep = (await prompt("sweep.md")).replace(/\s+/g, " ");
+  expect(sweep).toContain("For either a draft or a non-draft ph-orch PR, send a merge alert only when the PR is open and the thread itself explicitly asks Shaun to approve merging that PR.");
+  expect(sweep).toContain("The gate's ph-orch refusal isn't an approval request.");
+});
