@@ -11,12 +11,12 @@ Next ID: 0027
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | in-review | review node:delegated-task:command%3Amcp%3A160ea73e-1cd3-489d-a9cf-613d969ca189%3Adelegate-task%3A0026-t5-review-r2 | codex/gpt-6.2-sol | orch/mybuddy-0026-t5-verified-relays (pepperhorn/ph-orch) | [ph-orch#14](https://github.com/pepperhorn/ph-orch/pull/14) | ~/.t3/worktrees/ph-orch/orch-mybuddy-0026-t5-ve-85e5f1ca66578a66 | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t5-kit-verified-relays--lead-to-codex.md) | 2026-12-05 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0026-t5 | ph-orch kit v9: verified Mybuddy relays count as the human's decision (B) | [ph-orch#14](https://github.com/pepperhorn/ph-orch/pull/14) | 2026-12-05 (750d8a4, pepperhorn/ph-orch) | 2 review rounds (r1: a verified approval must lift the merge limits for that PR/head; orch-init still said v8); Shaun requested it, incl. the kit change; +28 −4; kit main: hooks-test 162 pass, context-test 6 PASS. Repos pick it up on their next kit upgrade |
 | 0026-t7 | [quick] The ph-orch merge-approval relay works in dry run | [#34](https://github.com/pepperhorn/mybuddy/pull/34) | 2026-12-05 (142f180) | 1 review round; Shaun chose "Relay ok in dry run"; 81 changed lines, approve; `bun run ci` on main: 389 pass; tsc clean |
 | 0026-t6 | [quick] `buddy-verify` ignores BUN_OPTIONS, an inherited MYBUDDY_STATE_DIR and a relative HOME (PR #30 review r2) | [#33](https://github.com/pepperhorn/mybuddy/pull/33) | 2026-12-05 (7a9c3db) | 2 review rounds (r1: relative HOME forged a result → refused); part of Shaun's fix B; 137 changed lines, approve; accepted residuals: absolute HOME, PATH, LD_PRELOAD (caller must set deliberately); `bun run ci` on main: 387 pass; tsc clean |
 | 0026-t4 | Deduplicate repeat asks (E) + review follow-ups from PRs #29, #31 | [#32](https://github.com/pepperhorn/mybuddy/pull/32) | 2026-12-05 (0c941ea) | 2 review rounds (r1: lead's AC2 wording blocked first alerts → "don't alert again"); Shaun requested it (§5a); 204 changed lines, approve; `bun run ci` on main: 382 pass; tsc clean |
@@ -60,6 +60,7 @@ Next ID: 0027
 |---|---|---|---|---|---|---|---|---|---|
 | S36 | test | Cover request-id dedupe during quiet hours, and add a one-line comment on the request-id match in notify.ts | review of PR #32 (pullrequestreview-6200655229) | S | low | reviewer | low | two-way | new |
 | S37 | improvement | Read the verifier's home folder from passwd (getent) instead of HOME, closing the absolute-HOME residual; make the relative-HOME test plant a forged log | review of PR #33 r2 (pullrequestreview-6200682730) | S | low | reviewer | high | two-way | new |
+| S38 | wording | Start the kit sentence at template/AGENTS.md:104 with "For that merge only, it lifts …" so scope survives reordering | review of ph-orch#14 r2 (pullrequestreview-6201350436) | S | low | reviewer | low | two-way | new |
 | S35 | cleanup | The ph-orch human merge path reads the PR twice with no comment saying why; comment or remove the second read | review of PR #31 (pullrequestreview-6200562713, item 2); src/commands/gate.ts | S | low | reviewer | low | two-way | new |
 | S19 | risk | Inbound resolves an alert before the thread send is confirmed, so a failed send cannot be retried with `y` (deny path has the same gap) | PR #10 review r1 (pullrequestreview-6034091749); src/commands/inbound.ts | S | medium | reviewer | high | two-way | needs Shaun |
 | S20 | fix | A button tap that ends with "answer in words" gets the receipt "#id was already handled" although the alert stays open | src/commands/inbound.ts:66-69; review of PR #14 (pullrequestreview-6048190087) | S | low | reviewer | low | two-way | done (PR #21) |
@@ -100,6 +101,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-05 0026 closed — all tasks merged (t1 #29, t2 #30, t3 #31, t4 #32, t6 #33, t7 #34, t5 ph-orch#14). GBrain: pending write-back
+2026-12-05 0026-t5 in-review→merged→closed — review r2 approve (pullrequestreview-6201350436); squash-merged ph-orch#14 at 750d8a4; kit main: 162 pass, 6 PASS
 2026-12-05 0026-t5 changes-requested→in-review — fix at 5edacb6 (162 kit checks pass); review r2 delegated (0026-t5-review-r2)
 2026-12-05 0026-t5 in-review→changes-requested — review r1 at 2879935 (pullrequestreview-6201309478): a verified approval must lift the merge-without-asking limits for that PR/head (review, checks and exact head still required); orch-init still says v8; use "the human" not "Shaun"; implementer resumed
 2026-12-05 0026-t7 in-review→merged→closed — review r1 approve (pullrequestreview-6201305946); squash-merged PR #34 at 142f180; main: 389 pass; tsc clean; spec non-goals updated with the dry-run decision

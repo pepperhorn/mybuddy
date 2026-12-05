@@ -7,7 +7,7 @@
 - **Branch:** orch/mybuddy-0026-t5-verified-relays · **Worktree:** created by T3
 - **PR:** — (against pepperhorn/ph-orch `main`)
 - **Port:** none
-- **Status:** open
+- **Status:** closed
 
 The ph-orch repo has no docs tree or ledger of its own. This handoff lives in the mybuddy repo, so read it and the linked spec at the absolute paths above. Write your return handoff in your final message and the PR body instead of committing a file.
 
