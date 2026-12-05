@@ -7,7 +7,7 @@
 - **PR:** —
 - **Base commit:** e2618de (your worktree starts from the docs commit made on top of it)
 - **Port (if running a server):** none
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Shaun decided on 2026-12-05 ("Relay ok in dry run"): dry run keeps blocking Mybuddy's own merges, but an owner-proven merge approval for a ph-orch repo is relayed to the lead even when dry run is on. The relay merges nothing; the lead runs its own gates.

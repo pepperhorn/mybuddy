@@ -52,7 +52,7 @@ Leads did act when the post named the decision, or after they verified it in the
 ## Non-goals
 
 - Owner proof stays exactly as it is: a proven reply or alert code, markers minted only by the authorising audit entry, and no alert codes in text.
-- Merge limits and dry run are unchanged; Shaun hasn't asked.
+- Merge limits are unchanged. Dry run is unchanged except for one decision (Shaun, 2026-12-05, "Relay ok in dry run"): an owner-proven ph-orch merge approval is relayed to the lead even in dry run, because the relay merges nothing (0026-t7, PR #34). Dry run still blocks auto merges; an owner-approved non-ph-orch merge already went ahead in dry run before this item and still does (`src/gate/merge.ts:54-69`).
 - No cryptographic signing. Verification means reading Mybuddy's own audit log on this machine.
 
 ## User-visible behaviour

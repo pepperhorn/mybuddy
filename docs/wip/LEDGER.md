@@ -12,12 +12,12 @@ Next ID: 0027
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | in-review | review node:delegated-task:command%3Amcp%3A160ea73e-1cd3-489d-a9cf-613d969ca189%3Adelegate-task%3A0026-t5-review-r1 | codex/gpt-6.2-sol | orch/mybuddy-0026-t5-verified-relays (pepperhorn/ph-orch) | [ph-orch#14](https://github.com/pepperhorn/ph-orch/pull/14) | ~/.t3/worktrees/ph-orch/orch-mybuddy-0026-t5-ve-85e5f1ca66578a66 | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t5-kit-verified-relays--lead-to-codex.md) | 2026-12-05 |
-| 0026-t7 | [quick] The ph-orch merge-approval relay works in dry run (Shaun: "Relay ok in dry run") | in-review | review node:delegated-task:command%3Amcp%3A160ea73e-1cd3-489d-a9cf-613d969ca189%3Adelegate-task%3A0026-t7-review-r1 | codex/gpt-6.2-sol | orch/0026-t7-phorch-relay-in-dry-run | [#34](https://github.com/pepperhorn/mybuddy/pull/34) | ~/.t3/worktrees/mybuddy/t3-460dae8c-444e80fd3eeeb67d | — | [spec](../specs/0026-relay-trust.md) | — | [handoff](../handoffs/2026-12-05-0026-t7-phorch-relay-in-dry-run--lead-to-codex.md) | 2026-12-05 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0026-t7 | [quick] The ph-orch merge-approval relay works in dry run | [#34](https://github.com/pepperhorn/mybuddy/pull/34) | 2026-12-05 (142f180) | 1 review round; Shaun chose "Relay ok in dry run"; 81 changed lines, approve; `bun run ci` on main: 389 pass; tsc clean |
 | 0026-t6 | [quick] `buddy-verify` ignores BUN_OPTIONS, an inherited MYBUDDY_STATE_DIR and a relative HOME (PR #30 review r2) | [#33](https://github.com/pepperhorn/mybuddy/pull/33) | 2026-12-05 (7a9c3db) | 2 review rounds (r1: relative HOME forged a result → refused); part of Shaun's fix B; 137 changed lines, approve; accepted residuals: absolute HOME, PATH, LD_PRELOAD (caller must set deliberately); `bun run ci` on main: 387 pass; tsc clean |
 | 0026-t4 | Deduplicate repeat asks (E) + review follow-ups from PRs #29, #31 | [#32](https://github.com/pepperhorn/mybuddy/pull/32) | 2026-12-05 (0c941ea) | 2 review rounds (r1: lead's AC2 wording blocked first alerts → "don't alert again"); Shaun requested it (§5a); 204 changed lines, approve; `bun run ci` on main: 382 pass; tsc clean |
 | 0026-t2 | `buddy verify` (B) | [#30](https://github.com/pepperhorn/mybuddy/pull/30) | 2026-12-05 (2941282) | 2 review rounds (r1: caller's .env/bunfig.toml could forge a result → bin/buddy-verify wrapper); Shaun requested it (§5a); 298 changed lines, approve; `bun run ci` on main: 375 pass; tsc clean; env hardening follow-up is 0026-t6 |
@@ -100,6 +100,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-05 0026-t7 in-review→merged→closed — review r1 approve (pullrequestreview-6201305946); squash-merged PR #34 at 142f180; main: 389 pass; tsc clean; spec non-goals updated with the dry-run decision
 2026-12-05 0026-t5 dispatched→in-review — ph-orch PR #14 at 2879935 (kit v9; hooks-test 161 pass, context-test 6 PASS); review delegated (0026-t5-review-r1, reads the PR via gh)
 2026-12-05 0026-t7 dispatched→in-review — PR #34 at 4f0f710, local-ci 389 pass; review delegated (0026-t7-review-r1)
 2026-12-05 0026-t7 proposed→dispatched — Shaun chose "Relay ok in dry run" (AskUserQuestion); quick handoff written
