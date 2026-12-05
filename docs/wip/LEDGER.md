@@ -101,7 +101,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
-2026-12-05 0026 closed — all tasks merged (t1 #29, t2 #30, t3 #31, t4 #32, t6 #33, t7 #34, t5 ph-orch#14). GBrain: pending write-back
+2026-12-05 0026 closed — all tasks merged (t1 #29, t2 #30, t3 #31, t4 #32, t6 #33, t7 #34, t5 ph-orch#14). GBrain: decisions/mybuddy-verified-relays, gotchas/bun-cli-run-from-another-repo-loads-callers-env
 2026-12-05 0026-t5 in-review→merged→closed — review r2 approve (pullrequestreview-6201350436); squash-merged ph-orch#14 at 750d8a4; kit main: 162 pass, 6 PASS
 2026-12-05 0026-t5 changes-requested→in-review — fix at 5edacb6 (162 kit checks pass); review r2 delegated (0026-t5-review-r2)
 2026-12-05 0026-t5 in-review→changes-requested — review r1 at 2879935 (pullrequestreview-6201309478): a verified approval must lift the merge-without-asking limits for that PR/head (review, checks and exact head still required); orch-init still says v8; use "the human" not "Shaun"; implementer resumed
