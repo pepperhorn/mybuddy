@@ -12,10 +12,10 @@ Next ID: 0027
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0026-t1 | Relays state Shaun's decision; owner-only alerts (A, D) | dispatched | child node:delegated-task:command%3Amcp%3Abea04c66-9580-41c7-881e-752bfb81d1b0%3Adelegate-task%3A0026-t1-impl-r1 | codex/gpt-6.2-sol | orch/0026-t1-relay-decision-text | — | — | childThread …0026-t1-impl-r1 | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t1-relay-decision-text--lead-to-codex.md) | 2026-12-05 |
-| 0026-t2 | `buddy verify` (B) | planned | lead: dispatch after t1 merges | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
-| 0026-t3 | ph-orch merges go to the lead (C) | planned | lead: dispatch after t1 merges | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
-| 0026-t4 | Deduplicate repeat asks (E) | planned | lead: dispatch after t3 merges | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
-| 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | planned | lead: dispatch after t2 merges | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
+| 0026-t2 | `buddy verify` (B) | planned | child 0026-t1-impl-r1 (starts after t1 merges) | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
+| 0026-t3 | ph-orch merges go to the lead (C) | planned | child 0026-t1-impl-r1 (starts after t1 merges) | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
+| 0026-t4 | Deduplicate repeat asks (E) | planned | 0026-t3 (starts after it merges) | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
+| 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | planned | 0026-t2 (starts after it merges) | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
 
 ## Done / closed
 
