@@ -43,3 +43,5 @@ bun run ci
 - After pushing, run `bun run ci --report`.
 
 ## Receiver ack
+
+I’ll make `bin/buddy-verify` ignore inherited Bun settings and use the absolute state path under the caller’s home. I’ll prove both behaviors with temporary fixtures, update only the verification section of the README, and keep the diff under 150 lines. No open questions.
