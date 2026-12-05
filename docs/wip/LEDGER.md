@@ -11,7 +11,7 @@ Next ID: 0027
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0026-t6 | [quick] `buddy-verify` ignores BUN_OPTIONS and an inherited MYBUDDY_STATE_DIR (PR #30 review r2) | changes-requested | child node:delegated-task:command%3Amcp%3A36cce1fc-7b82-4b32-9a5e-c24fc2a8bbbf%3Athread-send%3A0026-t6-impl-r2 | codex/gpt-6.2-sol | orch/0026-t6-verify-env-hardening | [#33](https://github.com/pepperhorn/mybuddy/pull/33) | ~/.t3/worktrees/mybuddy/t3-21a61333-65742c03470d2d8f | — | [spec](../specs/0026-relay-trust.md) | — | [handoff](../handoffs/2026-12-05-0026-t6-verify-env-hardening--lead-to-codex.md) | 2026-12-05 |
+| 0026-t6 | [quick] `buddy-verify` ignores BUN_OPTIONS and an inherited MYBUDDY_STATE_DIR (PR #30 review r2) | in-review | review node:delegated-task:command%3Amcp%3Abfc87d50-624c-4992-9b4e-c7e71a5c2424%3Adelegate-task%3A0026-t6-review-r2 | codex/gpt-6.2-sol | orch/0026-t6-verify-env-hardening | [#33](https://github.com/pepperhorn/mybuddy/pull/33) | ~/.t3/worktrees/mybuddy/t3-21a61333-65742c03470d2d8f | — | [spec](../specs/0026-relay-trust.md) | — | [handoff](../handoffs/2026-12-05-0026-t6-verify-env-hardening--lead-to-codex.md) | 2026-12-05 |
 | 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | planned | 0026-t6 (starts after it merges) | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
 
 ## Done / closed
@@ -98,6 +98,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-05 0026-t6 changes-requested→in-review — fix at f79dc65 (relative HOME refused; 380 pass); review r2 delegated (0026-t6-review-r2)
 2026-12-05 0026-t4 in-review→merged→closed — review r2 approve; squash-merged PR #32 at 0c941ea; main: 382 pass; tsc clean
 2026-12-05 0026-t6 in-review→changes-requested — review r1 at 7d0e2de (pullrequestreview-6200653646): a relative HOME resolves from the caller's folder and forges verified:true; fix: refuse non-absolute HOME. Accepted residuals (caller must set deliberately): absolute HOME, PATH, LD_PRELOAD. Implementer resumed (0026-t6-impl-r2)
 2026-12-05 0026-t4 changes-requested→in-review — fix at 56b73d2 (355 pass); review r2 delegated (0026-t4-review-r2)
