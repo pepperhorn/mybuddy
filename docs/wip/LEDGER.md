@@ -11,7 +11,8 @@ Next ID: 0027
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | blocked | human: delegate_task cannot target the ph-orch project from here; needs Shaun to OK a new ph-orch thread | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t5-kit-verified-relays--lead-to-codex.md) | 2026-12-05 |
+| 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | dispatched | child thread mcp:launch:14c8a8c66cd60db7d1c14d4d902a4da466e1fb0ea051c759b6d2c2b6fe041e5c (ph-orch project) | codex/gpt-6.2-sol | orch/mybuddy-0026-t5-verified-relays (pepperhorn/ph-orch) | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t5-kit-verified-relays--lead-to-codex.md) | 2026-12-05 |
+| 0026-t7 | [quick] The ph-orch merge-approval relay works in dry run (Shaun: "Relay ok in dry run") | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0026-t7-phorch-relay-in-dry-run | — | — | — | [spec](../specs/0026-relay-trust.md) | — | [handoff](../handoffs/2026-12-05-0026-t7-phorch-relay-in-dry-run--lead-to-codex.md) | 2026-12-05 |
 
 ## Done / closed
 
@@ -99,6 +100,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-05 0026-t7 proposed→dispatched — Shaun chose "Relay ok in dry run" (AskUserQuestion); quick handoff written
+2026-12-05 0026-t5 blocked→dispatched — Shaun chose "New ph-orch thread"; launched top-level Codex thread in the ph-orch project on orch/mybuddy-0026-t5-verified-relays from origin/main
 2026-12-05 0026-t5 planned→blocked — delegate_task refuses another project (invalid_request: local task runs in this thread's project); asking Shaun to OK a ph-orch thread
 2026-12-05 0026-t6 in-review→merged→closed — review r2 approve (pullrequestreview-6200682730); squash-merged PR #33 at 7a9c3db; main: 387 pass; tsc clean
 2026-12-05 0026-t6 changes-requested→in-review — fix at f79dc65 (relative HOME refused; 380 pass); review r2 delegated (0026-t6-review-r2)
