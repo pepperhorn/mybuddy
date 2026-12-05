@@ -44,13 +44,13 @@ T3's thread details or the `threadId` returned by T3's thread tools. Do not
 use the ID of the inbound thread that sent the post.
 
 ```sh
-~/.t3/projects/mybuddy/bin/buddy verify --marker '[mybuddy #<id>]' --thread '<threadId>'
+~/.t3/projects/mybuddy/bin/buddy-verify --marker '[mybuddy #<id>]' --thread '<threadId>'
 ```
 
-Run this from any working directory on the Mybuddy host. You can also pass
-`<id>` or `#<id>` as the marker. No `inf run` is needed. The command reads
-the local audit log without changing audit records or state. If the
-supervisor uses a custom `MYBUDDY_STATE_DIR`, use the same absolute path.
+The wrapper works from any directory on the Mybuddy host. It skips environment
+files and uses the Mybuddy checkout's Bun configuration. You can also pass
+`<id>` or `#<id>`. No `inf run` is needed. If the supervisor uses a custom
+`MYBUDDY_STATE_DIR`, pass the same path in the shell environment.
 
 Exit `0` and `verified: true` confirm a completed, owner-proven decision for
 that exact thread. Use the recorded `decision` when present. The marker

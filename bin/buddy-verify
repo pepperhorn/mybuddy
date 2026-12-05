@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+case "${MYBUDDY_STATE_DIR:-}" in
+  ""|/*) ;;
+  *) export MYBUDDY_STATE_DIR="$(pwd -P)/$MYBUDDY_STATE_DIR" ;;
+esac
+
+launcher=$(realpath -- "$0")
+cd "$(dirname -- "$launcher")/.."
+exec bun --no-env-file ./bin/buddy verify "$@"

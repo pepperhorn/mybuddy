@@ -1,23 +1,24 @@
 # Handoff — 0026-t2 buddy verify (codex → lead)
 
-- Date — 2026-12-05
-- Type — return
+- Date — 2026-12-05 · type — return · status — round-one findings addressed
 - Ledger — 0026-t2 · [Spec](../specs/0026-relay-trust.md) · [Plan](../plans/0026-relay-trust.md) · [Dispatch](2026-12-05-0026-t2-buddy-verify--lead-to-codex.md)
-- Branch — `orch/0026-t2-buddy-verify`
+- Branch — `orch/0026-t2-buddy-verify` · base — `8a9a11e`
 - Worktree — `/home/shaun/.t3/worktrees/mybuddy/t3-8c093dcd-5d0983697075da77`
 - PR — [#30](https://github.com/pepperhorn/mybuddy/pull/30)
-- Base — `8a9a11e` · implementation — `b86de5a`
-- Port — none
-- Status — implementation done
 
 ## Goal and scope
 
-`buddy verify` checks a received marker against Mybuddy's local audit log for the exact T3 thread. Changes are limited to `src/commands/verify.ts`, `tests/commands/verify.test.ts`, the README verification section, and both T2 handoffs. Core, gate, inbound, prompts, and the ledger are unchanged. The existing launcher works from another working directory without `inf run`.
+`bin/buddy-verify` checks a received marker against Mybuddy's local audit log for the exact T3 thread. Changes are limited to the wrapper, `src/commands/verify.ts`, `tests/commands/verify.test.ts`, the README verification section, and both T2 handoffs. Core, gate, inbound, prompts, and the ledger are unchanged.
+
+## Review changes
+
+- The wrapper resolves its checkout before starting Bun and passes `--no-env-file`. An explicit relative `MYBUDDY_STATE_DIR` still resolves from the caller's directory.
+- A regression test verifies against an isolated default audit log even when the caller has an environment file pointing to another log and a Bun config that refers to a missing preload.
+- Added six malformed-marker cases. If the audit file is absent, the command returns `Unknown audit ID` without creating a state directory or lock. [Round-one review](https://github.com/pepperhorn/mybuddy/pull/30#pullrequestreview-6200527086)
 
 ## Acceptance and verification
 
-- AC5 passes for all three marker forms and five allowed actions. Tests cover wrong-thread, unknown, agent-origin, incomplete and missing-proof records, non-decisions, and command errors.
-- The CLI tests run from a temporary directory and compare the audit and state files byte for byte after each call.
+AC5 passes for all three marker forms and five allowed actions. Tests cover every refusal and compare both data files byte for byte.
 
 ```sh
 bun install
@@ -27,22 +28,13 @@ MYBUDDY_STATE_DIR="$(mktemp -d)" bun run ci --report
 ```
 
 ```text
-357 pass
-0 fail
-Ran 357 tests across 16 files.
-357 pass; tsc clean
+365 pass, 0 fail across 16 files
+tsc clean
 ```
 
-An initial TypeScript check caught a test tuple type error. The corrected suite passed. The deslop pass removed two non-null assertions and an unused fixture parameter. The full checks passed again.
+## Decisions and follow-ups
 
-## Decisions made
-
-- `readAudit` uses the existing audit lock. The verifier does not write the audit or state files.
-- Refusals omit the alert ID and decision. An unknown marker returns `at: null`. A match returns the stored timestamp and only returns the optional decision and alert ID if verified and recorded.
-- The marker proves a matching audit record. It does not compare that record with the surrounding post. T5 should tell leads to rely on the returned decision when it is present.
-
-## Known gotchas and follow-ups
-
+- `readAudit` keeps its existing lock for present logs. The verifier does not change the audit or state files.
+- T5 should document `~/.t3/projects/mybuddy/bin/buddy-verify` and tell leads to use the returned decision. A verified marker does not confirm the surrounding post text.
 - GBrain — `projects/mybuddy` describes the audit-origin boundary. The current spec and dispatch set the stricter owner-proof rule used here.
-- On the pinned base, the gate records owner proof for the inbound approval path, but its answer and direct merge writers do not set `ownerProven`. Those records still refuse verification. The tests exercise proof-bearing answer and merge records as required. This task leaves the writers unchanged.
-- No open questions for T2. T5 remains a separate ph-orch change.
+- T3 owns the answer and merge writer changes. The verifier still refuses any record without `ownerProven`.

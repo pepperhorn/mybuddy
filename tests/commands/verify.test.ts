@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AuditEntry } from "../../src/core/types";
 
-const buddy = join(import.meta.dir, "../../bin/buddy");
+const buddyVerify = join(import.meta.dir, "../../bin/buddy-verify");
 const entry = {
   id: "6d7e6699-b524-422c-adb9-612cb1c22187",
   at: "2026-12-05T02:00:00.000Z",
@@ -20,32 +20,43 @@ const entry = {
   rule: "inbound.relay",
 } satisfies AuditEntry;
 
-async function verify(audit: string, ...args: string[]) {
+async function withTempDir<T>(run: (dir: string) => Promise<T>): Promise<T> {
   const dir = await mkdtemp(join(tmpdir(), "mybuddy-verify-"));
   try {
+    return await run(dir);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+async function runVerify(cwd: string, env: Record<string, string>, ...args: string[]) {
+  const child = Bun.spawn([buddyVerify, ...args], {
+    cwd,
+    env: { PATH: process.env.PATH, ...env },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const [exit, stdout, stderr] = await Promise.all([
+    child.exited,
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+  ]);
+  expect(stderr).toBe("");
+  return { exit, out: JSON.parse(stdout) };
+}
+
+async function verify(audit: string, ...args: string[]) {
+  return withTempDir(async (dir) => {
     const auditPath = join(dir, "audit.jsonl");
     const statePath = join(dir, "state.json");
     const state = Buffer.from("not valid JSON; verify should not read this");
     await writeFile(auditPath, audit);
     await writeFile(statePath, state);
-    const child = Bun.spawn([buddy, "verify", ...args], {
-      cwd: dir,
-      env: { PATH: process.env.PATH, MYBUDDY_STATE_DIR: dir },
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    const [exit, stdout, stderr] = await Promise.all([
-      child.exited,
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-    ]);
-    expect(stderr).toBe("");
+    const result = await runVerify(dir, { MYBUDDY_STATE_DIR: "." }, ...args);
     expect(await readFile(auditPath)).toEqual(Buffer.from(audit));
     expect(await readFile(statePath)).toEqual(state);
-    return { exit, out: JSON.parse(stdout) };
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+    return result;
+  });
 }
 
 function check(row: Partial<AuditEntry>, marker = entry.id) {
@@ -99,6 +110,45 @@ test("refuses an unknown ID without matching a prefix", async () => {
   });
 });
 
+test("ignores the caller's environment file and Bun preload configuration", async () => {
+  await withTempDir(async (dir) => {
+    const caller = join(dir, "caller");
+    const testHome = join(dir, "home");
+    const auditDir = join(testHome, ".local/state/mybuddy");
+    const otherDir = join(dir, "other-state");
+    await mkdir(caller);
+    await mkdir(auditDir, { recursive: true });
+    await mkdir(otherDir);
+    await writeFile(join(auditDir, "audit.jsonl"), JSON.stringify(entry) + "\n");
+    await writeFile(join(otherDir, "audit.jsonl"), "");
+    await writeFile(join(caller, ".env"), `MYBUDDY_STATE_DIR="${otherDir}"\n`);
+    await writeFile(join(caller, "bunfig.toml"), 'preload = ["./missing-caller-preload.ts"]\n');
+
+    expect(await runVerify(caller, { HOME: testHome }, "--marker", entry.id, "--thread", entry.threadId)).toEqual({
+      exit: 0,
+      out: {
+        verified: true, marker: entry.id, threadId: entry.threadId, at: entry.at,
+        alertId: entry.alertId, decision: entry.decision, exit: 0,
+      },
+    });
+    expect(await readdir(otherDir)).toEqual(["audit.jsonl"]);
+  });
+});
+
+test("does not create a state directory or audit lock if the audit file is absent", async () => {
+  await withTempDir(async (dir) => {
+    const missing = join(dir, "missing");
+    for (const stateDir of [missing, dir]) {
+      expect(await runVerify(dir, { MYBUDDY_STATE_DIR: stateDir }, "--marker", entry.id, "--thread", entry.threadId)).toEqual({
+        exit: 2,
+        out: { verified: false, marker: entry.id, threadId: entry.threadId, at: null, reason: "Unknown audit ID", exit: 2 },
+      });
+    }
+    await expect(stat(missing)).rejects.toHaveProperty("code", "ENOENT");
+    expect(await readdir(dir)).toEqual([]);
+  });
+});
+
 test("returns exit 1 for broken audit data without printing the line", async () => {
   expect(await verify("bad audit line\n", "--marker", entry.id, "--thread", entry.threadId)).toEqual({
     exit: 1,
@@ -108,11 +158,25 @@ test("returns exit 1 for broken audit data without printing the line", async () 
 
 test.each([
   ["missing thread", ["--marker", entry.id]],
-  ["malformed marker", ["--marker", `[mybuddy #${entry.id}`, "--thread", entry.threadId]],
   ["duplicate thread", ["--marker", entry.id, "--thread", entry.threadId, "--thread", entry.threadId]],
 ] as const)("returns exit 1 for %s", async (_label, args) => {
   expect(await verify("", ...args)).toEqual({
     exit: 1,
     out: { error: expect.any(String), exit: 1 },
+  });
+});
+
+test.each([
+  `[mybuddy #${entry.id}`,
+  `[mybuddy #${entry.id}] extra`,
+  `[MYBUDDY #${entry.id}]`,
+  entry.id.toUpperCase(),
+  `[mybuddy #${entry.id}][mybuddy #${entry.id}]`,
+  `#${entry.id}\nx`,
+  ` ${entry.id}`,
+])("rejects malformed marker %j", async (marker) => {
+  expect(await verify("", "--marker", marker, "--thread", entry.threadId)).toEqual({
+    exit: 1,
+    out: { error: expect.stringContaining("Expected an audit ID"), exit: 1 },
   });
 });
