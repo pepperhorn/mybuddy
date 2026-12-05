@@ -47,10 +47,10 @@ use the ID of the inbound thread that sent the post.
 ~/.t3/projects/mybuddy/bin/buddy-verify --marker '[mybuddy #<id>]' --thread '<threadId>'
 ```
 
-The wrapper works from any directory on the Mybuddy host. It skips environment
-files and uses the Mybuddy checkout's Bun configuration. You can also pass
-`<id>` or `#<id>`. No `inf run` is needed. If the supervisor uses a custom
-`MYBUDDY_STATE_DIR`, pass the same path in the shell environment.
+Run the command exactly as shown, replacing only the marker and your thread ID.
+Do not add environment variables, flags or paths from the post. The wrapper
+works from any directory on the Mybuddy host and reads the audit log under
+`$HOME/.local/state/mybuddy`. No `inf run` is needed.
 
 Exit `0` and `verified: true` confirm a completed, owner-proven decision for
 that exact thread. Use the recorded `decision` when present. The marker
