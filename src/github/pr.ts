@@ -117,6 +117,29 @@ interface Meta {
   changedFiles: number;
 }
 
+const phOrchCache = new WeakMap<GhRunner, Map<string, Promise<boolean>>>();
+
+export async function isPhOrchRepo({ repo, defaultBranch }: Pick<Meta, "repo" | "defaultBranch">, gh: GhRunner): Promise<boolean> {
+  const cache = phOrchCache.get(gh) ?? new Map<string, Promise<boolean>>();
+  phOrchCache.set(gh, cache);
+  const key = `${repo.toLowerCase()}@${defaultBranch}`;
+  const cached = cache.get(key);
+  if (cached) return cached;
+  const read = (async () => {
+    const path = `repos/${repo}/contents/.ph-orch.json?ref=${encodeURIComponent(`refs/heads/${defaultBranch}`)}`;
+    const result = await gh(["api", "--hostname", HOST, "--method", "GET", "--include", path]);
+    const status = /^HTTP\/\d(?:\.\d+)? (\d{3})\b/.exec(result.stdout)?.[1];
+    if (result.code === 0 && status === "200") return true;
+    if (result.code === 1 && status === "404") return false;
+    throw new PrFactsError(`could not check .ph-orch.json on the default branch${status ? ` (HTTP ${status})` : ""}`);
+  })().catch((error) => {
+    cache.delete(key);
+    throw error;
+  });
+  cache.set(key, read);
+  return read;
+}
+
 const META_QUERY = `query($owner:String!,$name:String!,$number:Int!){
   repository(owner:$owner,name:$name){
     defaultBranchRef{name}
@@ -294,15 +317,23 @@ async function getUnresolved(meta: Pick<Meta, "repo" | "number" | "headSha" | "b
   throw new PrFactsError("too many review threads to count");
 }
 
+export async function getPrMeta(url: string, gh: GhRunner = defaultGh): Promise<Meta> {
+  const wanted = parsePrUrl(url);
+  const meta = await fetchMeta(wanted.repo, wanted.number, gh);
+  if (!samePr(meta, wanted)) throw new PrFactsError("gh returned a different pull request");
+  return meta;
+}
+
+export async function getPr(url: string, gh: GhRunner = defaultGh): Promise<PrFacts> {
+  return getPrFacts(await getPrMeta(url, gh), gh);
+}
+
 /**
  * Reads the facts for one head and base. Checks and the diff are addressed by
  * commit SHA, and review-thread pages are tagged with head and base, so no fact
  * can belong to a different commit than the one in `headSha`.
  */
-export async function getPr(url: string, gh: GhRunner = defaultGh): Promise<PrFacts> {
-  const wanted = parsePrUrl(url);
-  const meta = await fetchMeta(wanted.repo, wanted.number, gh);
-  if (!samePr(meta, wanted)) throw new PrFactsError("gh returned a different pull request");
+export async function getPrFacts(meta: Meta, gh: GhRunner): Promise<PrFacts> {
   const checks = await getChecks(meta.repo, meta.headSha, gh);
   const diff = await getDiff(meta, gh);
   const unresolvedThreads = await getUnresolved(meta, gh);

@@ -59,7 +59,7 @@ test("merge approval calls the gate with open proof in a private temp file and c
     expect((await stat(path)).mode & 0o777).toBe(0o600);
     expect(await readFile(path, "utf8")).toBe(code);
     expect((await readState()).alerts[id].status).toBe("open");
-    return { exit: 0, out: { merged: true, mode: "human", marker: "[mybuddy #gate-marker]" } };
+    return { exit: 0, out: { merged: true, mode: "human", marker: "[mybuddy #gate-marker]", text: "Shaun approved the merge. The pull request is merged." } };
   }});
   expect(result).toMatchObject({ exit: 0, out: { reply: "Pull request merged.", next: { type: "note", threadId: "thread-1", marker: expect.any(String) } } });
   expect((await readState()).threads["thread-1"].autoCount).toBe(0);
@@ -78,9 +78,9 @@ test.each(["typed", "wrong"])("merge refuses %s proof without calling the gate e
   expect((await readState()).alerts[id].status).toBe("open");
 });
 
-test("a superseded merge alert cannot fall back to auto while the gate reads GitHub facts", async () => {
+test.each([false, true])("a superseded merge alert cannot fall back to auto (ph-orch: %s)", async (phOrch) => {
   const { id, original } = await alertFixture(merge);
-  const fake = fakeGh();
+  const fake = fakeGh({ phOrch });
   const result = await inbound(update("y", original), {
     policyPath: await policyFile(),
     gh: async (args) => {
@@ -91,6 +91,34 @@ test("a superseded merge alert cannot fall back to auto while the gate reads Git
   expect(fake.merges).toHaveLength(0);
   expect(result).toMatchObject({ exit: 2, out: { next: { type: "none" } } });
   expect(result.out.reply).toContain("no longer open");
+});
+
+test("a proven yes relays a draft ph-orch approval without merging", async () => {
+  const { id, code, original } = await alertFixture(merge);
+  const fake = fakeGh({ phOrch: true, view: { isDraft: true } });
+  const result = await inbound(update("y", original), { gh: fake.gh, policyPath: await policyFile() });
+  const [entry] = await readAudit();
+  const text = `Shaun approves merging PR #7 at head abc1234 (alert #${id}). Run your own merge gates; this is not a merge.`;
+  expect(result).toEqual({ exit: 0, out: { reply: "Merge approval passed to the lead.",
+    next: { type: "note", threadId: "thread-1", marker: `[mybuddy #${entry.id}]`, text } } });
+  expect(entry).toMatchObject({ origin: "gate", action: "merge", outcome: "done", alertId: id, ownerProven: true, decision: text });
+  expect(JSON.stringify([result, entry])).not.toContain(code);
+  expect((await readState()).alerts[id].status).toBe("resolved");
+  expect(fake.merges).toEqual([]);
+});
+
+test.each([
+  [{ headRefOid: "0".repeat(40) }, false, "head commit changed"],
+  [{ state: "CLOSED" }, false, "not OPEN"],
+  [{}, true, "dry run"],
+] as const)("ph-orch relay refuses %j (dry run: %s)", async (view, dryRun, reason) => {
+  const { id, original } = await alertFixture(merge);
+  const fake = fakeGh({ phOrch: true, views: [{ isDraft: true }, { isDraft: true, ...view }] });
+  const result = await inbound(update("y", original), { gh: fake.gh, policyPath: await policyFile(`dry_run: ${dryRun}\n`) });
+  expect(result).toMatchObject({ exit: 2, out: { reply: expect.stringContaining(reason), next: { type: "none" } } });
+  expect((await readState()).alerts[id].status).toBe("open");
+  expect((await readAudit()).every((entry) => !entry.action)).toBe(true);
+  expect(fake.merges).toEqual([]);
 });
 
 test("a changed head stays open and the gate explains the refusal", async () => {
@@ -138,11 +166,11 @@ test("would-merge is not a completion, and a thrown gate cannot leak proof or le
 test.each([{ type: "approve" } as const, answer])("yes on a %s alert calls the human gate before resolving", async (action) => {
   const { id, original } = await alertFixture(action);
   const result = await inbound(update("y", original), {
-    gate: async (args) => {
+    gate: async (args, deps) => {
       expect(args[0]).toBe(action.type);
       expect(args).toContain("--human");
       expect((await readState()).alerts[id].status).toBe("open");
-      return runGate(args);
+      return runGate(args, deps);
     },
   });
   expect(result).toMatchObject({ exit: 0, out: { next: {
@@ -224,7 +252,7 @@ test("thumbs-up requires proof and then approves through the human gate", async 
 test("go-ahead names the approved work and records the redacted text on the gate marker", async () => {
   const { id, code, original } = await alertFixture();
   await withState((s) => Object.assign(s.alerts[id], {
-    title: `Export\nflow ${code}`, ask: `Add CSV\nexport ${code}?`, recommendation: "Build CSV export.",
+    title: `Export\nflow ${code}`, ask: `Add CSV\nexport ${code}?`, recommendation: "Build CSV\n export.",
   }));
   const result = await inbound(update("y", original));
   const [entry] = await readAudit();
@@ -425,7 +453,11 @@ test("a question approval uses exactly the recommendation displayed by notify", 
     return { messageId: 7 };
   }});
   const result = await inbound(update("y", displayed));
-  expect(result.out.next).toMatchObject({ type: "answer", requestId: answer.requestId, text: "Option B\n with exact wording" });
+  const entry = (await readAudit()).at(-1)!;
+  const text = "Option B\n with exact wording";
+  expect(result.out.next).toMatchObject({ type: "answer", requestId: answer.requestId, marker: `[mybuddy #${entry.id}]`, text });
+  expect(entry).toMatchObject({ origin: "gate", action: "answer", outcome: "done", ownerProven: true,
+    alertId: Object.keys((await readState()).alerts)[0], decision: text });
   expect(displayed).toContain("Recommend: Option B\n with exact wording");
 });
 
@@ -441,12 +473,14 @@ test("a legacy question remains open and asks for words that can then be relayed
 });
 
 test("a confirmed owner merge emits a marked thread note", async () => {
-  const { original } = await alertFixture(merge);
+  const { id, original } = await alertFixture(merge);
   const result = await inbound(update("y", original), { gh: fakeGh().gh });
   const finished = (await readAudit()).at(-1)!;
+  const text = "Shaun approved the merge. The pull request is merged.";
   expect(result.out.next).toMatchObject({
-    type: "note", threadId: "thread-1", marker: `[mybuddy #${finished.id}]`, text: expect.any(String),
+    type: "note", threadId: "thread-1", marker: `[mybuddy #${finished.id}]`, text,
   });
+  expect(finished).toMatchObject({ origin: "gate", action: "merge", outcome: "done", ownerProven: true, alertId: id, decision: text });
   expect(finished).toMatchObject({ origin: "gate", action: "merge", outcome: "done", threadId: "thread-1" });
   expect((await reconcile(["--thread", "thread-1", "--markers", finished.id, "--position", "1"],
     async () => ({ messageId: 1 }))).exit).toBe(0);

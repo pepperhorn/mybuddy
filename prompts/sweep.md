@@ -174,8 +174,12 @@ alert, stop, and leave confirmation to the owner.
      For that result, require the gate's returned `marker` and send it
      followed by a brief merge confirmation via `t3_thread_send`.
      If the marker is missing, stop and send an urgent alert.
-     Never mark the thread settled. When the merge
-     needs Shaun's decision, send a `merge` alert with
+     Never mark the thread settled. If the gate returns `out.phOrch: true`,
+     the lead merges. Do not send a merge alert for a draft PR
+     (`out.pr.isDraft: true`) unless the thread itself asks Shaun to approve
+     merging this PR. For that explicit request, use the merge alert below
+     so a yes relays approval to the lead. Skip a ph-orch PR that is not open.
+     When the merge needs Shaun's decision, send a `merge` alert with
      `--action merge --pr <url> --head <gate out.pr.headSha>`. Use the
      head returned by the gate and explain the refusal or override
      accurately. If there is no trustworthy head or PR choice, send an

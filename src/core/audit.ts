@@ -1,4 +1,3 @@
-import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { open } from "node:fs/promises";
 import { join } from "node:path";
@@ -26,13 +25,6 @@ const schema = z.object({
 type RelayDetails = Pick<AuditEntry, "alertId" | "decision" | "ownerProven">;
 export type AuditDecision = Omit<AuditEntry, "id" | "at" | "origin" | "action" | "alertClosure" | keyof RelayDetails>;
 
-const approvalDecision = new AsyncLocalStorage<{ threadId: string; alertId: string; decision: string }>();
-
-// Keep the decision on the gate's authorising entry, without creating a second marker.
-export function withApprovalDecision<T>(threadId: string, alertId: string, decision: string, run: () => Promise<T>): Promise<T> {
-  return approvalDecision.run({ threadId, alertId, decision }, run);
-}
-
 export function audit(e: AuditDecision): Promise<AuditEntry> {
   return append(e, "agent");
 }
@@ -41,12 +33,7 @@ export function auditAlertClosure(e: AuditDecision, closure: NonNullable<AuditEn
   return append({ ...e, alertClosure: closure }, "agent");
 }
 
-export function auditGate(e: AuditDecision, action?: Extract<AuditAction, "merge" | "approve" | "answer">): Promise<AuditEntry> {
-  const relay = approvalDecision.getStore();
-  if (relay && action === "approve" && e.outcome === "done" &&
-      e.threadId === relay.threadId && e.rule === `human:${relay.alertId}`) {
-    return append({ ...e, alertId: relay.alertId, decision: relay.decision, ownerProven: true }, "gate", action);
-  }
+export function auditGate(e: AuditDecision & RelayDetails, action?: Extract<AuditAction, "merge" | "approve" | "answer">): Promise<AuditEntry> {
   return append(e, "gate", action);
 }
 

@@ -104,6 +104,16 @@ describe("gate approve / answer", () => {
     expect((await readAudit())[0]?.outcome).toBe("refused");
   });
 
+  test("auto and refused answers cannot mint proof even with explicit decision text", async () => {
+    const deps = { policyPath: await live(), decisionText: "yes" };
+    const { flags } = await alertFor("answer");
+    expect((await runGate(args("answer"), deps)).exit).toBe(0);
+    expect((await runGate(args("answer", flags), deps)).exit).toBe(2);
+    for (const { ownerProven, alertId, decision } of await readAudit()) {
+      expect([ownerProven, alertId, decision]).toEqual([undefined, undefined, undefined]);
+    }
+  });
+
   test("capability off refuses; ask returns ask: true without counting", async () => {
     const off = await runGate(args("answer"), { policyPath: await policyFile("dry_run: false\ndefaults:\n  answer_questions: off\n") });
     expect(off.exit).toBe(2);

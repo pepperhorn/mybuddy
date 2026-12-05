@@ -124,6 +124,33 @@ describe("buddy gate merge", () => {
     expect(log[0].did).toBe("merge attempt");
     expect(log[1]).toMatchObject({ project: "app" });
     expect(log[1].did).toContain(`attempt ${log[0].id}`);
+    expect([log[1].ownerProven, log[1].alertId, log[1].decision]).toEqual([undefined, undefined, undefined]);
+  });
+
+  test("ph-orch auto refuses and caches the contents lookup on the default branch", async () => {
+    const fake = fakeGh({ phOrch: true, defaultBranch: "release/live", view: { isDraft: true } });
+    const deps = { gh: fake.gh, policyPath: await policyFile() };
+    const args = ["merge", "--pr", PR_URL, "--project", "app"];
+    for (let i = 0; i < 2; i++) {
+      expect(await runGate(args, deps)).toMatchObject({ exit: 2, out: {
+        merged: false, phOrch: true, mode: "auto", pr: { isDraft: true, headSha: SHA },
+        reasons: ["ph-orch repo: the lead merges"],
+      } });
+    }
+    expect(fake.calls.filter((a) => a.includes("--include"))).toEqual([[
+      "api", "--hostname", "github.com", "--method", "GET", "--include",
+      "repos/acme/app/contents/.ph-orch.json?ref=refs%2Fheads%2Frelease%2Flive",
+    ]]);
+    expect(fake.merges).toEqual([]);
+  });
+
+  test.each(["403 Forbidden", "500 Internal Server Error", ""])("an uncertain config lookup (%s) refuses a clean merge", async (status) => {
+    const fake = fakeGh({ intercept: (a) => a.includes("--include") ? {
+      code: 1, stdout: status ? `HTTP/2.0 ${status}\r\n` : "", stderr: "diagnostic says HTTP 404",
+    } : undefined });
+    const r = await runGate(["merge", "--pr", PR_URL, "--project", "app"], { gh: fake.gh, policyPath: await policyFile() });
+    expect(r).toMatchObject({ exit: 2, out: { merged: false, reasons: [expect.stringContaining("could not check .ph-orch.json")] } });
+    expect(fake.merges).toEqual([]);
   });
 
   test("honours the project's merge method", async () => {
@@ -205,6 +232,7 @@ describe("buddy gate merge", () => {
     expect(JSON.stringify(r.out)).toContain("head commit changed");
     expect(moved.merges).toHaveLength(0);
     expect((await readState()).alerts[a.id].status).toBe("open");
+    expect((await readAudit()).every((e) => e.ownerProven === undefined && e.alertId === undefined && e.decision === undefined)).toBe(true);
   });
 
   test("a wrong code is treated as no human approval", async () => {

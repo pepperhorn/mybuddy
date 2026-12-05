@@ -7,12 +7,13 @@ import { withState } from "../core/state";
 import type { Alert, AuditEntry, Policy } from "../core/types";
 import { gateAction } from "../gate/action";
 import { parseFlags, required } from "../gate/args";
-import { decideMerge, DRY_RUN_REASON } from "../gate/merge";
-import { defaultGh, getPr, mergePr, parsePrUrl, PrFactsError, readOutcome, refreshMutable, revalidatePr, type GhRunner, type MergeReadback } from "../github/pr";
+import { decideMerge, DRY_RUN_REASON, mergeAlertReasons } from "../gate/merge";
+import { defaultGh, getPrFacts, getPrMeta, isPhOrchRepo, mergePr, parsePrUrl, PrFactsError, readOutcome, refreshMutable, revalidatePr, type GhRunner, type MergeReadback, type PrFacts } from "../github/pr";
 
 export interface GateDeps {
   gh?: GhRunner;
   policyPath?: string;
+  decisionText?: string;
 }
 
 export async function run(args: string[]): Promise<CommandResult> {
@@ -88,7 +89,7 @@ export async function runGate([action, ...args]: string[], deps: GateDeps = {}):
       const e: ErrorAudit = { threadId: flags.thread!, project: flags.project!, saw: `${action} relayed for Shaun`, rule: `gate ${action}` };
       const policy = await loadPolicySafely(deps.policyPath, e);
       const human = flags.human
-        ? { alertId: flags.alert!, code: await readCode(flags["code-file"]!, e), requestId: flags.request }
+        ? { alertId: flags.alert!, code: await readCode(flags["code-file"]!, e), requestId: flags.request, decision: deps.decisionText }
         : undefined;
       return gateAction(policy, { kind: action, thread: flags.thread!, project: flags.project!, summary: flags.summary!, human });
     }
@@ -112,24 +113,32 @@ async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult>
   try {
     const p = parsePrUrl(flags.pr!);
     target = `${p.repo}#${p.number}`;
-  } catch {
-    // reported by getPr below, as a fact-collection failure
-  }
+  } catch { /* getPrMeta reports the failure below. */ }
   const e: ErrorAudit = { threadId: flags.thread, project: label, saw: `merge attempt for ${target}`, rule: "gate merge" };
 
   const policy = await loadPolicySafely(deps.policyPath, e);
   const code = flags["code-file"] === undefined ? undefined : await readCode(flags["code-file"], e);
-  let facts;
+  let meta;
+  let facts: PrFacts | undefined;
   try {
-    facts = await getPr(flags.pr!, gh);
+    meta = await getPrMeta(flags.pr!, gh);
+    const phOrch = await isPhOrchRepo(meta, gh).catch((error) =>
+      error instanceof PrFactsError ? error.message : "could not check .ph-orch.json on the default branch");
+    if (typeof phOrch === "string") {
+      const entry = await auditGate({ ...e, did: `refused: ${phOrch}`, outcome: "refused" });
+      return { exit: 2, out: { allowed: false, merged: false, reasons: [phOrch], auditId: entry.id } };
+    }
+    if (!phOrch) facts = await getPrFacts(meta, gh);
+    else if (code !== undefined) {
+      const current = await getPrMeta(flags.pr!, gh);
+      if (current.defaultBranch !== meta.defaultBranch) throw new PrFactsError("default branch changed during ph-orch detection");
+      meta = current;
+    }
   } catch (error) {
     const reason = safeLabel(error);
     await auditError(e, `fact collection failed: ${reason}`);
     throw new Error(`Could not collect pull request facts: ${reason}`);
   }
-  // Policy comes from the repository GitHub reports. --project is only an audit label.
-  const pp = resolveProject(policy, { repo: facts.repo });
-
   // One withState for the whole decision, so pause and the alert cannot change under us.
   return withState(async (s): Promise<CommandResult> => {
     let human: { alert: Alert } | undefined;
@@ -146,7 +155,30 @@ async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult>
       return { exit: 2, out: { allowed: false, merged: false, reasons: [reason], auditId: entry.id } };
     }
 
-    const decision = decideMerge(facts, pp, { paused: s.paused, dryRun: isDryRun(policy, s), human });
+    const dryRun = isDryRun(policy, s);
+    if (!facts) {
+      const { repo, number, headSha, isDraft, state } = meta;
+      const base = { merged: false, phOrch: true, mode: human ? "human" : "auto", pr: { repo, number, headSha, isDraft, state } };
+      const context = { ...e, threadId, rule: human ? `merge:human alert ${human.alert.id}` : "merge:auto" };
+      const reasons = human ? mergeAlertReasons(meta, human.alert) : ["ph-orch repo: the lead merges"];
+      if (human && state !== "OPEN") reasons.push(`pull request is ${state}, not OPEN`);
+      if (human && s.paused) reasons.push("supervisor is paused");
+      if (human && dryRun) reasons.push("dry run: did not relay merge approval");
+      if (!human || reasons.length) {
+        const entry = await auditGate({ ...context, did: `refused: ${reasons.join("; ")}`, outcome: "refused" });
+        return { exit: 2, out: { ...base, allowed: false, reasons, auditId: entry.id } };
+      }
+      const alertId = human.alert.id;
+      const text = `Shaun approves merging PR #${number} at head ${headSha.slice(0, 7)} (alert #${alertId}). Run your own merge gates; this is not a merge.`;
+      const entry = await auditGate({ ...context, did: "relayed merge approval to the lead", outcome: "done",
+        alertId, decision: text, ownerProven: true }, "merge");
+      human.alert.status = "resolved";
+      return { exit: 0, out: { ...base, allowed: true, text, auditId: entry.id, marker: `[mybuddy #${entry.id}]` } };
+    }
+
+    // Policy comes from the repository GitHub reports. --project is only an audit label.
+    const pp = resolveProject(policy, { repo: facts.repo });
+    const decision = decideMerge(facts, pp, { paused: s.paused, dryRun, human });
     const saw = `${facts.repo}#${facts.number} @ ${facts.headSha.slice(0, 7)} +${facts.additions}/-${facts.deletions}, checks ${facts.checks.passed}/${facts.checks.total}`;
     const rule = human ? `merge:human alert ${human.alert.id}` : `merge:${pp.merge}`;
     const auditContext = { threadId, project: label, saw, rule };
@@ -190,9 +222,11 @@ async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult>
         readback = undefined;
       }
       const link = `(attempt ${attempt.id})`;
+      const text = "Shaun approved the merge. The pull request is merged.";
       const finish = async (outcome: AuditEntry["outcome"], did: string): Promise<AuditEntry | undefined> => {
         try {
-          return await auditGate({ ...auditContext, did: `${did} ${link}`, outcome }, outcome === "done" && threadId ? "merge" : undefined);
+          const proof = outcome === "done" && human ? { alertId: human.alert.id, decision: text, ownerProven: true } : {};
+          return await auditGate({ ...auditContext, ...proof, did: `${did} ${link}`, outcome }, outcome === "done" && threadId ? "merge" : undefined);
         } catch {
           return undefined;
         }
@@ -216,7 +250,7 @@ async function gateMerge(args: string[], deps: GateDeps): Promise<CommandResult>
       if (!entry) return { exit: 1, out: { ...base, merged: true, alarm: "completion not recorded" } };
       return {
         exit: 0,
-        out: { ...base, merged: true, auditId: entry.id, ...(threadId ? { marker: `[mybuddy #${entry.id}]` } : {}) },
+        out: { ...base, merged: true, auditId: entry.id, ...(human ? { text } : {}), ...(threadId ? { marker: `[mybuddy #${entry.id}]` } : {}) },
       };
     }
 
