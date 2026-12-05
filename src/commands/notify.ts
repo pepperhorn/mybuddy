@@ -9,7 +9,7 @@ import { withState } from "../core/state";
 import type { Alert, AlertAction, Policy, State } from "../core/types";
 import { removeKeyboard, sendMessage, TELEGRAM_TEXT_LIMIT, type AlertButton, type RemoveKeyboard, type SendMessage } from "../telegram/client";
 import { redactCode, statusThread } from "../telegram/parse";
-import { batchHeading, singleLine } from "../telegram/text";
+import { batchHeading, ownerOnlyNotice, singleLine } from "../telegram/text";
 
 const fields = z.object({
   thread: z.string().trim().min(1),
@@ -24,6 +24,7 @@ const fields = z.object({
   head: z.string().trim().min(1).optional(),
   request: z.string().trim().min(1).optional(),
   urgent: z.boolean().optional(),
+  "owner-only": z.boolean().optional(),
 });
 type Fields = z.infer<typeof fields>;
 const MAX_QUESTION_RECOMMENDATION = 1500;
@@ -54,13 +55,12 @@ function alertText(alert: Alert, code: string, batch = false): string {
     `#${alert.id} · ${singleLine(alert.project, 100)} · "${singleLine(title, 160)}"`,
     singleLine(ask, 850),
     ...(recommendation ? [`Recommend: ${recommendation}`] : []),
-    reply,
-    `ref: ${code}`,
+    ...(alert.ownerOnly === true ? [ownerOnlyNotice] : [reply, `ref: ${code}`]),
   ].join("\n");
 }
 
 function sendAlert(s: State, alert: Alert, text: string, send: SendMessage) {
-  if (alert.threadId === statusThread) return send(text);
+  if (alert.threadId === statusThread || alert.ownerOnly === true) return send(text);
 
   const buttons: AlertButton[] = [];
   const action = alert.action.type;
@@ -101,7 +101,7 @@ function alertDecision(alert: Alert, did: string, rule: string): AuditDecision {
 function reminderDue(alert: Alert, now: Date, reminderHours: number): boolean {
   const available = alert.status === "open" ||
     (alert.status === "snoozed" && Date.parse(alert.snoozeUntil ?? "") <= now.getTime());
-  return available && !alert.remindedAt && alert.telegramMessageId !== undefined &&
+  return available && alert.ownerOnly !== true && !alert.remindedAt && alert.telegramMessageId !== undefined &&
     now.getTime() - Date.parse(alert.sentAt) >= reminderHours * 3_600_000;
 }
 
@@ -128,8 +128,8 @@ async function flush(s: State, policy: Policy, now: Date, send: SendMessage): Pr
   }
 
   // The batch parser uses blank lines as boundaries. Send multiline
-  // recommendations individually so their complete text stays inside one alert.
-  const standalone = (alert: Alert) => /[\r\n]/.test(alert.recommendation ?? "");
+  // recommendations individually and keep owner-only notices out of reply batches.
+  const standalone = (alert: Alert) => alert.ownerOnly === true || /[\r\n]/.test(alert.recommendation ?? "");
   const batch = held.length > 1 && !standalone(held[0]);
   let message = batch ? batchHeading : "";
   const delivered: Alert[] = [];
@@ -166,7 +166,8 @@ async function notifyAlert(
   reminderHours: number, send: SendMessage,
 ): Promise<Notification> {
   const active = Object.values(s.alerts).filter((a) => a.threadId === args.thread && a.status !== "resolved");
-  const existing = active.find((a) => a.fingerprint === args.fingerprint);
+  const ownerOnly = args["owner-only"] === true;
+  const existing = active.find((a) => a.fingerprint === args.fingerprint && (a.ownerOnly === true) === ownerOnly);
   if (existing) {
     const held = s.heldAlerts.includes(existing.id);
     if (held) return alertResult(existing.id, false, true, true);
@@ -180,7 +181,9 @@ async function notifyAlert(
   const { alert, code } = createAlert(s, {
     threadId: args.thread, project: args.project, kind: args.kind, action, fingerprint: args.fingerprint,
   });
-  Object.assign(alert, { title: args.title, ask: args.ask });
+  alert.title = args.title;
+  alert.ask = args.ask;
+  if (ownerOnly) alert.ownerOnly = true;
   if (args.recommend !== undefined) alert.recommendation = args.recommend;
   for (const superseded of active) superseded.status = "resolved";
   const supersededIds = new Set(active.map((a) => a.id));
@@ -264,7 +267,7 @@ export async function run(
         thread: { type: "string" }, project: { type: "string" }, title: { type: "string" },
         kind: { type: "string" }, ask: { type: "string" }, recommend: { type: "string" },
         fingerprint: { type: "string" }, action: { type: "string" }, pr: { type: "string" },
-        head: { type: "string" }, request: { type: "string" }, urgent: { type: "boolean" },
+        head: { type: "string" }, request: { type: "string" }, urgent: { type: "boolean" }, "owner-only": { type: "boolean" },
       },
     });
     const names = parsed.tokens.map((token) => token.kind === "option" && token.name);
@@ -277,6 +280,7 @@ export async function run(
   if (!parsed.success) throw new Error(`Missing or invalid --${String(parsed.error.issues[0].path[0])}`);
   const input = parsed.data;
   const action = actionFrom(input);
+  if (input["owner-only"] && action.type !== "none") throw new Error("--owner-only requires --action none");
   const question = input.kind === "question" || action.type === "answer";
   if (question && (input.recommend?.length ?? 0) > MAX_QUESTION_RECOMMENDATION) {
     return { exit: 2, out: {
@@ -286,8 +290,8 @@ export async function run(
   }
   if (input.recommend !== undefined && !input.recommend.trim()) throw new Error("Missing or invalid --recommend");
   if (!question) {
-    if (input.recommend === undefined) throw new Error("Missing or invalid --recommend");
-    input.recommend = singleLine(input.recommend, 240);
+    if (input.recommend !== undefined) input.recommend = singleLine(input.recommend, 240);
+    else if (!input["owner-only"]) throw new Error("Missing or invalid --recommend");
   }
   return commitNotification((s) => {
     const now = deps.now ?? new Date();

@@ -6,22 +6,26 @@
 - **Dispatch:** [Lead to codex](2026-12-05-0026-t1-relay-decision-text--lead-to-codex.md)
 - **Branch:** `orch/0026-t1-relay-decision-text`
 - **Worktree:** `/home/shaun/.t3/worktrees/mybuddy/t3-a8fa16fb-ac8df3a115c0d10e`
+- **PR:** [Draft against main for this branch](https://github.com/pepperhorn/mybuddy/pulls?q=is%3Apr+head%3Aorch%2F0026-t1-relay-decision-text)
 - **Base commit:** `f302d6e` (dispatch docs on top of `ea4528f`)
 - **Port:** none
-- **Status:** blocked
+- **Outcome:** done
 
 ## Goal
 
 Return complete Telegram decision text from inbound and record it on the authorising audit entry. Make owner-only alerts informational.
 
-## Scope
+## Scope and acceptance
 
-- **In:** AC1, AC2, AC3, AC4 (relay, deny and go-ahead) and AC7. File ownership is listed in the dispatch handoff.
-- **Out:** Gate and merge changes, answer-path changes, and T3-owned tests.
+- **AC1, AC2 and AC4:** Attention decisions, replies, denials and go-aheads name the alert. Go-aheads include the ask and recommendation where present. The prompt posts the CLI's text and the marker points to the audit entry for that same text.
+- **AC3 and AC7:** The sweep writes `--recommend` for the receiving thread, asks for words when it has no concrete instruction, and uses `--owner-only` for actions Shaun must take himself. Owner-only alerts have no buttons or reminders. Replies and taps are refused without resolving the alert.
+- Only dispatch-owned files changed, plus the relay text assertions and AC4 coverage granted in `021a791` for [`tests/inbound/inbound.test.ts`](../../tests/inbound/inbound.test.ts). The answer path, merge path and gate files are unchanged.
 
-## Blocking question
+## Decisions made
 
-May T1 update only the affected relay fixtures and assertions in [`tests/inbound/inbound.test.ts`](../../tests/inbound/inbound.test.ts), leaving the gate, merge and answer tests untouched? The plan assigns `tests/inbound/**` to T3. The expectations at lines 181 and 229 require `next.text` to equal the bare recommendation, and lines 300, 307, 418 and 490 require bare reply text. AC1 and AC2 require the full named decision in those same fields. Adding a test in an owned directory cannot make the existing assertions pass.
+- The audit entry has optional `decision`, `alertId` and `ownerProven` fields. T2 can distinguish a proven reply from a hand-typed ID. The latter can still relay or deny as before, but does not count as proven. A go-ahead adds text to the existing gate entry for the same alert and thread.
+- `--owner-only` takes no action. If the same fingerprint was sent before as relayable, the owner-only notice replaces it. Quiet-hours delivery keeps the notice out of reply batches.
+- GBrain context: `[default:projects/mybuddy]`. The spec and dispatch handoff define current scope.
 
 ## Verify with
 
@@ -30,7 +34,13 @@ bun install
 bun run ci
 ```
 
-## Context and return
+## Verification output
 
-- GBrain project context: `[default:projects/mybuddy]`. The spec and dispatch handoff define current scope.
-- Receiver acknowledgement committed as `e815dc3`. `bun install` succeeded. No source files changed. No CI run, push or PR.
+```text
+338 pass
+0 fail
+$ bunx tsc --noEmit
+338 pass; tsc clean
+```
+
+The tests used temporary state and stubbed Telegram and GitHub calls. No open questions for T1.

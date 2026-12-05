@@ -46,6 +46,9 @@ export interface Alert {
   kind: "question" | "approval" | "merge" | "attention";
   action: AlertAction;
   fingerprint: string;
+  title?: string;
+  ask?: string;
+  ownerOnly?: boolean;
   recommendation?: string;
   codeHash: string;
   telegramMessageId?: number;
@@ -87,6 +90,9 @@ export interface AuditEntry {
   rule: string;
   origin: "gate" | "inbound" | "agent";
   action?: AuditAction;
+  alertId?: string;
+  decision?: string;
+  ownerProven?: boolean;
   alertClosure?: { id: string; edited: boolean };
   outcome: "done" | "would" | "refused" | "asked" | "error";
 }

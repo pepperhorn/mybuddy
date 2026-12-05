@@ -1020,3 +1020,39 @@ test("quiet-hours batches and reminders have no buttons, while a single flushed 
   await notify(["--flush"], later("07"));
   expect(messages.at(-1)?.keyboard).toEqual([[approve, decline]]);
 });
+
+test.each([false, true])("owner-only alert needs no reply after delivery (held=%s)", async (held) => {
+  const args = ["--thread", "owner", "--project", "studio", "--title", "Publish package",
+    "--kind", "attention", "--ask", "Publish from your account", "--fingerprint", "publish"];
+  const deps = options(base, held ? quietPolicy : policy);
+  const afterQuiet = options(new Date("2026-11-22T07:00:00Z"), quietPolicy);
+  await notify([...args, "--recommend", "Publish the package."], deps);
+  await notify([...args, "--owner-only"], deps);
+  if (held) {
+    expect(messages).toHaveLength(0);
+    await notify(alertArgs(), deps);
+    await notify(["--flush"], afterQuiet);
+  }
+  const sent = messages.at(-1)!;
+  const messageId = messages.length;
+  const reply = "Only you can do this. No reply is needed; Mybuddy will not relay it.";
+  expect(sent.text.endsWith(reply)).toBe(true);
+  expect(sent.text).not.toContain("ref:");
+  expect(sent.keyboard).toBeUndefined();
+  const id = sent.text.split(" ")[0].slice(1);
+  expect((await readState()).alerts[id]).toMatchObject({ ownerOnly: true, status: "open", telegramMessageId: messageId });
+  const message = update("y", sent.text, messageId);
+  const file = join(stateDir(), "decision.json");
+  for (const input of [message, update("Please publish it", sent.text, messageId), { callback_query: {
+    id: "tap", from: { id: 42 }, data: "y", message: { ...message.message.reply_to_message, chat: { id: 42 } },
+  } }]) {
+    await writeFile(file, JSON.stringify(input));
+    expect(await inbound(["--update-file", file], { send, answerCallback: async (_, text) => {
+      expect(text).toBe("Owner-only alert");
+    } })).toEqual({ exit: 2, out: { reply, next: { type: "none" } } });
+    expect((await readAudit()).at(-1)).toMatchObject({ rule: "inbound.owner_only", outcome: "refused" });
+  }
+  expect((await readState()).alerts[id].status).toBe("open");
+  await notify([...args, "--owner-only"], options(closedAt));
+  expect(messages).toHaveLength(messageId);
+});

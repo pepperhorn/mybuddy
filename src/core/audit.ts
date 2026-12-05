@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { open } from "node:fs/promises";
 import { join } from "node:path";
@@ -15,11 +16,22 @@ const schema = z.object({
   rule: z.string().min(1),
   origin: z.enum(["gate", "inbound", "agent"]).default("agent"),
   action: z.enum(["merge", "approve", "answer", "relay", "deny"]).optional(),
+  alertId: z.string().regex(/^a[0-9a-z]{3}$/).optional(),
+  decision: z.string().min(1).optional(),
+  ownerProven: z.boolean().optional(),
   alertClosure: z.object({ id: z.string().regex(/^a[0-9a-z]{3}$/), edited: z.boolean() }).optional(),
   outcome: z.enum(["done", "would", "refused", "asked", "error"]),
 });
 
-export type AuditDecision = Omit<AuditEntry, "id" | "at" | "origin" | "action" | "alertClosure">;
+type RelayDetails = Pick<AuditEntry, "alertId" | "decision" | "ownerProven">;
+export type AuditDecision = Omit<AuditEntry, "id" | "at" | "origin" | "action" | "alertClosure" | keyof RelayDetails>;
+
+const approvalDecision = new AsyncLocalStorage<{ threadId: string; alertId: string; decision: string }>();
+
+// Keep the decision on the gate's authorising entry, without creating a second marker.
+export function withApprovalDecision<T>(threadId: string, alertId: string, decision: string, run: () => Promise<T>): Promise<T> {
+  return approvalDecision.run({ threadId, alertId, decision }, run);
+}
 
 export function audit(e: AuditDecision): Promise<AuditEntry> {
   return append(e, "agent");
@@ -30,15 +42,20 @@ export function auditAlertClosure(e: AuditDecision, closure: NonNullable<AuditEn
 }
 
 export function auditGate(e: AuditDecision, action?: Extract<AuditAction, "merge" | "approve" | "answer">): Promise<AuditEntry> {
+  const relay = approvalDecision.getStore();
+  if (relay && action === "approve" && e.outcome === "done" &&
+      e.threadId === relay.threadId && e.rule === `human:${relay.alertId}`) {
+    return append({ ...e, alertId: relay.alertId, decision: relay.decision, ownerProven: true }, "gate", action);
+  }
   return append(e, "gate", action);
 }
 
-export function auditInbound(e: AuditDecision, action?: Extract<AuditAction, "relay" | "deny">): Promise<AuditEntry> {
+export function auditInbound(e: AuditDecision & RelayDetails, action?: Extract<AuditAction, "relay" | "deny">): Promise<AuditEntry> {
   return append(e, "inbound", action);
 }
 
 async function append(
-  e: AuditDecision & Pick<AuditEntry, "alertClosure">,
+  e: AuditDecision & RelayDetails & Pick<AuditEntry, "alertClosure">,
   origin: AuditEntry["origin"],
   action?: AuditAction,
 ): Promise<AuditEntry> {

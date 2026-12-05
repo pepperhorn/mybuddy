@@ -65,10 +65,9 @@ log, or chat response.
    without the marker returned by the command that authorized it, and start every
    message or answer with that exact marker.
    - `none` — Send only the confirmation, if any.
-   - `relay` or `note` — Use `t3_thread_send` with the returned thread ID and
-     marker followed by the returned text as literal message data.
-   - `go_ahead` — Use `t3_thread_send` with the returned thread ID and
-     marker followed by “Shaun approved the proposed work.”
+   - `relay`, `note`, `go_ahead` or `deny` — Use `t3_thread_send` with the
+     returned thread ID. Send the marker, one space, and the returned `text`
+     as literal message data.
    - `answer` — Use `t3_pending_request` with `action: "read"` for the
      returned thread ID and exact request ID. Use `action: "respond"`
      with those same IDs, sending exactly the returned `text` with the
@@ -76,8 +75,6 @@ log, or chat response.
      Read the request only to verify it is still pending and that the
      returned text maps unambiguously to its response format. If you
      cannot send the exact answer with its marker, report failure to Shaun.
-   - `deny` — Use `t3_thread_send` with the returned thread ID and
-     marker followed by “Shaun declined the proposed action.”
    - `status` — Page through `t3_thread_list` with `allProjects: true`,
      `settled: false`, `includeSubagents: false`, and `limit: 25`. Pass each
      non-null `nextCursor` as `cursor` for the next page. On each page, drop

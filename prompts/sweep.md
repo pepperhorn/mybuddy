@@ -139,6 +139,10 @@ alert, stop, and leave confirmation to the owner.
    `t3_pending_request` with `action: "list"` to distinguish questions from
    permission waits. When reading a request, use the exact ID returned by
    T3. For decisions:
+   - **Only Shaun can act.** Use an `attention` alert with `--owner-only`, no
+     action, and no `--recommend`. Put what Shaun needs to do in `--ask`.
+     This covers credentials or logins, publishing (such as `npm publish`),
+     approvals recorded under Shaun's account, inbox or email checks, and payments.
    - **Pending question.** Answer only if the spec or plan determines the
      answer, or the recommended choice is reversible. Run
      `buddy gate answer --thread <id> --project <name> --summary <summary>`
@@ -192,7 +196,12 @@ alert, stop, and leave confirmation to the owner.
    are `question|approval|merge|attention`. The exact `--action` values are
    `none|merge|approve|answer`. Omission defaults to `none`. `merge` requires
    `--pr` and `--head`, and `answer` requires `--request`. Use those flags only
-   with their respective actions. A question alert can omit `--recommend`.
+   with their respective actions. Question and owner-only alerts can omit `--recommend`.
+   For any attention, approval or question alert with `--recommend`, write it
+   as the instruction the thread should receive in Shaun's voice. Wrong:
+   “Reply 'merge 28' in the thread if you're happy.” Right: “Merge PR #28 at
+   head abc1234.” If you cannot write a concrete instruction, send a question
+   alert without `--recommend` so Shaun can answer in words.
    When supplied, the recommendation must be nonblank. Base the fingerprint
    on the request and proposed answer, proposal, failure, or
    PR and head identity. Leave current time out of it. Use
