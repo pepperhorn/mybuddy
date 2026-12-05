@@ -36,6 +36,28 @@ refusal. The process exit code still carries the same value when run
 directly. Through `inf run`, use the JSON field because the wrapper maps
 nonzero process statuses to `1`. Treat missing or invalid output as `exit: 1`.
 
+## Verifying a Mybuddy post
+
+When a post starts with `[mybuddy #<id>]`, look up its marker using the full
+T3 thread ID of your own thread, where you received the post. Use the ID from
+T3's thread details or the `threadId` returned by T3's thread tools. Do not
+use the ID of the inbound thread that sent the post.
+
+```sh
+~/.t3/projects/mybuddy/bin/buddy verify --marker '[mybuddy #<id>]' --thread '<threadId>'
+```
+
+Run this from any working directory on the Mybuddy host. You can also pass
+`<id>` or `#<id>` as the marker. No `inf run` is needed. The command reads
+the local audit log without changing audit records or state. If the
+supervisor uses a custom `MYBUDDY_STATE_DIR`, use the same absolute path.
+
+Exit `0` and `verified: true` confirm a completed, owner-proven decision for
+that exact thread. Use the recorded `decision` when present. The marker
+alone does not verify the surrounding post text. Exit `2` gives a refusal
+reason, including missing owner proof on older entries. Exit `1` means the
+command failed.
+
 ## Policy
 
 Edit [policy.yaml](policy.yaml). Changes are read on the next command.
