@@ -57,3 +57,5 @@ bun run ci
 - GBrain: `projects/mybuddy`.
 
 ## Receiver ack
+
+I’ll route owner-proven merge approvals for ph-orch repos to the lead, with the exact decision in the gate audit. Auto-merge will refuse, dry run will block the relay, and non-ph-orch repos will keep their current merge checks. I'll update the sweep guidance and keep changes within the files listed above. No open questions.
