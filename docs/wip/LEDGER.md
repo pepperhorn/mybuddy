@@ -11,8 +11,8 @@ Next ID: 0027
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0026-t2 | `buddy verify` (B) | changes-requested | child node:delegated-task:command%3Amcp%3A023c16e3-4393-4df4-b4cc-ad699619ec9b%3Athread-send%3A0026-t2-impl-r2 | codex/gpt-6.2-sol | orch/0026-t2-buddy-verify | [#30](https://github.com/pepperhorn/mybuddy/pull/30) | ~/.t3/worktrees/mybuddy/t3-8c093dcd-5d0983697075da77 | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t2-buddy-verify--lead-to-codex.md) | 2026-12-05 |
-| 0026-t4 | Deduplicate repeat asks (E) + review follow-ups from PRs #29, #31 | dispatched | lead: delegate | codex/gpt-6.2-sol | orch/0026-t4-dedupe-asks | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t4-dedupe-asks--lead-to-codex.md) | 2026-12-05 |
+| 0026-t2 | `buddy verify` (B) | in-review | review node:delegated-task:command%3Amcp%3Aeff1ffaf-f219-4c09-baa7-5885509c1137%3Adelegate-task%3A0026-t2-review-r2 | codex/gpt-6.2-sol | orch/0026-t2-buddy-verify | [#30](https://github.com/pepperhorn/mybuddy/pull/30) | ~/.t3/worktrees/mybuddy/t3-8c093dcd-5d0983697075da77 | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t2-buddy-verify--lead-to-codex.md) | 2026-12-05 |
+| 0026-t4 | Deduplicate repeat asks (E) + review follow-ups from PRs #29, #31 | dispatched | child node:delegated-task:command%3Amcp%3Aeff1ffaf-f219-4c09-baa7-5885509c1137%3Adelegate-task%3A0026-t4-impl-r1 | codex/gpt-6.2-sol | orch/0026-t4-dedupe-asks | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | [handoff](../handoffs/2026-12-05-0026-t4-dedupe-asks--lead-to-codex.md) | 2026-12-05 |
 | 0026-t5 | ph-orch kit rule: verified Mybuddy relays count as the human's decision (B, pepperhorn/ph-orch) | planned | 0026-t2 (starts after it merges) | — | — | — | — | — | [spec](../specs/0026-relay-trust.md) | [plan](../plans/0026-relay-trust.md) | — | 2026-12-05 |
 
 ## Done / closed
@@ -96,6 +96,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-05 0026-t2 changes-requested→in-review — fix at 3811e8b (bin/buddy-verify wrapper, --no-env-file; 365 pass); review r2 delegated (0026-t2-review-r2)
+2026-12-05 0026-t4 dispatched — delegated to codex/gpt-6.2-sol high (0026-t4-impl-r1)
 2026-12-05 0026-t4 planned→dispatched — handoff written; includes PR #31 review items 1, 3 and PR #29 item 3
 2026-12-05 0026-t3 in-review→merged→closed — review r1 approve (pullrequestreview-6200562713); squash-merged PR #31 at 8f64c4f; main: 348 pass; tsc clean
 2026-12-05 0026-t3 dispatched→in-review — PR #31 at 53a484e, 299 changed lines, local-ci 348 pass; dry run blocks ph-orch merge relays (per handoff AC7); review delegated (0026-t3-review-r1)
