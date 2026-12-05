@@ -95,6 +95,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-05 0026-t1 dispatched→blocked→dispatched — implementer blocked on owning relay assertions in tests/inbound/inbound.test.ts; lead granted those assertions only; implementer resumed
 2026-12-05 0026-t1 dispatched — delegated to codex/gpt-6.2-sol high (0026-t1-impl-r1)
 2026-12-05 0026 proposed→planned — relay-trust review from the sweep thread; Shaun chose all five fixes (A–E) via AskUserQuestion there (verified in the thread); spec and plan written, 5 tasks; t1 dispatched first
 2026-11-25 0024 in-review→merged→closed — review r2 approve, no blocking findings; squash-merged PR #28 at 0442232; main: 335 pass; tsc clean

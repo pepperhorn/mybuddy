@@ -23,6 +23,7 @@ All of this is on the approval path, so it is high risk. Shaun asked for it expl
   - `src/commands/inbound.ts`, `src/commands/notify.ts`, `src/core/types.ts`, `src/core/audit.ts`
   - `src/telegram/**`, `prompts/inbound.md`, `prompts/sweep.md`
   - `tests/commands/**` (inbound, notify), `tests/telegram/**`, `tests/core/**`
+  - `tests/inbound/inbound.test.ts`: the relay, go_ahead, deny and note text assertions only (granted 2026-12-05)
   - `README.md` (relay wording only)
 - **Acceptance:** AC1, AC2, AC3, AC4, AC7
 - **Verify:** `bun run ci`
