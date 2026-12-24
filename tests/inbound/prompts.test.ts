@@ -170,3 +170,17 @@ test("sweep asks for a reply in words when it cannot offer a decision", async ()
   expect(sweep).toContain("Never restate the lead's own question in `--recommend`.");
   expect(sweep).toContain("If there is no concrete decision or instruction to offer, send a question alert without `--recommend` so Shaun can answer in words.");
 });
+
+test("sweep does not stop on a usage error or a single failed Telegram send", async () => {
+  const sweep = (await prompt("sweep.md")).replace(/\s+/g, " ");
+  expect(sweep).toContain("On `exit: 1`, except for the two cases below, stop and");
+  expect(sweep).toContain("never probe it with `--help`");
+  expect(sweep).toContain("A second usage error for that command stops the sweep.");
+  expect(sweep).toContain("leave that thread's `lastPosition` unchanged");
+  expect(sweep).toContain("A second failed send in the same run stops the sweep.");
+
+  // The quoted errors must match what the CLI prints.
+  const unknown = Bun.spawnSync([process.execPath, join(import.meta.dir, "../../bin/buddy"), "--help"]);
+  expect(JSON.parse(unknown.stdout.toString())).toEqual({ error: "Unknown command", exit: 1 });
+  expect(sweep).toContain("`Unknown command`");
+});
