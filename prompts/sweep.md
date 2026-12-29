@@ -47,12 +47,27 @@ command, use stdout's JSON `exit` field because `inf run` maps all nonzero
 process statuses to 1. If stdout is anything other than one JSON object
 with numeric `exit` equal to 0, 1, or 2, discard the output and treat it as
 `exit: 1`. Use only that JSON to choose the next action based on the
-command result. On `exit: 1`, stop and
+command result. On `exit: 1`, except for the two cases below, stop and
 send an urgent alert with `buddy notify --text "Urgent: Mybuddy sweep stopped
 after a command failed. Check the audit log."` If that send fails, record
 the failure in this run and stop. Never repeat an uncertain merge or send.
 If a gate reports an `alarm`, include the safe alarm category in the urgent
 alert, stop, and leave confirmation to the owner.
+
+Run only the `buddy` commands written in these instructions. `buddy` has no
+help command, so never probe it with `--help`. These two kinds of `exit: 1`
+do not stop the sweep and need no urgent alert:
+
+- **Usage error.** `error` is `Unknown command`, `Unknown state command`,
+  `Unknown gate command`, or `Invalid or duplicate notify options`, or it
+  starts with `Usage:` or `Missing or invalid --`. Nothing ran. For a command
+  from these instructions, correct it and run it once. A second usage error
+  for that command stops the sweep. Drop any other command.
+- **One failed Telegram send.** `buddy notify --thread` or
+  `buddy notify --flush` returns `Telegram sendMessage failed`. Do not send it
+  again in this run. For a thread alert, leave that thread's `lastPosition`
+  unchanged so a later sweep raises it, then continue. A second failed send
+  in the same run stops the sweep.
 
 1. Run `buddy state status`. Stop immediately if paused. Read `policy.yaml`
    for the current configuration. Take project names and IDs from
