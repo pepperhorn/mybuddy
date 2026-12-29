@@ -158,6 +158,8 @@ project, title, reason, and whether the Telegram message was edited. Older audit
 entries may show an unknown edit status. Owner replies and taps are not listed.
 Up to 20 closures are shown, followed by a count of any remaining closures.
 
+Use `buddy approvals [--days N]` to list daily merge green lights as JSON (14 local days by default, up to 90).
+
 ## Initial production setup
 
 The lead runs these steps with the owner after merging the implementation.

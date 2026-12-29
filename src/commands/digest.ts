@@ -5,6 +5,7 @@ import { alertCloseLabels, type AuditEntry, type State } from "../core/types";
 import { sendMessage, TELEGRAM_TEXT_LIMIT, type SendMessage } from "../telegram/client";
 import { redactCode } from "../telegram/parse";
 import { singleLine } from "../telegram/text";
+import { approvalsNote, countApprovals } from "./approvals";
 
 const closureLimit = 20;
 
@@ -46,7 +47,7 @@ function sweepClosures(audit: AuditEntry[], start: number, s: State) {
     const edit = edited === undefined ? "edit status unknown" : edited ? "edited" : "not edited";
     // Leave room for dry-run decisions even with twenty closure rows.
     const project = singleLine(safeText(alert.project, s), 44);
-    const name = singleLine(safeText(title, s), 80);
+    const name = singleLine(safeText(title, s), 70);
     lines.push(`• #${id} · ${project} · "${name}" · ${alertCloseLabels[alert.resolvedReason]} · Telegram ${edit}`);
   }
   return { lines, count };
@@ -63,6 +64,11 @@ export async function run(args: string[], send: SendMessage = sendMessage): Prom
     if (!count) return { exit: 0, out: { sent: false, count: 0 } };
 
     const lines = [closures.count ? "Mybuddy digest" : "Mybuddy dry-run digest"];
+    const [today, yesterday] = countApprovals(audit, s.alerts, 2);
+    lines.push(
+      `Merge green lights — today so far: ${today.total} (${today.policy} by policy, ${today.owner} approved by you); yesterday: ${yesterday.total}`,
+      approvalsNote,
+    );
     if (closures.count) {
       lines.push("", "Alerts closed by the sweep", ...closures.lines);
       if (closures.count > closureLimit) lines.push(`…and ${closures.count - closureLimit} more`);
