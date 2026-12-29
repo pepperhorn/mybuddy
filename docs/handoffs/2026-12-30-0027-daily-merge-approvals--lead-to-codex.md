@@ -86,5 +86,9 @@ None. If the audit rows don't let you tell an `inbound.relay` approval from a de
 ---
 ## Receiver ack
 
+I’ll count successful policy merges and owner merge approvals from the existing audit and alert records, using the first qualifying event and its host-local date. I’ll expose the counts through `buddy approvals` and through digests that already have something to report. I’ll keep changes within the owned files and verify with temporary state and home directories.
+
+No open questions. I’ll document any audit records that lack enough evidence to count.
+
 ---
 ## Return (implementer → lead; fill in when done, or in a separate …-to-lead.md)
