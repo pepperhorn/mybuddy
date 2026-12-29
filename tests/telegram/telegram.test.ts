@@ -8,7 +8,7 @@ import { run as inbound } from "../../src/commands/inbound";
 import { run as notify } from "../../src/commands/notify";
 import { run as stateCommand } from "../../src/commands/state";
 import { createAlert, verifyAlertCode } from "../../src/core/alerts";
-import { audit, auditAlertClosure, readAudit, type AuditDecision } from "../../src/core/audit";
+import { audit, auditAlertClosure, auditGate, readAudit, type AuditDecision } from "../../src/core/audit";
 import { loadPolicy } from "../../src/core/policy";
 import { readState, withState } from "../../src/core/state";
 import type { GhRunner } from "../../src/github/pr";
@@ -704,18 +704,24 @@ test("digest includes only new would entries and retains the cursor on failed se
   const entry = { saw: "new work", did: "Would approve", rule: "dry-run", outcome: "would" } as const;
   await digest([], send);
   expect(messages).toHaveLength(0);
-  await audit({ ...entry, did: "Actually approved", outcome: "done" });
+  await auditGate({ saw: "acme/studio#12 @ abc1234 +4/-2, checks 2/2",
+    did: "merged (squash) (attempt fixture)", rule: "merge:auto", outcome: "done" });
+  await auditGate({ saw: "merge attempt for acme/studio#13", did: "relayed merge approval to the lead",
+    rule: "merge:human alert a001", outcome: "done" }, "merge");
+  expect((await digest([], send)).out).toEqual({ sent: false, count: 0 });
   await audit(entry);
   await expect(digest([], async () => { throw new Error("send failed"); })).rejects.toThrow("send failed");
   await Promise.all([digest([], send), digest([], send)]);
   expect(messages).toHaveLength(1);
   expect(messages[0].text).toContain("Would approve");
-  expect(messages[0].text).not.toContain("Actually approved");
+  expect(messages[0].text).toContain("Merge green lights — today so far: 2 (1 by policy, 1 approved by you); yesterday: 0");
+  expect(messages[0].text).toContain("Merges approved directly in a T3 thread aren't counted.");
   await audit({ ...entry, did: "Would answer" });
   await digest([], send);
   expect(messages).toHaveLength(2);
   expect(messages[1].text).toContain("Would answer");
   expect(messages[1].text).not.toContain("Would approve");
+  expect(messages[1].text).toContain("today so far: 2");
   expect((await readAudit()).filter((e) => e.outcome === "would")).toHaveLength(2);
 });
 
@@ -933,11 +939,11 @@ test("a digest counts overflow once and catches up even when the next audit batc
   await digest([], send);
   expect(messages).toHaveLength(1);
   const lines = messages[0].text.split("\n");
-  const listed = lines.slice(1, -1);
+  const listed = lines.slice(3, -1);
   expect(messages[0].text.length).toBeLessThanOrEqual(4096);
-  expect(listed).toHaveLength(20);
+  expect(listed).toHaveLength(19);
   expect(listed.every((line) => line.startsWith("• ") && line.length <= 202)).toBe(true);
-  expect(lines.at(-1)).toBe("…and 10 more");
+  expect(lines.at(-1)).toBe("…and 11 more");
 
   await audit({ ...entry, did: "New decision" });
   await digest([], send);
