@@ -5,17 +5,19 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0027
+Next ID: 0028
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0027 | [quick] Daily count of merge green lights (digest line + `buddy approvals`) | dispatched | child 0027-impl-r1 | codex/gpt-6.2-sol high | orch/0027-daily-merge-approvals | — | created by T3 | 0027-impl-r1 | — | — | docs/handoffs/2026-12-30-0027-daily-merge-approvals--lead-to-codex.md | 2026-12-30 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| [pr] | Sweep doesn't stop on usage errors or one failed Telegram send | [#35](https://github.com/pepperhorn/mybuddy/pull/35) | 2026-12-29 (1e06fa3) | Opened and merged from the sweep thread; +30 −1; reviewed by DeepSeek V4 Pro (approve); adopted into the ledger 2026-12-30; review gap → S39 |
 | 0026-t5 | ph-orch kit v9: verified Mybuddy relays count as the human's decision (B) | [ph-orch#14](https://github.com/pepperhorn/ph-orch/pull/14) | 2026-12-05 (750d8a4, pepperhorn/ph-orch) | 2 review rounds (r1: a verified approval must lift the merge limits for that PR/head; orch-init still said v8); Shaun requested it, incl. the kit change; +28 −4; kit main: hooks-test 162 pass, context-test 6 PASS. Repos pick it up on their next kit upgrade |
 | 0026-t7 | [quick] The ph-orch merge-approval relay works in dry run | [#34](https://github.com/pepperhorn/mybuddy/pull/34) | 2026-12-05 (142f180) | 1 review round; Shaun chose "Relay ok in dry run"; 81 changed lines, approve; `bun run ci` on main: 389 pass; tsc clean |
 | 0026-t6 | [quick] `buddy-verify` ignores BUN_OPTIONS, an inherited MYBUDDY_STATE_DIR and a relative HOME (PR #30 review r2) | [#33](https://github.com/pepperhorn/mybuddy/pull/33) | 2026-12-05 (7a9c3db) | 2 review rounds (r1: relative HOME forged a result → refused); part of Shaun's fix B; 137 changed lines, approve; accepted residuals: absolute HOME, PATH, LD_PRELOAD (caller must set deliberately); `bun run ci` on main: 387 pass; tsc clean |
@@ -61,6 +63,7 @@ Next ID: 0027
 | S36 | test | Cover request-id dedupe during quiet hours, and add a one-line comment on the request-id match in notify.ts | review of PR #32 (pullrequestreview-6200655229) | S | low | reviewer | low | two-way | new |
 | S37 | improvement | Read the verifier's home folder from passwd (getent) instead of HOME, closing the absolute-HOME residual; make the relative-HOME test plant a forged log | review of PR #33 r2 (pullrequestreview-6200682730) | S | low | reviewer | high | two-way | new |
 | S38 | wording | Start the kit sentence at template/AGENTS.md:104 with "For that merge only, it lifts …" so scope survives reordering | review of ph-orch#14 r2 (pullrequestreview-6201350436) | S | low | reviewer | low | two-way | new |
+| S39 | fix | Raw node:util flag errors from `gate`/`reconcile` can still stop a sweep; route them through the same usage-error handling as PR #35 | review of PR #35 (non-blocking note) | S | low | reviewer | low | two-way | new |
 | S35 | cleanup | The ph-orch human merge path reads the PR twice with no comment saying why; comment or remove the second read | review of PR #31 (pullrequestreview-6200562713, item 2); src/commands/gate.ts | S | low | reviewer | low | two-way | new |
 | S19 | risk | Inbound resolves an alert before the thread send is confirmed, so a failed send cannot be retried with `y` (deny path has the same gap) | PR #10 review r1 (pullrequestreview-6034091749); src/commands/inbound.ts | S | medium | reviewer | high | two-way | needs Shaun |
 | S20 | fix | A button tap that ends with "answer in words" gets the receipt "#id was already handled" although the alert stays open | src/commands/inbound.ts:66-69; review of PR #14 (pullrequestreview-6048190087) | S | low | reviewer | low | two-way | done (PR #21) |
@@ -101,6 +104,8 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-30 0027 proposed→dispatched — Shaun's own request (mobile, 2026-12-29T22:06, verified in the sweep thread): count merge green lights per day; counts as approval to merge once green. Quick lane to codex gpt-6.2-sol high, clientRequestId 0027-impl-r1
+2026-12-30 [pr] #35 adopted as Done (1e06fa3, merged 2026-12-29 from the sweep thread)
 2026-12-05 0026 closed — all tasks merged (t1 #29, t2 #30, t3 #31, t4 #32, t6 #33, t7 #34, t5 ph-orch#14). GBrain: decisions/mybuddy-verified-relays, gotchas/bun-cli-run-from-another-repo-loads-callers-env
 2026-12-05 0026-t5 in-review→merged→closed — review r2 approve (pullrequestreview-6201350436); squash-merged ph-orch#14 at 750d8a4; kit main: 162 pass, 6 PASS
 2026-12-05 0026-t5 changes-requested→in-review — fix at 5edacb6 (162 kit checks pass); review r2 delegated (0026-t5-review-r2)
