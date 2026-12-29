@@ -11,7 +11,7 @@ Next ID: 0028
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0027 | [quick] Daily count of merge green lights (digest line + `buddy approvals`) | dispatched | child 0027-impl-r1 | codex/gpt-6.2-sol high | orch/0027-daily-merge-approvals | — | created by T3 | 0027-impl-r1 | — | — | docs/handoffs/2026-12-30-0027-daily-merge-approvals--lead-to-codex.md | 2026-12-30 |
+| 0027 | [quick] Daily count of merge green lights (digest line + `buddy approvals`) | in-review | review 0027-review-r1 | codex/gpt-6.2-sol high | orch/0027-daily-merge-approvals | [#36](https://github.com/pepperhorn/mybuddy/pull/36) | /home/shaun/.t3/worktrees/mybuddy/t3-c89ceedc-73678e891f7247fb | 0027-impl-r1, 0027-review-r1 | — | — | docs/handoffs/2026-12-30-0027-daily-merge-approvals--codex-to-lead.md (on branch) | 2026-12-30 |
 
 ## Done / closed
 
@@ -104,6 +104,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-30 0027 dispatched→in-review — PR #36 head 96ea9e8, +286 −7, local-ci 400 pass; review r1 to claudeAgent claude-opus-5-6 high (0027-review-r1)
 2026-12-30 0027 proposed→dispatched — Shaun's own request (mobile, 2026-12-29T22:06, verified in the sweep thread): count merge green lights per day; counts as approval to merge once green. Quick lane to codex gpt-6.2-sol high, clientRequestId 0027-impl-r1
 2026-12-30 [pr] #35 adopted as Done (1e06fa3, merged 2026-12-29 from the sweep thread)
 2026-12-05 0026 closed — all tasks merged (t1 #29, t2 #30, t3 #31, t4 #32, t6 #33, t7 #34, t5 ph-orch#14). GBrain: decisions/mybuddy-verified-relays, gotchas/bun-cli-run-from-another-repo-loads-callers-env
