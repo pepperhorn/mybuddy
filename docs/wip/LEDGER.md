@@ -11,12 +11,12 @@ Next ID: 0028
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0027 | [quick] Daily count of merge green lights (digest line + `buddy approvals`) | in-review | review 0027-review-r1 | codex/gpt-6.2-sol high | orch/0027-daily-merge-approvals | [#36](https://github.com/pepperhorn/mybuddy/pull/36) | /home/shaun/.t3/worktrees/mybuddy/t3-c89ceedc-73678e891f7247fb | 0027-impl-r1, 0027-review-r1 | — | — | docs/handoffs/2026-12-30-0027-daily-merge-approvals--codex-to-lead.md (on branch) | 2026-12-30 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0027 | [quick] Daily count of merge green lights (digest line + `buddy approvals`) | [#36](https://github.com/pepperhorn/mybuddy/pull/36) | 2026-12-30 (a9d09d5) | 1 review round (claude-opus-5-6, approve, pullrequestreview-6552208384); Shaun's own request; +286 −7; `bun run ci` on main: 400 pass; tsc clean |
 | [pr] | Sweep doesn't stop on usage errors or one failed Telegram send | [#35](https://github.com/pepperhorn/mybuddy/pull/35) | 2026-12-29 (1e06fa3) | Opened and merged from the sweep thread; +30 −1; reviewed by DeepSeek V4 Pro (approve); adopted into the ledger 2026-12-30; review gap → S39 |
 | 0026-t5 | ph-orch kit v9: verified Mybuddy relays count as the human's decision (B) | [ph-orch#14](https://github.com/pepperhorn/ph-orch/pull/14) | 2026-12-05 (750d8a4, pepperhorn/ph-orch) | 2 review rounds (r1: a verified approval must lift the merge limits for that PR/head; orch-init still said v8); Shaun requested it, incl. the kit change; +28 −4; kit main: hooks-test 162 pass, context-test 6 PASS. Repos pick it up on their next kit upgrade |
 | 0026-t7 | [quick] The ph-orch merge-approval relay works in dry run | [#34](https://github.com/pepperhorn/mybuddy/pull/34) | 2026-12-05 (142f180) | 1 review round; Shaun chose "Relay ok in dry run"; 81 changed lines, approve; `bun run ci` on main: 389 pass; tsc clean |
@@ -64,6 +64,8 @@ Next ID: 0028
 | S37 | improvement | Read the verifier's home folder from passwd (getent) instead of HOME, closing the absolute-HOME residual; make the relative-HOME test plant a forged log | review of PR #33 r2 (pullrequestreview-6200682730) | S | low | reviewer | high | two-way | new |
 | S38 | wording | Start the kit sentence at template/AGENTS.md:104 with "For that merge only, it lifts …" so scope survives reordering | review of ph-orch#14 r2 (pullrequestreview-6201350436) | S | low | reviewer | low | two-way | new |
 | S39 | fix | Raw node:util flag errors from `gate`/`reconcile` can still stop a sweep; route them through the same usage-error handling as PR #35 | review of PR #35 (non-blocking note) | S | low | reviewer | low | two-way | new |
+| S40 | wording | The green-lights note should also say free-text Telegram approvals aren't counted, so a low number doesn't look complete | review of PR #36 (pullrequestreview-6552208384) | S | low | reviewer | low | two-way | new |
+| S41 | cleanup | The digest.ts comment says there is always room for dry-run decisions after 20 closures; that's false at full row width (same on main before #36) | review of PR #36 (pullrequestreview-6552208384); src/commands/digest.ts | S | low | reviewer | low | two-way | new |
 | S35 | cleanup | The ph-orch human merge path reads the PR twice with no comment saying why; comment or remove the second read | review of PR #31 (pullrequestreview-6200562713, item 2); src/commands/gate.ts | S | low | reviewer | low | two-way | new |
 | S19 | risk | Inbound resolves an alert before the thread send is confirmed, so a failed send cannot be retried with `y` (deny path has the same gap) | PR #10 review r1 (pullrequestreview-6034091749); src/commands/inbound.ts | S | medium | reviewer | high | two-way | needs Shaun |
 | S20 | fix | A button tap that ends with "answer in words" gets the receipt "#id was already handled" although the alert stays open | src/commands/inbound.ts:66-69; review of PR #14 (pullrequestreview-6048190087) | S | low | reviewer | low | two-way | done (PR #21) |
@@ -104,6 +106,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-30 0027 in-review→merged→closed — review r1 approve; squash-merged #36 at a9d09d5 (head 96ea9e8); `bun run ci` on main: 400 pass
 2026-12-30 0027 dispatched→in-review — PR #36 head 96ea9e8, +286 −7, local-ci 400 pass; review r1 to claudeAgent claude-opus-5-6 high (0027-review-r1)
 2026-12-30 0027 proposed→dispatched — Shaun's own request (mobile, 2026-12-29T22:06, verified in the sweep thread): count merge green lights per day; counts as approval to merge once green. Quick lane to codex gpt-6.2-sol high, clientRequestId 0027-impl-r1
 2026-12-30 [pr] #35 adopted as Done (1e06fa3, merged 2026-12-29 from the sweep thread)

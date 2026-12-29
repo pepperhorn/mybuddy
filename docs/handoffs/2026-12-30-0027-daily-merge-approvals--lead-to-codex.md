@@ -6,7 +6,7 @@
 - **Branch:** orch/0027-daily-merge-approvals · **Worktree:** created by T3
 - **PR:** <url once opened>
 - **Base commit:** 1e06fa3
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Shaun asked, in his own words (2026-12-29, verified in the sweep thread): "I'd like you to keep track of how many merge permissions you green light each day." Build a per-day count, by host local date, of the merges Mybuddy green-lit. Shaun can see it in the digest and can list past days on demand. The count comes from what is already on disk (`audit.jsonl` plus `state.alerts`). No new state is needed.
