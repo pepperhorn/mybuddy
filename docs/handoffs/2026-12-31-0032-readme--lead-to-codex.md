@@ -4,7 +4,7 @@
 - **Type:** quick
 - **Ledger:** 0032 · **Spec:** none · **Plan:** none
 - **Branch:** orch/0032-readme · **Worktree:** created by T3
-- **Base commit:** e4ab283 · **PR base:** main
+- **Base commit:** 3cac6c2 · **PR base:** main
 - **Port (if running a server):** none
 - **Lead thread:** given in the brief
 - **Bulletin:** `docs/handoffs/0032-notes.md` on the main branch. Missing means no notes yet
@@ -27,9 +27,9 @@ The repository is now public. Rewrite `README.md` for someone who has never seen
 **`docs/operations.md` takes** "Initial production setup", "Rollout and recovery" with "Recover from a bad marker", "State and audit", and any other long operating detail. The README links to it.
 
 ## Scope
-- **In:** `README.md`, `docs/operations.md`
-- **Out:** code, prompts, `policy.yaml`, tests, a LICENSE file (don't add one or name a license: the owner is choosing), and features that aren't on `main`
-- **Files you own:** `README.md`, `docs/operations.md`, and your own 0032 handoff files
+- **In:** `README.md`, `docs/operations.md`, and in `tests/inbound/prompts.test.ts` only the file that a README check reads
+- **Out:** code, prompts, `policy.yaml`, other tests, a LICENSE file (don't add one or name a license: the owner is choosing), and features that aren't on `main`
+- **Files you own:** `README.md`, `docs/operations.md`, the four README checks in `tests/inbound/prompts.test.ts`, and your own 0032 handoff files
 
 ## Acceptance criteria
 - [ ] AC1: every topic above is in the README, and someone without prior knowledge can follow the quick start as far as a read-only `state status`
@@ -47,6 +47,7 @@ grep -nE '[0-9a-f]{8}-[0-9a-f]{4}-|\.ts\.net|Shaun' README.md docs/operations.md
 AC2: run each read-only command you document with `MYBUDDY_STATE_DIR=$(mktemp -d)`. Never send a Telegram message, register a webhook or touch the live state in `~/.local/state/mybuddy`.
 
 ## Known gotchas / decisions already made
+- Four tests in `tests/inbound/prompts.test.ts` read `README.md`. Two check setup and marker recovery, which move: point those at `docs/operations.md`. Two check `## Limits`: keep that heading in the README. Don't loosen any assertion.
 - `buddy` has no help command. Each command prints one JSON object with a numeric `exit`.
 - Mybuddy runs live from the main checkout, so work only in your worktree.
 - The Telegram variables come from the environment. Name the variables, never a value.
