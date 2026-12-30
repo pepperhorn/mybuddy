@@ -67,7 +67,7 @@ test("the log parser accepts every outcome documented in the sweep prompt", asyn
 });
 
 test("inbound setup restricts access for the optional header filter and follows the prompt", async () => {
-  const readme = await Bun.file(join(import.meta.dir, "../../README.md")).text();
+  const readme = await Bun.file(join(import.meta.dir, "../../docs/operations.md")).text();
   expect(readme).toMatch(/filter value in the task definition\.\s+If you add this filter, restrict access to the task\./);
   expect(readme).toContain("run every command from there. Read and follow prompts/inbound.md.\n");
 });
@@ -144,7 +144,7 @@ test("the runbook documents the limits of automatic merge markers", async () => 
 
 test("the runbook orders marker recovery and the sweep forbids the operator command", async () => {
   const sweep = await prompt("sweep.md");
-  const readme = await Bun.file(join(import.meta.dir, "../../README.md")).text();
+  const readme = await Bun.file(join(import.meta.dir, "../../docs/operations.md")).text();
   expect(sweep).toMatch(/Never run[\s\S]*`buddy reconcile --thread <id> --skip-to <n>`/);
   expect(readme).toMatch(/### Recover from a bad marker[\s\S]*audit\.jsonl[\s\S]*Decide[\s\S]*buddy reconcile --thread <id> --skip-to <n>[\s\S]*\/resume/);
 });
