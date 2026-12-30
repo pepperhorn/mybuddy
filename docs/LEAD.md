@@ -28,7 +28,7 @@ Everything else is a task, however small: a one-line fix, a refactor, a dependen
 | perf | codex | latest:astra | {"reasoningEffort": "high"} |
 | review (default for OpenAI work) | claudeAgent | latest:opus | {"effort": "high"} |
 | review (default for Anthropic work) | codex | latest:sol | {"reasoningEffort": "high"} |
-| extra review (optional) |  |  | {} |
+| extra review (optional) | claudeAgent_alibaba | deepseek-v4-pro-0813 | {} |
 
 Use the task's `Kind` to pick the row. `impl` uses `implement (default)` and a missing `Kind` means `impl`. An explicit `Route` overrides `Kind`, including the existing `implement (default)` and `implement (alt)` names.
 

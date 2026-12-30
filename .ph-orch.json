@@ -50,8 +50,8 @@
   "PERF_PROVIDER": "codex",
   "PERF_MODEL": "latest:astra",
   "PERF_OPTIONS": "{\"reasoningEffort\": \"high\"}",
-  "EXTRA_REVIEW_PROVIDER": "",
-  "EXTRA_REVIEW_MODEL": "",
+  "EXTRA_REVIEW_PROVIDER": "claudeAgent_alibaba",
+  "EXTRA_REVIEW_MODEL": "deepseek-v4-pro-0813",
   "EXTRA_REVIEW_OPTIONS": "{}",
   "context": {
     "profile": {
