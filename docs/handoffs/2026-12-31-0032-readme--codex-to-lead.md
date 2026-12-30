@@ -40,7 +40,7 @@ None.
 ## Return
 
 - **Outcome** Done
-- **PR** Draft URL in the return message after creation
+- **PR** [Draft #41](https://github.com/pepperhorn/mybuddy/pull/41)
 - **Commits** `3cac6c2..63d7208` through the document and test changes
 - **Self-check: 3 found and fixed** — clarified successful dry-run command output,
   the verifier's state directory, and the format of the reconciliation marker list.
@@ -108,8 +108,40 @@ setup script. The claim that every tap which can no longer act gets an
 already-handled receipt now also covers the stale-button receipt. The
 claim that ordinary confirmations always send now describes the actual
 behavior, which bypasses urgent-message deduplication and still allows a
-delivery failure. The final-line edit now specifies that it needs saved
-closure text.
+delivery failure. Closing a new individual alert with buttons uses two
+successive Telegram edits.
+
+### Round 1
+
+Compared the old README at `3cac6c2` sentence by sentence with the revised
+README and operations guide. The section map above still applies.
+
+| Finding | Change and evidence |
+| --- | --- |
+| R1a-1 | Added “What it is not.” Permission prompts go to the owner in T3, parents supervise their children, and review and CI remain the repository's responsibility. The sweep rules in `prompts/sweep.md` exclude child threads and leave permission prompts to the owner. |
+| R1a-2 | Restored the thread destination of the merge note, the boundary between the sweep's T3 request check and the CLI's stored-ID check, and the scope of the digest's closure list. Checked `prompts/sweep.md`, `src/commands/inbound.ts`, `src/commands/alert.ts`, and `src/commands/digest.ts`. |
+| R1a-3 | Documented button removal before the footer edit, and `edited: false` after a skipped or failed edit. Checked `appendAlertFooter` in `src/telegram/client.ts` and the edit result in `src/commands/alert.ts`. Existing Telegram tests cover the two edits, a failed footer edit, and a digest that excludes owner resolutions. |
+| R1a-4 | Named `prompts/sweep.md` and `prompts/inbound.md` as the files with the deployment's `inf run` prefix. |
+| R1a-5 | Defined T3 Code threads in the introduction and top-level threads in the scope passage. |
+| R1a-6 | Included successful dry-run merge previews in the explanation of exit `0`, as returned by `src/commands/gate.ts`. |
+| R1a-7 | The lead owns the docs index. |
+
+The sentence audit also restored the thumbs-up receipt and made explicit
+that a verified Telegram approval goes through the action's gate. The
+`--owner-only` instruction now names it as a flag to add to a notification,
+which also needs its alert arguments. The other changes in meaning are the
+temporary state in the quick start, the generic production project
+placeholder and owner label, and the corrections above for the fallback
+design, receipts, confirmation delivery, and alert edits. The post verifier
+and Limits sections match the old README word for word.
+
+On the round 1 candidate, temporary-state checks for `state status`,
+`state check-position`, and `approvals --days 1` returned exit `0`. All
+10 relative links and image paths resolved, and the identifier scan passed.
+The fixture with the original test paths still failed exactly the two moved
+assertions. The prompt and Telegram suites passed 96 tests on the candidate.
+Local CI passed all 425 tests with clean TypeScript checks. Production
+setup evidence remains limited to the repository's code and prompts.
 
 ### Decisions made
 
@@ -129,7 +161,7 @@ guide tells operators where to set it on their task host.
 
 ### Follow-ups
 
-Draft review and merge remain with the lead. Production setup has its own
+The next review and merge remain with the lead. Production setup has its own
 registration readback and owner round trip.
 
 ### For GBrain (lead to promote)

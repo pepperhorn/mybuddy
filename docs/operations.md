@@ -10,9 +10,9 @@ listener. Confirm which environment you intend to configure before handling
 credentials. Use your Infisical project with the `prod` environment. The
 examples use `/claude-telegram` as the secret path. Store `TELEGRAM_BOT_TOKEN`
 and `MYBUDDY_WEBHOOK_SECRET` there. Substitute your project ID in the commands
-and set the `inf run` prefix in both prompts on your task host to match
-your deployment. Keep credentials, the webhook URL, and raw updates out
-of logs, chat, and source control.
+and set the `inf run` prefix in `prompts/sweep.md` and `prompts/inbound.md`
+on your task host to match your deployment. Keep credentials, the webhook
+URL, and raw updates out of logs, chat, and source control.
 
 T3 runs each scheduled task in its own worktree. In both prompts below,
 replace `<absolute path>` with the full path to the main Mybuddy checkout
@@ -112,15 +112,15 @@ on the task host so both tasks use the current policy and prompts.
 
 Tap **Approve** or **Decline** on an individual alert. Approve appears
 when the alert has an action to approve or a recommendation to send.
-The bot replies to the tapped alert with a receipt before the result.
+The bot replies to the tapped alert with a 👍 receipt before the result.
 The receipt can say the alert was already handled or the button is stale.
 Quiet-hours batches, reminders, digests, status messages, and plain
 notices have no buttons. Send 👍 or 👎 as a reply to the message. Telegram
 reactions do nothing.
 
-Use `buddy notify --owner-only` for tasks only the owner can do. These alerts
-have no buttons and need no reply. Mybuddy does not relay replies to them
-or send reminders for them.
+Add `--owner-only` to a `buddy notify` alert for tasks only the owner can
+do. These alerts have no buttons and need no reply. Mybuddy does not relay
+replies to them or send reminders for them.
 
 Identical `buddy notify --text` messages starting with `Urgent:` are skipped
 for 60 minutes after delivery. The next send reports the repeat count if
@@ -129,7 +129,7 @@ still works while paused or when supervisor state is unavailable.
 
 | Reply | Effect |
 | --- | --- |
-| `y`, 👍, `approve`, `merge` | Reply to the original alert message to prove which action you are approving. For a thread attention alert, this sends its saved recommendation to the thread. A question approval sends the recommendation shown in the alert, up to 1,500 characters. If a question has no saved answer, reply with the answer in words. If a thread attention alert has no recommendation to send, reply with the text you want sent. |
+| `y`, 👍, `approve`, `merge` | Reply to the original alert message to prove which action you are approving. A verified reply approves the proposed action if the gate permits it. For a thread attention alert, this sends its saved recommendation to the thread. A question approval sends the recommendation shown in the alert, up to 1,500 characters. If a question has no saved answer, reply with the answer in words. If a thread attention alert has no recommendation to send, reply with the text you want sent. |
 | `n`, 👎, `deny` | Resolve the alert. Mybuddy tells the thread the owner declined a proposed action. A thread attention alert is dismissed without a thread message. |
 | `snooze 2h`, `snooze 30m` | Defer the alert. |
 | Other non-command text tied to a thread alert | Relay it to the thread. A verified reply resets the action cap. A hand-typed ID can relay without resetting it. |
@@ -142,8 +142,9 @@ reply to the batch with the alert ID before the response, such as `#a123 y`.
 For a relay, denial, or snooze, you can send the ID and response as a
 standalone message, such as `#a123 n`.
 The Approve and Decline buttons use the same alert proof as a reply to
-the original message. Relays name the alert ID and title. A go-ahead also names the ask and
-recommendation. The marker's audit entry records the exact decision text.
+the original message. Relays name the alert ID and title. A go-ahead also
+names the ask and recommendation. The marker's audit entry records the
+exact decision text.
 
 ### Alerts handled in T3
 
@@ -163,24 +164,28 @@ The command verifies PR state or head with GitHub for `merged`, `closed`, and
 and `merged` or `closed` only. The command checks the alert's stored project
 against the exclusions and still verifies the PR with GitHub.
 For `answered`, `--request` must match the alert's stored request ID.
-The sweep lists pending T3 requests first. The CLI compares the supplied ID
-with the alert record. The command records the reason and time in state
-and adds one audit entry per closure. Thread activity and the action cap
-stay as they were. Closures run in dry run. Pausing stops them.
+The sweep checks T3 for pending requests first. The CLI checks the
+`answered` reason solely by comparing the supplied ID with the alert
+record. The command records the reason and time in state and adds a
+closure audit entry. Thread activity and the action cap stay as they were.
+Closures run in dry run. Pausing stops them.
 
-Closure adds a timestamped final line to individual alerts with saved
-closure text and removes their buttons in the same edit. The time uses
-the quiet-hours timezone if set, or the host timezone otherwise. Older alerts with buttons only lose their
-keyboard. Held alerts and quiet-hours batches are resolved without an edit.
-An unedited message is reported as `edited: false`, whether it was skipped
-or the edit failed. In either case the alert stays resolved.
+For new individual alerts with buttons, Mybuddy first removes the buttons
+and then edits the original message to add a timestamped final line. The
+time uses the quiet-hours timezone if set, or the host timezone otherwise.
+Older alerts with buttons only lose their keyboard. Held alerts and
+quiet-hours batches are resolved without an edit. Mybuddy reports
+`edited: false` when it skips the edit or an edit step fails. The alert
+stays resolved, and the buttons may already be gone.
 Resolved alerts no longer get reminders or appear as open in
 `/status`. Taps and replies follow the existing resolved-alert handling.
 
-The digest lists sweep closures since the previous digest, with the alert ID,
-project, title, reason, and whether the Telegram message was edited. Older audit
-entries may show an unknown edit status. The digest shows up to 20
-closures, followed by a count of any remaining closures.
+The digest's closure list is limited to sweep closures since the previous
+digest. Each row gives the alert ID, project, title, reason, and whether the
+Telegram message was edited. Older audit entries may show an unknown edit
+status. The digest shows up to 20 closures, followed by a count of any
+remaining closures. Look up decisions made by owner reply or tap in the
+audit log.
 
 ## State and audit
 

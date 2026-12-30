@@ -2,12 +2,19 @@
 
 # Mybuddy
 
-Mybuddy is a supervisor for T3 Code. It checks top-level threads for work
-that needs attention and asks the owner on Telegram when a decision needs
+Mybuddy is a supervisor for T3 Code, which runs coding agents in
+conversations called threads. It checks top-level threads for work that
+needs attention and asks the owner on Telegram when a decision needs
 them. The owner can approve work, answer a pending question, approve a PR
 merge, decline an action, snooze an alert, or send an instruction back to a
-thread. T3 permission prompts belong in T3, and parent threads supervise
-their own children.
+thread.
+
+## What it is not
+
+A T3 permission prompt still needs the owner to respond in T3. Mybuddy
+supervises only top-level threads, which have no parent. Parent threads
+supervise their own children. Code review and CI remain the repository's
+responsibility.
 
 ## How it works
 
@@ -113,7 +120,8 @@ for commands that send messages or change state.
 | `buddy-verify` | Check a post's decision against the audit log using the wrapper below. |
 
 Each `buddy` invocation prints one JSON object to stdout with a numeric
-`exit` field. `0` means the command completed, including a dry-run answer or go-ahead.
+`exit` field. `0` means the command completed, including when a gate records
+that it would answer a question, approve work, or merge a PR in dry run.
 `1` means an error and `2` means a refusal. Check the action-specific fields
 before acting on a result.
 The process exit code matches the JSON when run directly. With `inf run`,
@@ -131,10 +139,10 @@ line limit, no denied paths, and no unresolved review threads. A PR with
 zero checks needs owner approval.
 
 For a repository Mybuddy can merge, a verified owner merge still requires
-the original head of an open and ready PR targeting the default branch, no failing
-or pending checks, and an unpaused supervisor. Mybuddy posts a marked note
-after a confirmed merge. GitHub repository settings control head-branch
-cleanup.
+the original head of an open and ready PR targeting the default branch, no
+failing or pending checks, and an unpaused supervisor. Mybuddy posts a
+marked note in the thread after a confirmed merge. GitHub repository
+settings control head-branch cleanup.
 
 ## Verifying a Mybuddy post
 
