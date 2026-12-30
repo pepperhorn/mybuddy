@@ -90,7 +90,7 @@ The repo docs are the source of truth for this project. Only the lead reads and 
 
 ## Mybuddy project rules (outside the managed block)
 
-These replace §5a "Suggesting isn't doing" and narrow "Merge without asking" for this repo.
+These replace "Suggesting isn't doing" and narrow "Merge without asking" in `docs/LEAD.md` for this repo.
 
   - **Risk.** `low`: docs, prompt wording, tests, message text, or a fix that cannot change who or what gets approved, merged, answered, or alerted. `med`: a behaviour change outside the approval path, a new command, or a new state field that old files still load with. `high`: the approval or proof path (gates, alert codes, owner checks), secrets, CI or infra, dependencies or stack, architecture or public API, a state change old files cannot load with, anything that costs money, or anything that changes another project or production.
   - **Way.** `two-way`: reverting the PR puts everything back. `one-way`: something a revert does not undo, such as a sent message, deleted data or branches, a state migration, a setting registered with an outside service, or a merge in another repo.
