@@ -11,7 +11,7 @@ Next ID: 0032
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0031 | [quick] `buddy log` flag errors are `Usage:` errors; README names the passwd home; worst-case digest length test (S42, S43, S44) | dispatched | child 0031-impl-r1 | codex/gpt-6.2-sol high | orch/0031-review-followups | — | created by T3 | 0031-impl-r1 | — | — | docs/handoffs/2026-12-30-0031-review-followups--lead-to-codex.md | 2026-12-30 |
+| 0031 | [quick] `buddy log` flag errors are `Usage:` errors; README names the passwd home; worst-case digest length test (S42, S43, S44) | in-review | review 0031-review-r1 | codex/gpt-6.2-sol high | orch/0031-review-followups | [#40](https://github.com/pepperhorn/mybuddy/pull/40) | /home/shaun/.t3/worktrees/mybuddy/t3-20ad0c18-af91a14eea93e884 | 0031-impl-r1, 0031-review-r1 | — | — | docs/handoffs/2026-12-30-0031-review-followups--lead-to-codex.md | 2026-12-30 |
 
 ## Done / closed
 
@@ -113,6 +113,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-30 0031 dispatched→in-review — PR #40 head d30b014, local-ci 425 pass; review r1 claude-opus-5-6 high (0031-review-r1)
 2026-12-30 0031 proposed→dispatched — self-started under Mybuddy rules (low, two-way): S42, S43, S44 from the 0028–0030 reviews; codex gpt-6.2-sol high (0031-impl-r1)
 2026-12-30 0030 in-review→merged→closed — approve; squash-merged #38 at 386144b (head 99b7a76); `bun run ci` on main: 416 pass
 2026-12-30 0028 in-review→merged→closed — approve; squash-merged #39 at 28da245 (head cf22462)
