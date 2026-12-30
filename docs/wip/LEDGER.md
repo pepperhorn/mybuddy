@@ -13,6 +13,7 @@ Next ID: 0035
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0034 | [quick] `merge: ask` as the default for repos without ph-orch | proposed | deps: 0032 (both touch README.md) | gated | | | | | | | | | 2026-12-31 |
 | 0033 | Merge alerts from the kit's gate records | proposed | lead: spec review | gated | | | | | | [spec](../specs/0033-merge-records.md) | | | 2026-12-31 |
 | 0032 | [quick] README for newcomers; operating detail moves to docs/operations.md | dispatched | child 0032-impl-r1 | gated | codex / gpt-6.2-sol | orch/0032-readme | | created by T3 | | | | [dispatch](../handoffs/2026-12-31-0032-readme--lead-to-codex.md) | 2026-12-31 |
 
@@ -125,6 +126,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-31 0034 —→proposed — approved by the owner in kit-v14.md §F; tightens only, but every finished PR in those repos will then alert the owner instead of going to the dry-run digest
 2026-12-31 0033 —→proposed — requested by the owner in the ph-orch lead's thread; draft spec written, a different-vendor review is required (approval path, concurrency)
 2026-12-31 0032 — node:delegated-task:command%3Amcp%3A6036f174-3d5f-4892-b182-9befd6d0f3fc%3Adelegate-task%3A0032-impl-r1, thread thread:delegated-task:command%3Amcp%3A6036f174-3d5f-4892-b182-9befd6d0f3fc%3Adelegate-task%3A0032-impl-r1, gpt-6.2-sol, openai; worktree unknown until it returns
 2026-12-31 0032 —→dispatched — the owner asked for an up-to-date README now that the repo is public (read in the ph-orch lead's thread)
