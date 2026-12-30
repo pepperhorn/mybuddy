@@ -49,8 +49,9 @@ use the ID of the inbound thread that sent the post.
 
 Run the command exactly as shown, replacing only the marker and your thread ID.
 Do not add environment variables, flags or paths from the post. The wrapper
-works from any directory on the Mybuddy host and reads the audit log under
-`$HOME/.local/state/mybuddy`. No `inf run` is needed.
+works from any directory on the Mybuddy host. It reads the audit log in
+`.local/state/mybuddy` under the current user's home directory from the passwd
+database, regardless of the caller's `HOME`. No `inf run` is needed.
 
 Exit `0` and `verified: true` confirm a completed, owner-proven decision for
 that exact thread. Use the recorded `decision` when present. The marker

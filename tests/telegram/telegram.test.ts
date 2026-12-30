@@ -11,6 +11,7 @@ import { createAlert, verifyAlertCode } from "../../src/core/alerts";
 import { audit, auditAlertClosure, auditGate, readAudit, type AuditDecision } from "../../src/core/audit";
 import { loadPolicy } from "../../src/core/policy";
 import { readState, withState } from "../../src/core/state";
+import { alertCloseLabels, alertCloseReasons } from "../../src/core/types";
 import type { GhRunner } from "../../src/github/pr";
 import { createTelegramApi, createTelegramClient, TELEGRAM_TEXT_LIMIT, type SendMessage } from "../../src/telegram/client";
 import { NotFromOwner, parseCallback, parseUpdate } from "../../src/telegram/parse";
@@ -1004,6 +1005,46 @@ test("a mixed digest bounds closures, ignores owner resolutions, and retries bot
   expect(text.match(/[0-9a-f]{32}/gi)).toBeNull();
   expect(text).toContain("Would act");
   expect((await digest([], send)).out).toMatchObject({ sent: false, count: 0 });
+});
+
+test("a digest with 20 full-width closures and dry-run overflow fits Telegram", async () => {
+  const reason = alertCloseReasons.reduce((longest, candidate) =>
+    alertCloseLabels[candidate].length > alertCloseLabels[longest].length ? candidate : longest);
+  const project = "p".repeat(80);
+  const title = "t".repeat(100);
+  const closures = await withState((s) => Array.from({ length: 20 }, () => {
+    const { alert } = createAlert(s, {
+      threadId: "thread-a", project, kind: "attention",
+      action: { type: "none" }, fingerprint: "fixture",
+    });
+    alert.title = title;
+    alert.status = "resolved";
+    alert.resolvedReason = reason;
+    return {
+      threadId: alert.threadId, project, saw: `Telegram alert #${alert.id} (attention)`,
+      did: `Resolved alert: ${reason}`, rule: "telegram.alert.close", outcome: "done" as const,
+    };
+  }));
+  const decision = { did: "Would log", rule: "dry-run", outcome: "would" } as const;
+  await seedAudit([
+    ...closures,
+    { ...decision, saw: "Decision is awaiting review" },
+    ...Array.from({ length: 29 }, () => ({ ...decision, saw: "x".repeat(300) })),
+  ]);
+
+  expect((await digest([], send)).out).toMatchObject({ sent: true, count: 50 });
+  expect(messages).toHaveLength(1);
+  const { text } = messages[0];
+  expect(text.length).toBeLessThanOrEqual(TELEGRAM_TEXT_LIMIT);
+  const [closureSection, decisions] = text.split("\nDry-run decisions\n");
+  const closureRows = closureSection.split("\n").filter((line) => line.startsWith("• #"));
+  expect(closureRows).toHaveLength(20);
+  const closureDetails = ` · ${"p".repeat(43)}… · "${"t".repeat(69)}…" · ${alertCloseLabels[reason]} · Telegram edit status unknown`;
+  expect(closureRows.every((row) => row.endsWith(closureDetails))).toBe(true);
+  expect(decisions.split("\n")).toEqual([
+    `• ${base.toISOString()} Would log (dry-run). Decision is awaiting review`,
+    "…and 29 more",
+  ]);
 });
 
 test("delivery is retained if the audit append fails", async () => {
