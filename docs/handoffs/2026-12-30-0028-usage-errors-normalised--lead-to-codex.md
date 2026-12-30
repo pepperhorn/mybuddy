@@ -36,3 +36,7 @@ Don't touch gate.ts, prompts or the sweep wording.
 ```bash
 bun run ci
 ```
+
+## Receiver ack
+
+I’ll prefix malformed flag errors from the shared parser and invalid reconcile positions with `Usage:` and preserve the diagnostic detail. I’ll exercise the gate and reconcile CLI entry points with temporary home and state directories and verify that malformed reconcile input writes no state and sends nothing.
