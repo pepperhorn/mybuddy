@@ -58,3 +58,5 @@ None.
 
 ---
 ## Receiver ack
+
+I will rewrite the README for first-time readers, move the operating procedures into `docs/operations.md`, and update the two tests that read those procedures. I will verify the documented commands against fresh temporary state and check the public text for private identifiers.
