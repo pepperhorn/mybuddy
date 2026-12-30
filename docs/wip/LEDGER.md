@@ -13,7 +13,7 @@ Next ID: 0033
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0032 | [quick] README for newcomers; operating detail moves to docs/operations.md | dispatched | lead: delegate | gated | codex / gpt-6.2-sol | orch/0032-readme | | created by T3 | | | | [dispatch](../handoffs/2026-12-31-0032-readme--lead-to-codex.md) | 2026-12-31 |
+| 0032 | [quick] README for newcomers; operating detail moves to docs/operations.md | dispatched | child 0032-impl-r1 | gated | codex / gpt-6.2-sol | orch/0032-readme | | created by T3 | | | | [dispatch](../handoffs/2026-12-31-0032-readme--lead-to-codex.md) | 2026-12-31 |
 
 ## Done / closed
 
@@ -124,6 +124,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-31 0032 — node:delegated-task:command%3Amcp%3A6036f174-3d5f-4892-b182-9befd6d0f3fc%3Adelegate-task%3A0032-impl-r1, thread thread:delegated-task:command%3Amcp%3A6036f174-3d5f-4892-b182-9befd6d0f3fc%3Adelegate-task%3A0032-impl-r1, gpt-6.2-sol, openai; worktree unknown until it returns
 2026-12-31 0032 —→dispatched — the owner asked for an up-to-date README now that the repo is public (read in the ph-orch lead's thread)
 2026-12-30 0031 in-review→merged→closed — approve; squash-merged #40 at b3293f8 (head d30b014); `bun run ci` on main: 425 pass
 2026-12-30 0031 dispatched→in-review — PR #40 head d30b014, local-ci 425 pass; review r1 claude-opus-5-6 high (0031-review-r1)
