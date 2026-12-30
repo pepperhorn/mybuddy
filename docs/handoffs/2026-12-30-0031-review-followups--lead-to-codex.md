@@ -5,7 +5,7 @@
 - **Ledger:** 0031 (S42, S43, S44) · **Spec:** none · **Plan:** none
 - **Branch:** orch/0031-review-followups · **Worktree:** created by T3
 - **Base commit:** 386144b
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Three small follow-ups from the reviews:

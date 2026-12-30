@@ -11,12 +11,12 @@ Next ID: 0032
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0031 | [quick] `buddy log` flag errors are `Usage:` errors; README names the passwd home; worst-case digest length test (S42, S43, S44) | in-review | review 0031-review-r1 | codex/gpt-6.2-sol high | orch/0031-review-followups | [#40](https://github.com/pepperhorn/mybuddy/pull/40) | /home/shaun/.t3/worktrees/mybuddy/t3-20ad0c18-af91a14eea93e884 | 0031-impl-r1, 0031-review-r1 | — | — | docs/handoffs/2026-12-30-0031-review-followups--lead-to-codex.md | 2026-12-30 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0031 | [quick] `buddy log` flag errors are `Usage:` errors; README names the passwd home; worst-case digest length test (S42, S43, S44) | [#40](https://github.com/pepperhorn/mybuddy/pull/40) | 2026-12-30 (b3293f8) | 1 review round (claude-opus-5-6, approve, pullrequestreview-6554998875); self-started (low, two-way); `bun run ci` on main: 425 pass; tsc clean |
 | 0030 | [quick] buddy-verify reads home from passwd, not HOME (S37) | [#38](https://github.com/pepperhorn/mybuddy/pull/38) | 2026-12-30 (386144b) | 1 review round (claude-opus-5-6, approve, pullrequestreview-6554898543); high risk, Shaun approved ("3 ok"); +117 −28; forged absolute HOME: verified:true on base, false on head; new residual recorded in spec 0026 (caller's own mount namespace); `bun run ci` on main: 416 pass; tsc clean |
 | 0028 | [quick] Flag errors from gate/reconcile are `Usage:` errors (S39) | [#39](https://github.com/pepperhorn/mybuddy/pull/39) | 2026-12-30 (28da245) | 1 review round (claude-opus-5-6, approve, pullrequestreview-6554885712); Shaun's request; +101 −9; `bun run ci` on main passed |
 | 0029 | [quick] Green-lights note names free-text Telegram replies; digest comment fixed (S40, S41) | [#37](https://github.com/pepperhorn/mybuddy/pull/37) | 2026-12-30 (9a2b3ff) | 1 review round (claude-opus-5-6, approve, pullrequestreview-6554882134); Shaun's request; +62 −4; `bun run ci` on main: 400 pass |
@@ -70,9 +70,10 @@ Next ID: 0032
 | S39 | fix | Raw node:util flag errors from `gate`/`reconcile` can still stop a sweep; route them through the same usage-error handling as PR #35 | review of PR #35 (non-blocking note) | S | low | reviewer | low | two-way | done (0028 merged) |
 | S40 | wording | The green-lights note should also say free-text Telegram approvals aren't counted, so a low number doesn't look complete | review of PR #36 (pullrequestreview-6552208384) | S | low | reviewer | low | two-way | done (0029 merged) |
 | S41 | cleanup | The digest.ts comment says there is always room for dry-run decisions after 20 closures; that's false at full row width (same on main before #36) | review of PR #36 (pullrequestreview-6552208384); src/commands/digest.ts | S | low | reviewer | low | two-way | done (0029 merged) |
-| S42 | fix | `buddy log` parses its own flags and throws unprefixed errors (src/commands/log.ts:15-20); the sweep runs it (prompts/sweep.md:234), so a bad call still stops a sweep | review of PR #39 (pullrequestreview-6554885712) | S | low | reviewer | low | two-way | accepted → 0031 |
-| S43 | docs | README.md:53 says buddy-verify reads `$HOME`; since #38 it uses the passwd home | review of PR #38 (pullrequestreview-6554898543) | S | low | reviewer | low | two-way | accepted → 0031 |
-| S44 | test | Digest length test with 20 full-width closure rows and the longest close label; only ~50 chars spare (4,046/4,096) | review of PR #37 (pullrequestreview-6554882134) | S | low | reviewer | low | two-way | accepted → 0031 |
+| S42 | fix | `buddy log` parses its own flags and throws unprefixed errors (src/commands/log.ts:15-20); the sweep runs it (prompts/sweep.md:234), so a bad call still stops a sweep | review of PR #39 (pullrequestreview-6554885712) | S | low | reviewer | low | two-way | done (0031 merged) |
+| S43 | docs | README.md:53 says buddy-verify reads `$HOME`; since #38 it uses the passwd home | review of PR #38 (pullrequestreview-6554898543) | S | low | reviewer | low | two-way | done (0031 merged) |
+| S44 | test | Digest length test with 20 full-width closure rows and the longest close label; only ~50 chars spare (4,046/4,096) | review of PR #37 (pullrequestreview-6554882134) | S | low | reviewer | low | two-way | done (0031 merged) |
+| S45 | test | No digest test covers the loop that drops rows to fit the `…and N more` line (src/commands/digest.ts:91); disabling it leaves all digest tests green (predates #40) | review of PR #40 (pullrequestreview-6554998875) | S | low | reviewer | low | two-way | new |
 | S35 | cleanup | The ph-orch human merge path reads the PR twice with no comment saying why; comment or remove the second read | review of PR #31 (pullrequestreview-6200562713, item 2); src/commands/gate.ts | S | low | reviewer | low | two-way | new |
 | S19 | risk | Inbound resolves an alert before the thread send is confirmed, so a failed send cannot be retried with `y` (deny path has the same gap) | PR #10 review r1 (pullrequestreview-6034091749); src/commands/inbound.ts | S | medium | reviewer | high | two-way | needs Shaun |
 | S20 | fix | A button tap that ends with "answer in words" gets the receipt "#id was already handled" although the alert stays open | src/commands/inbound.ts:66-69; review of PR #14 (pullrequestreview-6048190087) | S | low | reviewer | low | two-way | done (PR #21) |
@@ -113,6 +114,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-30 0031 in-review→merged→closed — approve; squash-merged #40 at b3293f8 (head d30b014); `bun run ci` on main: 425 pass
 2026-12-30 0031 dispatched→in-review — PR #40 head d30b014, local-ci 425 pass; review r1 claude-opus-5-6 high (0031-review-r1)
 2026-12-30 0031 proposed→dispatched — self-started under Mybuddy rules (low, two-way): S42, S43, S44 from the 0028–0030 reviews; codex gpt-6.2-sol high (0031-impl-r1)
 2026-12-30 0030 in-review→merged→closed — approve; squash-merged #38 at 386144b (head 99b7a76); `bun run ci` on main: 416 pass
