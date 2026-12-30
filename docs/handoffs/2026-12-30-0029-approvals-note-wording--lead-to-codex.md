@@ -30,3 +30,7 @@ Two small fixes from the PR #36 review (pullrequestreview-6552208384):
 ```bash
 bun run ci
 ```
+
+## Receiver ack
+
+I’ll update the shared green-lights note to name both exclusions, assert the wording in the approvals command and digest tests, and correct the digest comment about available space. I’ll run CI with temporary state and a temporary home. No open questions.
