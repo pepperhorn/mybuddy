@@ -95,7 +95,7 @@ test("counts each qualifying policy head and owner alert on its first local day"
   });
   expect(result.out.days.every((day: { date: string; total: number }) =>
     [localDay(0), localDay(-1)].includes(day.date) || day.total === 0)).toBe(true);
-  expect(result.out.note).toBe("Merges approved directly in a T3 thread aren't counted.");
+  expect(result.out.note).toBe("Excludes merges approved directly in T3 threads or by free-text Telegram replies.");
 });
 
 test("lists the requested number of days, newest first, including empty days", () => {

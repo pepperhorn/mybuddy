@@ -715,7 +715,7 @@ test("digest includes only new would entries and retains the cursor on failed se
   expect(messages).toHaveLength(1);
   expect(messages[0].text).toContain("Would approve");
   expect(messages[0].text).toContain("Merge green lights — today so far: 2 (1 by policy, 1 approved by you); yesterday: 0");
-  expect(messages[0].text).toContain("Merges approved directly in a T3 thread aren't counted.");
+  expect(messages[0].text).toContain("Excludes merges approved directly in T3 threads or by free-text Telegram replies.");
   await audit({ ...entry, did: "Would answer" });
   await digest([], send);
   expect(messages).toHaveLength(2);
