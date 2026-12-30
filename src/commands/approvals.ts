@@ -4,7 +4,7 @@ import { readState } from "../core/state";
 import type { AuditEntry, State } from "../core/types";
 import { parseFlags } from "../gate/args";
 
-export const approvalsNote = "Merges approved directly in a T3 thread aren't counted.";
+export const approvalsNote = "Excludes merges approved directly in T3 threads or by free-text Telegram replies.";
 
 function localDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");

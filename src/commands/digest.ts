@@ -45,7 +45,7 @@ function sweepClosures(audit: AuditEntry[], start: number, s: State) {
     const result = edits.get(entry.id);
     const edited = result?.id === id ? result.edited : entry.alertClosure?.edited;
     const edit = edited === undefined ? "edit status unknown" : edited ? "edited" : "not edited";
-    // Leave room for dry-run decisions even with twenty closure rows.
+    // Cap closure row widths. Dry-run decisions use whatever space is left.
     const project = singleLine(safeText(alert.project, s), 44);
     const name = singleLine(safeText(title, s), 70);
     lines.push(`• #${id} · ${project} · "${name}" · ${alertCloseLabels[alert.resolvedReason]} · Telegram ${edit}`);
