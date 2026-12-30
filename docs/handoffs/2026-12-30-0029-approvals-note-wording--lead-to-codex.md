@@ -5,7 +5,7 @@
 - **Ledger:** 0029 (suggestions S40, S41) · **Spec:** none · **Plan:** none
 - **Branch:** orch/0029-approvals-note-wording · **Worktree:** created by T3
 - **Base commit:** 56c6652
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 Two small fixes from the PR #36 review (pullrequestreview-6552208384):

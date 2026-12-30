@@ -5,7 +5,7 @@
 - **Ledger:** 0028 (suggestion S39) · **Spec:** none · **Plan:** none
 - **Branch:** orch/0028-usage-errors-normalised · **Worktree:** created by T3
 - **Base commit:** 56c6652
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 PR #35 taught the sweep (`prompts/sweep.md`) that an error starting with `Usage:` means nothing ran, so the sweep doesn't stop for it. Two cases still slip past:

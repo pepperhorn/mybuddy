@@ -5,7 +5,7 @@
 - **Ledger:** 0030 (suggestion S37; high risk, Shaun approved 2026-12-30) · **Spec:** docs/specs/0026-relay-trust.md (fix B)
 - **Branch:** orch/0030-verify-home-from-passwd · **Worktree:** created by T3
 - **Base commit:** 56c6652
-- **Status:** open
+- **Status:** closed
 
 ## Goal
 `bin/buddy-verify` is how a lead checks that a `[mybuddy #<id>]` relay really came from Mybuddy. It currently passes the caller's `HOME` through, and the state folder resolves from it. A caller that sets an absolute `HOME` pointing at a forged `audit.jsonl` can make the check pass; this was the accepted residual from 0026-t6 (PR #33). Close that gap: the wrapper must find the state folder from the current user's passwd entry (`getent passwd "$(id -u)"`, field 6) and ignore `HOME` entirely. If the passwd lookup fails or gives a relative path, fail closed with a clear error.

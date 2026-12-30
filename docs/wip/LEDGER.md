@@ -5,20 +5,21 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0031
+Next ID: 0032
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0028 | [quick] Flag errors from gate/reconcile are `Usage:` errors (S39) | in-review | review 0028-review-r1 | codex/gpt-6.2-sol high | orch/0028-usage-errors-normalised | [#39](https://github.com/pepperhorn/mybuddy/pull/39) | /home/shaun/.t3/worktrees/mybuddy/t3-290ab9b7-46706f3999a84d7a | 0028-impl-r1, 0028-review-r1 | — | — | docs/handoffs/2026-12-30-0028-usage-errors-normalised--lead-to-codex.md | 2026-12-30 |
-| 0029 | [quick] Green-lights note names typed Telegram replies; fix digest comment (S40, S41) | in-review | review 0029-review-r1 | codex/gpt-6.2-sol high | orch/0029-approvals-note-wording | [#37](https://github.com/pepperhorn/mybuddy/pull/37) | /home/shaun/.t3/worktrees/mybuddy/t3-67b3ee2c-8c472823f0e95416 | 0029-impl-r1, 0029-review-r1 | — | — | docs/handoffs/2026-12-30-0029-approvals-note-wording--lead-to-codex.md | 2026-12-30 |
-| 0030 | [quick] buddy-verify reads home from passwd, not HOME (S37) | in-review | review 0030-review-r1 | codex/gpt-6.2-sol high | orch/0030-verify-home-from-passwd | [#38](https://github.com/pepperhorn/mybuddy/pull/38) | /home/shaun/.t3/worktrees/mybuddy/t3-abf85308-1ee64001df5e1568 | 0030-impl-r1, 0030-review-r1 | — | — | docs/handoffs/2026-12-30-0030-verify-home-from-passwd--lead-to-codex.md | 2026-12-30 |
+| 0031 | [quick] `buddy log` flag errors are `Usage:` errors; README names the passwd home; worst-case digest length test (S42, S43, S44) | dispatched | child 0031-impl-r1 | codex/gpt-6.2-sol high | orch/0031-review-followups | — | created by T3 | 0031-impl-r1 | — | — | docs/handoffs/2026-12-30-0031-review-followups--lead-to-codex.md | 2026-12-30 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0030 | [quick] buddy-verify reads home from passwd, not HOME (S37) | [#38](https://github.com/pepperhorn/mybuddy/pull/38) | 2026-12-30 (386144b) | 1 review round (claude-opus-5-6, approve, pullrequestreview-6554898543); high risk, Shaun approved ("3 ok"); +117 −28; forged absolute HOME: verified:true on base, false on head; new residual recorded in spec 0026 (caller's own mount namespace); `bun run ci` on main: 416 pass; tsc clean |
+| 0028 | [quick] Flag errors from gate/reconcile are `Usage:` errors (S39) | [#39](https://github.com/pepperhorn/mybuddy/pull/39) | 2026-12-30 (28da245) | 1 review round (claude-opus-5-6, approve, pullrequestreview-6554885712); Shaun's request; +101 −9; `bun run ci` on main passed |
+| 0029 | [quick] Green-lights note names free-text Telegram replies; digest comment fixed (S40, S41) | [#37](https://github.com/pepperhorn/mybuddy/pull/37) | 2026-12-30 (9a2b3ff) | 1 review round (claude-opus-5-6, approve, pullrequestreview-6554882134); Shaun's request; +62 −4; `bun run ci` on main: 400 pass |
 | 0027 | [quick] Daily count of merge green lights (digest line + `buddy approvals`) | [#36](https://github.com/pepperhorn/mybuddy/pull/36) | 2026-12-30 (a9d09d5) | 1 review round (claude-opus-5-6, approve, pullrequestreview-6552208384); Shaun's own request; +286 −7; `bun run ci` on main: 400 pass; tsc clean |
 | [pr] | Sweep doesn't stop on usage errors or one failed Telegram send | [#35](https://github.com/pepperhorn/mybuddy/pull/35) | 2026-12-29 (1e06fa3) | Opened and merged from the sweep thread; +30 −1; reviewed by DeepSeek V4 Pro (approve); adopted into the ledger 2026-12-30; review gap → S39 |
 | 0026-t5 | ph-orch kit v9: verified Mybuddy relays count as the human's decision (B) | [ph-orch#14](https://github.com/pepperhorn/ph-orch/pull/14) | 2026-12-05 (750d8a4, pepperhorn/ph-orch) | 2 review rounds (r1: a verified approval must lift the merge limits for that PR/head; orch-init still said v8); Shaun requested it, incl. the kit change; +28 −4; kit main: hooks-test 162 pass, context-test 6 PASS. Repos pick it up on their next kit upgrade |
@@ -64,11 +65,14 @@ Next ID: 0031
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Risk | Way | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | S36 | test | Cover request-id dedupe during quiet hours, and add a one-line comment on the request-id match in notify.ts | review of PR #32 (pullrequestreview-6200655229) | S | low | reviewer | low | two-way | new |
-| S37 | improvement | Read the verifier's home folder from passwd (getent) instead of HOME, closing the absolute-HOME residual; make the relative-HOME test plant a forged log | review of PR #33 r2 (pullrequestreview-6200682730) | S | low | reviewer | high | two-way | accepted → 0030 |
+| S37 | improvement | Read the verifier's home folder from passwd (getent) instead of HOME, closing the absolute-HOME residual; make the relative-HOME test plant a forged log | review of PR #33 r2 (pullrequestreview-6200682730) | S | low | reviewer | high | two-way | done (0030 merged) |
 | S38 | wording | Start the kit sentence at template/AGENTS.md:104 with "For that merge only, it lifts …" so scope survives reordering | review of ph-orch#14 r2 (pullrequestreview-6201350436) | S | low | reviewer | low | two-way | new |
-| S39 | fix | Raw node:util flag errors from `gate`/`reconcile` can still stop a sweep; route them through the same usage-error handling as PR #35 | review of PR #35 (non-blocking note) | S | low | reviewer | low | two-way | accepted → 0028 |
-| S40 | wording | The green-lights note should also say free-text Telegram approvals aren't counted, so a low number doesn't look complete | review of PR #36 (pullrequestreview-6552208384) | S | low | reviewer | low | two-way | accepted → 0029 |
-| S41 | cleanup | The digest.ts comment says there is always room for dry-run decisions after 20 closures; that's false at full row width (same on main before #36) | review of PR #36 (pullrequestreview-6552208384); src/commands/digest.ts | S | low | reviewer | low | two-way | accepted → 0029 |
+| S39 | fix | Raw node:util flag errors from `gate`/`reconcile` can still stop a sweep; route them through the same usage-error handling as PR #35 | review of PR #35 (non-blocking note) | S | low | reviewer | low | two-way | done (0028 merged) |
+| S40 | wording | The green-lights note should also say free-text Telegram approvals aren't counted, so a low number doesn't look complete | review of PR #36 (pullrequestreview-6552208384) | S | low | reviewer | low | two-way | done (0029 merged) |
+| S41 | cleanup | The digest.ts comment says there is always room for dry-run decisions after 20 closures; that's false at full row width (same on main before #36) | review of PR #36 (pullrequestreview-6552208384); src/commands/digest.ts | S | low | reviewer | low | two-way | done (0029 merged) |
+| S42 | fix | `buddy log` parses its own flags and throws unprefixed errors (src/commands/log.ts:15-20); the sweep runs it (prompts/sweep.md:234), so a bad call still stops a sweep | review of PR #39 (pullrequestreview-6554885712) | S | low | reviewer | low | two-way | accepted → 0031 |
+| S43 | docs | README.md:53 says buddy-verify reads `$HOME`; since #38 it uses the passwd home | review of PR #38 (pullrequestreview-6554898543) | S | low | reviewer | low | two-way | accepted → 0031 |
+| S44 | test | Digest length test with 20 full-width closure rows and the longest close label; only ~50 chars spare (4,046/4,096) | review of PR #37 (pullrequestreview-6554882134) | S | low | reviewer | low | two-way | accepted → 0031 |
 | S35 | cleanup | The ph-orch human merge path reads the PR twice with no comment saying why; comment or remove the second read | review of PR #31 (pullrequestreview-6200562713, item 2); src/commands/gate.ts | S | low | reviewer | low | two-way | new |
 | S19 | risk | Inbound resolves an alert before the thread send is confirmed, so a failed send cannot be retried with `y` (deny path has the same gap) | PR #10 review r1 (pullrequestreview-6034091749); src/commands/inbound.ts | S | medium | reviewer | high | two-way | needs Shaun |
 | S20 | fix | A button tap that ends with "answer in words" gets the receipt "#id was already handled" although the alert stays open | src/commands/inbound.ts:66-69; review of PR #14 (pullrequestreview-6048190087) | S | low | reviewer | low | two-way | done (PR #21) |
@@ -109,6 +113,10 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-30 0031 proposed→dispatched — self-started under Mybuddy rules (low, two-way): S42, S43, S44 from the 0028–0030 reviews; codex gpt-6.2-sol high (0031-impl-r1)
+2026-12-30 0030 in-review→merged→closed — approve; squash-merged #38 at 386144b (head 99b7a76); `bun run ci` on main: 416 pass
+2026-12-30 0028 in-review→merged→closed — approve; squash-merged #39 at 28da245 (head cf22462)
+2026-12-30 0029 in-review→merged→closed — approve; squash-merged #37 at 9a2b3ff (head deb034d); `bun run ci` on main: 400 pass
 2026-12-30 0028 dispatched→in-review — PR #39 head cf22462, local-ci 412 pass; review r1 claude-opus-5-6 high (0028-review-r1)
 2026-12-30 0030 dispatched→in-review — PR #38 head 99b7a76, local-ci 404 pass; absolute-HOME forgery verified:true on base, false on branch; tests use a user+mount namespace; review r1 claude-opus-5-6 high (0030-review-r1)
 2026-12-30 0029 dispatched→in-review — PR #37 head deb034d, local-ci 400 pass; review r1 claude-opus-5-6 high (0029-review-r1)

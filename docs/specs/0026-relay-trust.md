@@ -54,6 +54,7 @@ Leads did act when the post named the decision, or after they verified it in the
 - Owner proof stays exactly as it is: a proven reply or alert code, markers minted only by the authorising audit entry, and no alert codes in text.
 - Merge limits are unchanged. Dry run is unchanged except for one decision (Shaun, 2026-12-05, "Relay ok in dry run"): an owner-proven ph-orch merge approval is relayed to the lead even in dry run, because the relay merges nothing (0026-t7, PR #34). Dry run still blocks auto merges; an owner-approved non-ph-orch merge already went ahead in dry run before this item and still does (`src/gate/merge.ts:54-69`).
 - No cryptographic signing. Verification means reading Mybuddy's own audit log on this machine.
+- Accepted residuals for `bin/buddy-verify` (a caller would have to set these up on purpose): `PATH`, `LD_PRELOAD`, and running the wrapper inside the caller's own `unshare` mount namespace. Since 0030 (PR #38) the wrapper reads the home folder from passwd, so `HOME` is no longer a residual.
 
 ## User-visible behaviour
 
