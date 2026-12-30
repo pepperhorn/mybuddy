@@ -13,7 +13,7 @@ Next ID: 0036
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0035 | `buddy notify` loads its own Telegram token when the caller has none | proposed | human: approve the fix (it changes how a secret is loaded) | gated | | | | | | | | | 2026-12-31 |
+| 0035 | `buddy notify` loads its own Telegram token when the caller has none | proposed | human: approve the fix (it changes how a secret is loaded) | gated | | | | | | [spec](../specs/0035-notify-token.md) | [plan](../plans/0035-notify-token.md) | | 2026-12-31 |
 | 0034 | [quick] `merge: ask` as the default for repos without ph-orch | proposed | deps: 0032 (both touch README.md) | gated | | | | | | | | | 2026-12-31 |
 | 0033 | Merge alerts from the kit's gate records | proposed | review 0033-specreview-r1 | gated | | | | | | [spec](../specs/0033-merge-records.md) | | | 2026-12-31 |
 | 0032 | [quick] README for newcomers; operating detail moves to docs/operations.md | dispatched | child 0032-impl-r1 | gated | codex / gpt-6.2-sol | orch/0032-readme | | created by T3 | | | | [dispatch](../handoffs/2026-12-31-0032-readme--lead-to-codex.md) | 2026-12-31 |
