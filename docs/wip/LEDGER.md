@@ -7,12 +7,13 @@
 > GBrain: the Log line that closes a row ends with `GBrain: <slugs>`, `GBrain: none` (nothing worth keeping) or `GBrain: pending` (unreachable, still to write back).
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0032
+Next ID: 0033
 
 ## Active
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0032 | [quick] README for newcomers; operating detail moves to docs/operations.md | dispatched | lead: delegate | gated | codex / gpt-6.2-sol | orch/0032-readme | | created by T3 | | | | [dispatch](../handoffs/2026-12-31-0032-readme--lead-to-codex.md) | 2026-12-31 |
 
 ## Done / closed
 
@@ -123,6 +124,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-31 0032 —→dispatched — the owner asked for an up-to-date README now that the repo is public (read in the ph-orch lead's thread)
 2026-12-30 0031 in-review→merged→closed — approve; squash-merged #40 at b3293f8 (head d30b014); `bun run ci` on main: 425 pass
 2026-12-30 0031 dispatched→in-review — PR #40 head d30b014, local-ci 425 pass; review r1 claude-opus-5-6 high (0031-review-r1)
 2026-12-30 0031 proposed→dispatched — self-started under Mybuddy rules (low, two-way): S42, S43, S44 from the 0028–0030 reviews; codex gpt-6.2-sol high (0031-impl-r1)
