@@ -127,6 +127,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-31 0033 — extra review route set to claudeAgent_alibaba / deepseek-v4-pro-0813 (vendor deepseek), on the owner's words in the ph-orch thread: 'Use alibaba cloud for 3rd party review'. The last round of the spec and plan gets it as a second seat. If the account fails, tell the owner and don't switch
 2026-12-31 0033 — spec r3 and plan r1: REVISE at 7c60909, spec blockers S1-S3, plan blockers P1-P3, all accepted, by thread:delegated-task:command%3Amcp%3A4a1587b4-3ba1-4381-8fec-4f2cad586207%3Adelegate-task%3A0033-specreview-r3, gpt-6.3-astra, openai. Fixed at 002463f (spec blob 2b60221, plan blob 32b4544), now 5 tasks. Three rounds without approval, so the owner decides before a last round
 2026-12-31 0032 in-review→ready — gate human at 874651236471b8050187e868abdbfda19c0a06a0, would be human: stage-shadow, deploys-unknown
 2026-12-31 0032 — review: round=2 seat=a coverage=delta, thread thread:delegated-task:command%3Amcp%3A4a1587b4-3ba1-4381-8fec-4f2cad586207%3Adelegate-task%3A0032-review-r2-a, anthropic, sha=874651236471b8050187e868abdbfda19c0a06a0, https://github.com/pepperhorn/mybuddy/pull/41#pullrequestreview-6567112200
