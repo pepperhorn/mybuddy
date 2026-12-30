@@ -13,7 +13,7 @@ Next ID: 0036
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0035 | `buddy notify` loads its own Telegram token when the caller has none | proposed | review 0035-specreview-r2 | gated | | | | | | [spec](../specs/0035-notify-token.md) | [plan](../plans/0035-notify-token.md) | | 2026-12-31 |
+| 0035 | `buddy notify` loads its own Telegram token when the caller has none | proposed | human: approve spec 0035 (how buddy notify gets its token) | gated | | | | | | [spec](../specs/0035-notify-token.md) | [plan](../plans/0035-notify-token.md) | | 2026-12-31 |
 | 0034 | [quick] `merge: ask` as the default for repos without ph-orch | proposed | deps: 0032 (both touch README.md) | gated | | | | | | | | | 2026-12-31 |
 | 0033 | Merge alerts from the kit's gate records | proposed | review 0033-specreview-r2 | gated | | | | | | [spec](../specs/0033-merge-records.md) | | | 2026-12-31 |
 | 0032 | [quick] README for newcomers; operating detail moves to docs/operations.md | changes-requested | child 0032-fix-r1 | gated | codex / gpt-6.2-sol | orch/0032-readme | https://github.com/pepperhorn/mybuddy/pull/41 | created by T3 | | | | [dispatch](../handoffs/2026-12-31-0032-readme--lead-to-codex.md) | 2026-12-31 |
@@ -127,6 +127,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-31 0035 — spec and plan review r2: APPROVED at fceacdd (spec blob 05ea18f, plan blob a7c73ae), thread thread:delegated-task:command%3Amcp%3A6036f174-3d5f-4892-b182-9befd6d0f3fc%3Adelegate-task%3A0035-specreview-r2, gpt-6.3-astra, openai, single-seat. Its 2 cleanups applied at d0c2a15: no change to behaviour. Once approved it still waits for 0032
 2026-12-31 0035 — spec and plan review r1: REVISE at c7154a7, 5 blockers, all accepted: the fallback now covers only plain notify --text. Revised at fceacdd (spec blob 05ea18f, plan blob a7c73ae); r2: thread thread:delegated-task:command%3Amcp%3A6036f174-3d5f-4892-b182-9befd6d0f3fc%3Adelegate-task%3A0035-specreview-r2, gpt-6.3-astra, openai. Next: the owner's approval
 2026-12-31 0033 — spec review r1: REVISE at 92c976c, 10 blockers, all accepted, by thread thread:delegated-task:command%3Amcp%3A6036f174-3d5f-4892-b182-9befd6d0f3fc%3Adelegate-task%3A0033-specreview-r1, gpt-6.3-astra, openai. Spec rewritten at fceacdd (blob 7602fd0); r2: thread thread:delegated-task:command%3Amcp%3A6036f174-3d5f-4892-b182-9befd6d0f3fc%3Adelegate-task%3A0033-specreview-r2, gpt-6.3-astra, openai
 2026-12-31 0032 in-review→changes-requested — review r1: 2 blockers (R1a-1, R1a-2), 2 cleanups; fix round sent to the implementer thread thread:delegated-task:command%3Amcp%3A6036f174-3d5f-4892-b182-9befd6d0f3fc%3Adelegate-task%3A0032-impl-r1, openai
