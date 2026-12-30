@@ -1,6 +1,6 @@
 # 0035 — `buddy notify` works from an ordinary shell
 
-- **Status:** draft
+- **Status:** reviewed, waiting for the owner's approval
 - **Ledger:** 0035 · **Plan:** ../plans/0035-notify-token.md
 - **Author:** lead · **Date:** 2026-12-31
 - **Autonomy:** gated
@@ -45,7 +45,7 @@
 ## Constraints
 
 - **Expected tripwire: secrets.** The owner approves this spec before work starts, and decides the merge.
-- A test or worktree with its own state directory has no `telegram.json`, so it stops before any fetch.
+- A state directory without a valid `telegram.json`, such as a fresh one in a worktree, stops before any fetch.
 - The repository is public: the real project id, environment and path stay out of code, tests and docs.
 - Any process on this host that can run `inf` can already get this token. The fallback makes sending easier but grants nothing new.
 - A process that leaves the group on purpose (`setsid`) isn't covered. Neither `inf` nor the helper does that.
@@ -55,7 +55,7 @@
 
 - [ ] **AC1** — With no token in the environment and a valid `secrets.json`, `./bin/buddy notify --text x` runs the fake `inf` once with the configured values and sends once. The JSON and exit code are those of a run with the token present.
 - [ ] **AC2** — With a token in the environment, `inf` never runs, also when the token is malformed.
-- [ ] **AC3** — Each error in the table is returned exactly, with exit 1, one JSON object and one `inf` run at most. Cases: no `inf`; a non-zero exit after printing a valid token; a missing and an empty variable; two tokens; output over the limit.
+- [ ] **AC3** — Each error in the table is returned exactly, with exit 1, one JSON object and one `inf` run at most. Cases: no `inf`; a non-zero exit after printing a valid token; a missing and an empty variable; two tokens; output over the limit. With no valid `telegram.json`, today's error is returned and `inf` never runs.
 - [ ] **AC4** — Two fakes end within the time limit with a safe error, and none of their processes is left: one that ignores `SIGTERM`, and one that exits 0 while a child keeps the pipe open.
 - [ ] **AC5** — A distinctive fake token appears in no stdout, stderr, state file, audit entry or process argument, on success, on every failure in AC3, and when the Telegram request fails. This also holds with `BUN_CONFIG_VERBOSE_FETCH` set to `1` and to `curl`.
 - [ ] **AC6** — With no token and a valid `secrets.json`, none of these runs `inf`: an `Urgent:` text, a typed alert, `--flush` with a held alert, inbound's own notice, reconcile's alarm, and a digest with content.

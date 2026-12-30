@@ -23,7 +23,7 @@
 - **Owns:** `src/telegram/token.ts` (new), `src/telegram/client.ts`, `src/commands/notify.ts`, `scripts/setup.ts` (the `verbose` option only), `tests/telegram/token.test.ts` (new), `tests/telegram/telegram.test.ts` and `tests/inbound/setup.test.ts` (only assertions on request options), `docs/operations.md`
 - **Acceptance:** AC1–AC7
 - **Verify:** `bun run ci`
-- **Notes / gotchas:** `inbound.ts` calls `notify`'s `run` for typed notices and may pass no sender, and `reconcile.ts` uses the shared client. Neither may reach the fallback, so keep it inside the plain `--text` branch and don't make it the client's default. `clearAlertKeyboard` keeps today's reader. 0033 also edits `notify.ts`, so the two don't run at the same time.
+- **Notes / gotchas:** `inbound.ts` calls `notify`'s `run` for typed notices and may pass no sender, and `reconcile.ts` uses the shared client. Neither may reach the fallback, so keep it inside the plain `--text` branch and don't make it the client's default. `clearAlertKeyboard` keeps today's reader. `RequestInit` has no `verbose`: type those options as `BunFetchRequestInit`, and check them in tests with `toHaveProperty`. 0033 also edits `notify.ts`, so the two don't run at the same time.
 
 ## Merge order
 T1
