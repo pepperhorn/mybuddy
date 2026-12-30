@@ -6,11 +6,12 @@
 
 ## Approach
 
-`createTelegramApi` already takes the token reader as an argument. `notify` gets a sender whose token is read from the environment, or else fetched once through a small new module. Every other command keeps today's reader.
+`createTelegramApi` already takes the token reader as an argument. Let that reader be asynchronous. The plain `--text` branch of `notify`'s `run` is the only place that uses a sender whose reader falls back to a small new module. Every other call keeps today's reader. `sendMessage` checks the text and `telegram.json` before it asks for the token, so the fetch comes last.
 
 ## Verification risks
 
-- **The token leaks through an error.** Must not break: nothing from `inf` reaches the output. The check is AC4 with an `inf` that prints the token and fails. It must fail when the module's error passes the child's output on.
+- **The token leaks.** Must not break: no output from `inf` and no request URL reaches stdout or stderr. The check is AC5. It must fail when `verbose: false` is removed, and when the module's error passes on the child's output.
+- **The child outlives the command.** The check is AC4. It must fail when only the direct child is killed, or when only its exit is awaited.
 
 ## Tasks
 
@@ -19,10 +20,10 @@
 - **Stands alone:** yes
 - **Kind:** impl
 - **Risk:** high
-- **Owns:** `src/telegram/token.ts` (new), `src/telegram/client.ts`, `src/commands/notify.ts`, `tests/telegram/token.test.ts` (new), `docs/operations.md`
+- **Owns:** `src/telegram/token.ts` (new), `src/telegram/client.ts`, `src/commands/notify.ts`, `scripts/setup.ts` (the `verbose` option only), `tests/telegram/token.test.ts` (new), `tests/telegram/telegram.test.ts` and `tests/inbound/setup.test.ts` (only assertions on request options), `docs/operations.md`
 - **Acceptance:** AC1–AC7
 - **Verify:** `bun run ci`
-- **Notes / gotchas:** `clearAlertKeyboard` in `notify.ts` also calls Telegram, so it needs the same reader. `gate.ts`, `inbound.ts`, `digest.ts` and `alert.ts` must not change. `inbound.ts` and `reconcile.ts` call into Telegram too, `inbound.ts` through `notify`'s `run`, so the fallback belongs to the `notify` command as started from the CLI. 0033 also edits `notify.ts`, so the two don't run at the same time.
+- **Notes / gotchas:** `inbound.ts` calls `notify`'s `run` for typed notices and may pass no sender, and `reconcile.ts` uses the shared client. Neither may reach the fallback, so keep it inside the plain `--text` branch and don't make it the client's default. `clearAlertKeyboard` keeps today's reader. 0033 also edits `notify.ts`, so the two don't run at the same time.
 
 ## Merge order
 T1

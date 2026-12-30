@@ -1,6 +1,6 @@
 # 0033 — Merge alerts from the kit's gate records
 
-- **Status:** draft
+- **Status:** draft, revised after spec review round 1
 - **Ledger:** 0033 · **Plan:** ../plans/0033-merge-records.md
 - **Author:** lead · **Date:** 2026-12-31
 - **Autonomy:** gated
@@ -8,136 +8,148 @@
 
 ## Problem
 
-In ph-orch repos the lead merges, and since kit v14 `orch-gate` decides which merges need the owner. It writes the decision to one comment on the PR, the **gate record**. Mybuddy can't read it, which causes four problems:
+In ph-orch repos the lead merges, and since kit v14 `orch-gate` decides which merges need the owner. It writes the decision to one comment on the PR, the **gate record**. Mybuddy can't read it, which causes five problems:
 
 1. Mybuddy only alerts when the thread's text asks for a merge. An unchanged thread is never looked at again.
 2. `orch-ledger` sends plain text, which can't be approved by replying.
 3. A new alert on a thread resolves every other alert there (`src/commands/notify.ts`, `notifyAlert`). A lead with two PRs can lose one approval without anyone noticing.
 4. A lead that never runs its gate stalls, and nobody hears about it.
+5. **The proof of an approval is loose.** The relayed text has a 7-character SHA and no repository. `buddy-verify` also confirms denials and free-text replies, and `orch-gate` only searches the confirmed text for approval wording. A PR title or a reply that contains that wording could pass as an approval.
 
 ## Goals
 
 - G1. The owner approves a ph-orch merge by replying to one alert, built from the gate record.
-- G2. That alert goes out once per PR and head, also from a thread with no new activity.
-- G3. A stalled lead gets one prompt per head to run its gate. This ships switched off.
-- G4. The digest shows what merged without the owner, and what was refused, reverted or stopped.
+- G2. That alert goes out once per PR and head, also when no thread has new activity.
+- G3. Wherever `orch-ledger` stays silent because Mybuddy supports records, the owner still hears about the wait.
+- G4. Only the owner's yes to that alert proves a merge approval, for that repo, PR and full SHA.
+- G5. A stalled lead gets one prompt per head to run its gate. This ships switched off.
+- G6. The digest shows what merged without the owner, and what was refused, reverted or stopped.
 
 ## Non-goals
 
 - Mybuddy doesn't merge, review or rate ph-orch PRs, and never writes a gate record or event.
-- No change to who counts as the owner, to alert codes, or to what an approval authorises. The lead still runs its own gate.
+- No change to who counts as the owner or to alert codes. The lead still runs its own gate.
 - No change to how non-ph-orch PRs are merged. `merge: ask` for those is a separate item (0034).
 - No Telegram command for the new switch. It is a line in `policy.yaml`.
 
 ## Behaviour
 
-### A. Reading a record
+### A. Reading GitHub
 
-- A record is a PR comment **by the authenticated account** (`viewerDidAuthor`) that starts with `<!-- ph-orch:gate v1 -->`. The repo is public, so anyone can post a look-alike. Those are ignored and never make a record unreadable.
-- It counts as **current** only if all of this holds: there is exactly one, its last fenced `json` block parses, `v` is 1, `repo` (compared without case) and `pr` match, `decision` is one of `allowed`, `human`, `not-ready` and `stopped`, `input` is an object, and `sha` equals the PR's head.
-- Anything else is **no current record**: missing, for an older head, malformed, or more than one. That is never read as approval or refusal.
-- The head is read before and after the comments. If it moved, nothing is decided in this sweep.
-- Text from a record is data. It is flattened to one line, shortened and stripped of anything that looks like an alert code before it goes into an alert.
+- A **record** is a PR comment by the authenticated account (`viewerDidAuthor`) that starts with `<!-- ph-orch:gate v1 -->`. An **event** is the same with `<!-- ph-orch:gate-event v1 -->`. The repos are public, so anyone can post a look-alike. Those are ignored, and never make a record unreadable.
+- A record is **current** only if all of this holds: there is exactly one, its last fenced `json` block parses, `v` is 1, `repo` (compared without case) and `pr` match, `decision` is one of `allowed`, `human`, `not-ready` and `stopped`, `input` is an object, and `sha` equals the PR's head.
+- Anything else is **no current record**: missing, for an older head, malformed, or more than one.
+- Comments and reviews are read to the last page. A page that fails or has an unexpected shape makes the PR **unreadable**, which is not the same as having no record. Nothing is decided for an unreadable PR in that sweep.
+- The head is read before and after. If it moved, the PR counts as unreadable.
+- Text from GitHub, titles and check names included, is data. Before it goes into an alert it is flattened to one line, shortened, and stripped of control characters and of anything that looks like an alert code or a Mybuddy marker.
 
-### B. The merge alert
+### B. Finding the PRs, and the lead's thread
 
-`buddy alert merge --pr <url> --thread <id> --project <name>` reads the PR and its record, and sends the alert itself. The sweep doesn't write its text.
+`buddy alert merge --list` searches GitHub for every open PR by the authenticated account, whatever T3 shows. It returns those that target the default branch of a repo with `.ph-orch.json`, whose current record says `human` or `stopped`, and that aren't claimed yet (D). It also names PRs it couldn't read. The sweep runs it once per sweep, so the usual result is an empty list.
 
-It alerts when all of these are true:
-- the PR is open and targets the default branch, in a repo with `.ph-orch.json` there
-- its current record says `human` or `stopped`
-- no merge alert for that PR and head has ever been made, in any thread and with any status
+For each PR in the list, the sweep looks for the **lead's thread**: a top-level thread that links this PR, belongs to that repo's T3 project and works in its main checkout. Archived threads don't count. Settled, snoozed, `inconsistent` and Mybuddy's own project's threads do, and so do projects in `ignore_projects`: `orch-ledger` stays silent there too.
 
-This holds for **every value of `AUTO_MERGE`**. The kit's text limits it to `policy` repos and keeps today's alerts elsewhere. But once `buddy supports merge-records` succeeds, `orch-ledger` stays silent for any repo whose record says `human` or `stopped`, and its playbook then lets the lead not ask in the thread. A `small` repo would get no alert at all.
+- **Exactly one:** `buddy alert merge --pr <url> --thread <id> --project <name>` sends the alert.
+- **None, or more than one:** the same command with `--no-thread` sends a **notice** with the same content. It can't be approved by replying, and says to approve in the lead's own thread. Guessing would pass the approval to a thread whose lead can't use it.
 
-**The text** has the PR number, title and link, the short head, door, risk with its score, the reasons as the record words them, and any checks still running. For `stopped` it adds that a yes approves this merge only and doesn't clear the stop. It has no `Recommend:` line, because a record has no recommendation.
+### C. The alert
 
-**The reply** works as for today's ph-orch merge alerts. A yes checks the alert code, the PR and the head, then relays `… approves merging PR #N at head <sha7> …`, which `buddy-verify` confirms and `orch-gate` accepts. If the head has moved, the yes is refused and says so.
+The command reads the PR and its record again and writes the text itself: PR number, title and link, the short head, door, risk with its score, the reasons as the record words them, and any checks still running. An unrated door, score or check is shown as `not rated`. For `stopped` it adds that a yes approves this merge only and doesn't clear the stop. It has no `Recommend:` line, because a record has no recommendation.
 
-**The result** is `alerted` (with `sent` or `held`), `already-asked` or `none` with a reason, all with exit 0. `none` also says whether an explicit request in the thread may still get today's alert (`askAlert`):
+This holds for **every value of `AUTO_MERGE`**. The kit's §F limits it to `policy` repos and keeps today's alerts elsewhere. But `orch-ledger` stays silent for any repo whose record says `human` or `stopped`, so a `small` or `off` repo could get no alert at all. The ph-orch lead confirmed that the kit stays as it is.
 
-| Repo and record | `askAlert` |
-|---|---|
-| `AUTO_MERGE` is `policy`, current record says `allowed` or `not-ready` | no |
-| `AUTO_MERGE` is `policy`, no current record, prompting is on | no, because C covers it |
-| anything else | yes, as today |
+**When the lead asks in its thread** and the record doesn't say `human` or `stopped`, for example for a revert, the sweep runs the same command with `--asked "<what the lead asks>"`. It then alerts whatever the record says, and shows both. This replaces `buddy gate merge` and `buddy notify --action merge` for ph-orch PRs, so there is one way to make these alerts. `notify --action merge` stays for other repos.
 
-If GitHub can't be read, the result is exit 2 and nothing is claimed, so the next sweep tries again. If Telegram refuses the message, it is exit 1 and nothing is claimed.
+**Results:** `alerted` (with `sent` or `held`), `already-asked`, or `none` with a reason, all with exit 0 and the PR's full head SHA. An unreadable PR is exit 2 and a failed send is exit 1. Neither claims anything, so the next sweep tries again. A send that failed without a clear answer may have arrived, and then the owner gets a second message. The first can't approve anything, because its code was never saved.
 
-### C. Prompting a stalled lead
+### D. One alert, and it stays answerable
+
+- **The claim** is the repo, PR and full head SHA, across all threads. An alert or notice holds it while open or snoozed, and after the owner answered yes or no. One closed for another reason doesn't hold it, so a PR that is closed and reopened at the same head can alert again. Merge alerts resolved before this change don't hold it either.
+- The claim is checked, and older alerts for the same PR are superseded, inside the state lock, after a fresh read of the PR's head there. Two overlapping sweeps therefore send one alert, and a late one can't replace a newer one.
+- **Merge alerts stand on their own.** Another alert on the thread no longer resolves an open merge alert, and a merge alert resolves only older ones for the same PR.
+- An alert made by `buddy alert merge` can't be closed as `handled`, because a message about something else in the lead's thread would otherwise end the owner's only chance to reply. It closes when GitHub shows the PR merged, closed or at another head, or when the owner answers.
+- After a no, the PR isn't raised again until its head moves.
+- Quiet hours, the single reminder and snoozing work as for other alerts.
+
+### E. The owner's yes
+
+- The alert stores that it is **for relay only**. A yes to it never merges, whatever the repo looks like by then. It is refused if the head moved, the PR isn't open, the base isn't the default branch any more, or `.ph-orch.json` is gone.
+- The relayed text has the **full** SHA and the repo: `… approves merging PR #N at head <sha40> in <owner>/<name> …`. `orch-gate` at `995b520` already accepts that form.
+- `buddy-verify` adds `merge: {repo, pr, sha}` for such an approval and for nothing else. In any other confirmed decision (denial, free text, go-ahead, answer) it breaks up wording that `orch-gate` would read as a merge approval, old entries included. So only a yes to a merge alert can pass.
+- The ph-orch lead is asked to make `orch-gate` require the `merge` field in a later kit version. Nothing here waits for that.
+
+### F. `buddy supports <feature>`
+
+`buddy supports merge-records` exits 0 only while Mybuddy can really take over the alert. It exits 2 for an unknown feature, while the supervisor is paused, and when no sweep has completed `buddy alert merge --list` in the last 30 minutes. `orch-ledger` then sends its own message. It needs no secrets or network, takes no lock, and answers well within the 5 seconds `orch-ledger` allows.
+
+**Two messages are possible, and accepted.** If `orch-ledger` sent its plain text because of one of these cases, the sweep still sends the alert that can be answered once it can. Mybuddy's own alert still goes out once.
+
+### G. Prompting a stalled lead
 
 `buddy gate prompt --pr <url> --thread <id> --project <name>` decides whether to prompt. It prompts when all of these are true:
 - `prompt_leads` is `true` in `policy.yaml`. It is a new top-level key, `false` by default and in the checked-in file. It doesn't depend on `dry_run`
-- the supervisor isn't paused
-- the PR passes the first rule in B, and the repo's `kitVersion` is v14 or later. An older kit has no gate to run
-- the newest review by the authenticated account, on the current head, whose first line is a `Verdict:`, says `approve`, and GitHub doesn't show it as dismissed
+- the supervisor isn't paused, and the thread is the lead's by the rule in B. Mybuddy's own project and `ignore_projects` are never prompted
+- the PR is open and targets the default branch, and the repo's `kitVersion` there is v14 or later. An older kit has no gate to run
+- the newest review by the authenticated account that starts with a `Verdict:` line is on the current head, says `approve`, and is in state `APPROVED` or `COMMENTED`
 - the PR's last update on GitHub is at least 20 minutes old
 - the record isn't a current `human` or `stopped`. Missing, `allowed` and `not-ready` all count, except a current `not-ready` whose only reason is `checks-pending` while a check is still pending
 - this PR and head were never prompted before, in any thread
 
-It writes an audit entry with the PR and head **first**, then returns a marker and the text to post: `PR #N looks ready at head <sha7>. Run your merge gate.` The entry isn't an owner decision:
-- `reconcile` accepts its marker once, in its own thread, like any other gate marker
-- `buddy-verify` refuses it
-- it doesn't count towards `auto_cap`, and it authorises nothing
+`buddy alert merge --list` also returns candidates for this while prompting is on.
 
-**Fallback.** If a prompted PR is still open at the same head an hour later with no current record, `buddy alert merge` sends the merge alert anyway. It says that the lead was prompted and no gate record appeared. It uses the same key, so a later record for that head doesn't alert again. This also holds if prompting has been switched off since.
+It writes an audit entry with the repo, PR, head and time **first**, then returns a marker and the text to post: `PR #N looks ready at head <sha7>. Run your merge gate. This is not an approval.` If the post fails or is uncertain, the sweep stops with its urgent alert, as for any thread message. That head isn't prompted again, and the fallback below covers it.
 
-### D. One alert, and it stays answerable
+**The entry must be safe for the code from before this change**, because a revert would otherwise pause the supervisor on the marker. It is a gate entry with outcome `done`, the existing action `approve`, no owner proof, and a new optional `prompt` field. Old `reconcile` accepts it once in its own thread, and old `buddy-verify` refuses it for the missing proof. New code knows it by the `prompt` field: `reconcile` accepts it, `buddy-verify` refuses it, and `auto_cap`, `buddy approvals` and the digest's approvals don't count it.
 
-- **The key** is the PR and head. `buddy notify --action merge` uses it as well, so the two paths never both alert.
-- **Merge alerts stand on their own.** A new alert on the thread no longer resolves an open merge alert, and a merge alert resolves nothing but older merge alerts for the same PR.
-- An alert built by `buddy alert merge` can't be closed as `handled`, because a message about something else in the lead's thread would otherwise end the owner's only chance to reply. It closes when GitHub shows the PR merged, closed or at another head, or when the owner answers. Other alerts close as today.
-- After a no, the PR isn't raised again until its head moves.
-- Quiet hours, the single reminder and snoozing work as for other alerts.
+**Fallback.** If a PR is still open at the same head an hour after its prompt entry with no current record, the list returns it, and the merge alert goes out. It says Mybuddy tried to prompt the lead and no gate record appeared. This also holds if prompting has been switched off since.
 
-### E. The sweep
+### H. The sweep
 
-- For **every** eligible thread with linked PRs, unchanged ones included, the sweep runs `buddy alert merge` for each open one. On `none`, it runs `buddy gate prompt` if prompting is on, and posts the returned text with its marker. It skips threads whose position is `inconsistent`.
-- If several eligible threads link the same PR, it uses the one in that repo's T3 project, then the most recently updated.
-- **Mybuddy's own project** stays excluded from everything except these merge alerts and closing them. Without that exception, `orch-ledger` would stay silent there and nobody would be told. The sweep and inbound threads stay excluded. It is never prompted.
-- For ph-orch PRs the sweep no longer runs `buddy gate merge`, which always refuses them.
-- One exit 2 for an unreadable PR skips that PR. A second in the same run stops the sweep with the usual urgent alert.
+- The new step runs after the position checks of all threads, and needs no change in a thread. It covers `--list`, the thread lookup, the alerts, and prompts if they are on.
+- **Mybuddy's own project** stays excluded from everything except these merge alerts and closing them. The sweep and inbound threads stay excluded entirely.
+- Alert closing also covers these alerts on threads and projects that the sweep otherwise skips.
+- One unreadable PR is skipped, and named in the digest if it is still unreadable then. If the search itself fails, the sweep goes on without this step, and `supports` expires after 30 minutes.
 
-### F. `buddy supports <feature>`
+### I. The digest
 
-`buddy supports merge-records` exits 0. It exits 2 for an unknown feature, and also **while the supervisor is paused**: no sweep would send the alert, so `orch-ledger` should send its own. It needs no secrets or network, takes no lock, and answers well within the 5 seconds `orch-ledger` allows.
-
-### G. The digest
-
-For each repo where the sweep has seen a v14 gate, the digest adds what happened since the previous digest:
+For v14 repos the digest adds what happened since the previous digest:
 - PRs merged with a `policy` authorisation, by repo and number
-- gate refusals, counted by reason code, from records written in that time
-- merged PRs whose body has a `Reverts: #<n>` line
-- repos that are stopped now: a merged PR with a `policy` authorisation has a failed, interrupted, unreadable or missing verify and isn't in `AUTO_MERGE_RESUMED`, or three such PRs were reverted within 30 days. A merge from the last hour with no verify yet isn't listed
+- **gate refusals the sweeps saw**, counted by reason code, once per PR, head and code. `orch-gate` keeps only its latest record, so a refusal replaced between two sweeps isn't counted. The digest calls them "seen"
+- merged PRs whose body has a `Reverts: #<n>` line for a PR that merged with a `policy` authorisation
+- repos where a current record says `stopped`, and merged PRs with a `policy` authorisation whose verify on the main branch failed, was interrupted, can't be read, or is still missing an hour after the merge
 
-`orch-gate` still decides what is stopped. The digest only reports it, and says so for a repo it couldn't read. Sections with nothing in them are left out, and the whole message stays within Telegram's limit.
+`orch-gate` alone decides what is stopped, so the digest doesn't repeat its calculation. Sections with nothing in them are left out, a repo that couldn't be read is named, and the whole message stays within Telegram's limit.
 
 ## Constraints
 
 - **Expected tripwire: permissions.** This changes the owner's approval path and alert rules, so it is `high` risk and the owner decides each merge.
+- **Order:** `supports` ships together with A–F, never before them. G and I follow as PRs of their own.
 - **Merging is deploying.** The live tasks run from the main checkout, so once `main` is pulled there, the next sweep uses the new code and prompt. Nothing is restarted, and no test message goes to the owner without asking.
-- State and audit files stay readable both ways. New code loads today's files, and today's code loads files that the new code wrote, so a revert is safe. The audit log's `action` list is a closed set in today's code, so a prompt entry must not add a value to it.
+- State and audit files stay readable both ways: new code loads today's files, and today's code loads and keeps working with files that the new code wrote. After a revert, alerts made here behave like today's merge alerts, and `supports` fails, so `orch-ledger` sends its own messages again.
 - Everything Mybuddy decides from GitHub is fail-closed: what it can't read is never an approval.
 - No new dependency. Bun stays. Verify with `bun run ci`.
 - The repository is public: no private project names, hosts, account ids or thread contents in fixtures, docs or PRs.
 
 ## Acceptance criteria
 
-- [ ] **AC1** — A fixture record in the exact format `orch-gate` writes, saying `human` or `stopped` for the current head, produces one alert with door, risk, reasons and link. `allowed` and `not-ready` produce none.
-- [ ] **AC2** — A record is ignored if it is by another account, for another head, repo or PR, malformed or duplicated. A look-alike by another account beside a valid record changes nothing.
-- [ ] **AC3** — A `y` reply to that alert relays an approval that `buddy-verify` confirms for that thread, and whose text passes `orch-gate`'s own pattern. After the head moves, the same reply is refused.
-- [ ] **AC4** — A second sweep, another thread, `buddy notify --action merge` and a resolved, declined or snoozed alert all produce no second alert for the same PR and head. A new head does.
-- [ ] **AC5** — Two PRs on one thread, and a question alert after a merge alert, all stay open and answerable. A failed Telegram send leaves the PR to be alerted by the next sweep.
-- [ ] **AC6** — `buddy alert close --reason handled` refuses an alert built by `buddy alert merge`. `merged`, `closed` and `superseded` close it.
-- [ ] **AC7** — `buddy supports merge-records` exits 0 without secrets, 2 when paused, and 2 for an unknown feature.
-- [ ] **AC8** — With `prompt_leads` missing or `false`, nothing is prompted. With `true`, a stalled PR is prompted once per head, in dry run too and in an unchanged thread. Each condition in C has a test that fails without it.
-- [ ] **AC9** — `reconcile` accepts a prompt marker in its own thread once, and refuses it in another thread. `buddy-verify` refuses it.
-- [ ] **AC10** — An hour after a prompt with no current record, one alert goes out, and a record that appears later for that head adds none.
-- [ ] **AC11** — State and audit files written by the new code load in the code from before the change, prompt entries included.
-- [ ] **AC12** — The digest shows each line in G from fixtures, omits empty ones, names a repo it couldn't read, and fits the limit at full width.
-- [ ] **AC13** — `prompts/sweep.md` carries section E, and tests pin its commands and exceptions.
-- [ ] **AC14** — No code path posts, edits or deletes a PR comment. A test's fake `gh` refuses any write.
-- [ ] **AC15** — `bun run ci` passes on `main` after each merge.
+- [ ] **AC1** — A fixture record in the exact format `orch-gate` writes, saying `human` or `stopped` for the current head, puts the PR in `--list` and produces one alert with door, risk, reasons and link, for `policy`, `small` and `off` repos. `allowed` and `not-ready` produce none unless `--asked`. Null ratings show as `not rated`.
+- [ ] **AC2** — A record is ignored if it is by another account, for another head, repo or PR, malformed or duplicated. A look-alike by another account beside a valid record changes nothing. A record on a later page is found. A failed page makes the PR unreadable, and nothing is claimed.
+- [ ] **AC3** — A `y` reply relays an approval that `buddy-verify` confirms for that thread with `merge: {repo, pr, sha}`, and whose text passes `orch-gate`'s own pattern for that head only. A head that shares the first 7 characters fails it.
+- [ ] **AC4** — A denial, a free-text reply, a go-ahead and an answer that all contain the approval wording, from a PR title or typed by the owner, don't pass that pattern in `buddy-verify`'s output. Entries written before this change are included.
+- [ ] **AC5** — A `y` to one of these alerts makes no merge call, also after `.ph-orch.json` disappears, the PR is retargeted or the head moves. Each of those is refused with its reason.
+- [ ] **AC6** — A second sweep, two overlapping sweeps, another thread, and an open, snoozed, approved or declined alert all produce no second alert for the same head. A new head does, and so does a PR reopened at the same head. A sweep with an outdated head can't supersede a newer alert.
+- [ ] **AC7** — Two PRs on one thread, and a question alert after a merge alert, all stay open and answerable. After a failed Telegram send, the next sweep alerts, and the failed one's code is refused.
+- [ ] **AC8** — `buddy alert close --reason handled` refuses an alert made by `buddy alert merge`. `merged`, `closed` and `superseded` close it, also in an ignored project and in Mybuddy's own.
+- [ ] **AC9** — `--no-thread` sends one notice that no reply can approve, and it holds the claim.
+- [ ] **AC10** — `buddy supports merge-records` exits 0 without secrets after a recent list. It exits 2 when paused, when the last completed list is older than 30 minutes or missing, and for an unknown feature.
+- [ ] **AC11** — With `prompt_leads` missing or `false`, nothing is prompted. With `true`, a stalled PR is prompted once per head, in dry run too. Each condition in G has a test that fails without it.
+- [ ] **AC12** — New and old `reconcile` both accept a prompt marker once in its own thread and refuse it in another. New and old `buddy-verify` both refuse it. Counters and the approvals report don't change.
+- [ ] **AC13** — An hour after a prompt entry with no current record, one alert goes out, and a record that appears later for that head adds none.
+- [ ] **AC14** — State and audit files written by the new code work in the code from before the change: they load, open alerts can be answered and closed, and the supervisor doesn't pause.
+- [ ] **AC15** — The digest shows each line in I from fixtures, omits empty ones, counts a refusal once per PR, head and code, names a repo it couldn't read, and fits the limit at full width.
+- [ ] **AC16** — `prompts/sweep.md` carries B and H, and tests pin its commands, the thread rule and the exceptions.
+- [ ] **AC17** — No code path posts, edits or deletes a PR comment. A test's fake `gh` refuses any write.
+- [ ] **AC18** — `bun run ci` passes on `main` after each merge.
 
 ## Open questions
 
