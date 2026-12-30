@@ -13,7 +13,7 @@ export async function run(args: string[], send: SendMessage = sendMessage): Prom
   }
   const rawPosition = (skip ? flags["skip-to"] : flags.position)!;
   const position = Number(rawPosition);
-  if (!/^\d+$/.test(rawPosition) || !Number.isSafeInteger(position)) throw new Error("Expected a non-negative integer position");
+  if (!/^\d+$/.test(rawPosition) || !Number.isSafeInteger(position)) throw new Error("Usage: Expected a non-negative integer position");
   if (skip) return skipReconciliation(flags.thread!, position);
 
   const result = await reconcile(flags.thread!, parseMarkers(flags.markers!), position);

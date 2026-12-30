@@ -1,5 +1,5 @@
-import { describe, expect, test } from "bun:test";
-import { writeFile } from "node:fs/promises";
+import { describe, expect, mock, test } from "bun:test";
+import { readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { auditGate, auditInbound, readAudit } from "../../src/core/audit";
 import { readState } from "../../src/core/state";
@@ -57,9 +57,17 @@ describe("buddy reconcile", () => {
     expect((await run(args("", 2), send)).exit).toBe(0);
     expect((await readState()).threads.t1).toEqual({ autoCount: 0, reconciledPosition: 2, reconciledMarkers: [] });
     await expect(run(["--thread", "t1", "--markers", ""])).rejects.toThrow();
-    await expect(run(args("", -1))).rejects.toThrow();
     await expect(run(["--thread", "t1"])).rejects.toThrow();
     await expect(run(["--markers", "a"])).rejects.toThrow();
+  });
+
+  test.each(["-1", "1.5", "9007199254740992"])("rejects invalid positions (%s) before any write or send", async (value) => {
+    const send = mock(async () => ({ messageId: 1 }));
+    const message = /^Usage: Expected a non-negative integer position$/;
+    await expect(run(["--thread", "t1", "--markers", "ghost", `--position=${value}`], send)).rejects.toThrow(message);
+    await expect(run(["--thread", "t1", `--skip-to=${value}`], send)).rejects.toThrow(message);
+    expect(await readdir(ctx.dir)).toEqual([]);
+    expect(send).not.toHaveBeenCalled();
   });
 
   test.each([
@@ -73,8 +81,8 @@ describe("buddy reconcile", () => {
   });
 
   test("works through the real CLI without requiring Telegram for an empty list", async () => {
-    const child = Bun.spawn([process.execPath, join(import.meta.dir, "../../bin/buddy"), "reconcile", ...args("")], {
-      cwd: ctx.dir, env: { ...process.env, MYBUDDY_STATE_DIR: ctx.dir }, stdout: "pipe", stderr: "pipe",
+    const child = Bun.spawn([process.execPath, "--no-env-file", join(import.meta.dir, "../../bin/buddy"), "reconcile", ...args("")], {
+      cwd: ctx.dir, env: { HOME: ctx.dir, MYBUDDY_STATE_DIR: ctx.dir }, stdout: "pipe", stderr: "pipe",
     });
     const [exit, out] = await Promise.all([child.exited, new Response(child.stdout).text()]);
     expect(exit).toBe(0);
