@@ -15,7 +15,7 @@ Next ID: 0036
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0035 | `buddy notify` loads its own Telegram token when the caller has none | proposed | human: approve spec 0035 (how buddy notify gets its token) | gated | | | | | | [spec](../specs/0035-notify-token.md) | [plan](../plans/0035-notify-token.md) | | 2026-12-31 |
 | 0034 | [quick] `merge: ask` as the default for repos without ph-orch | proposed | deps: 0032 (both touch README.md) | gated | | | | | | | | | 2026-12-31 |
-| 0033 | Merge alerts from the kit's gate records | proposed | review 0033-specreview-r3 | gated | | | | | | [spec](../specs/0033-merge-records.md) | [plan](../plans/0033-merge-records.md) | | 2026-12-31 |
+| 0033 | Merge alerts from the kit's gate records | proposed | human: approve the direction of spec 0033 after 3 review rounds | gated | | | | | | [spec](../specs/0033-merge-records.md) | [plan](../plans/0033-merge-records.md) | | 2026-12-31 |
 | 0032 | [quick] README for newcomers; operating detail moves to docs/operations.md | ready | human: approve merge of https://github.com/pepperhorn/mybuddy/pull/41 | gated | codex / gpt-6.2-sol | orch/0032-readme | https://github.com/pepperhorn/mybuddy/pull/41 | created by T3 | | | | [dispatch](../handoffs/2026-12-31-0032-readme--lead-to-codex.md) | 2026-12-31 |
 
 ## Done / closed
@@ -127,6 +127,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-31 0033 — spec r3 and plan r1: REVISE at 7c60909, spec blockers S1-S3, plan blockers P1-P3, all accepted, by thread:delegated-task:command%3Amcp%3A4a1587b4-3ba1-4381-8fec-4f2cad586207%3Adelegate-task%3A0033-specreview-r3, gpt-6.3-astra, openai. Fixed at 002463f (spec blob 2b60221, plan blob 32b4544), now 5 tasks. Three rounds without approval, so the owner decides before a last round
 2026-12-31 0032 in-review→ready — gate human at 874651236471b8050187e868abdbfda19c0a06a0, would be human: stage-shadow, deploys-unknown
 2026-12-31 0032 — review: round=2 seat=a coverage=delta, thread thread:delegated-task:command%3Amcp%3A4a1587b4-3ba1-4381-8fec-4f2cad586207%3Adelegate-task%3A0032-review-r2-a, anthropic, sha=874651236471b8050187e868abdbfda19c0a06a0, https://github.com/pepperhorn/mybuddy/pull/41#pullrequestreview-6567112200
 2026-12-31 0032 changes-requested→in-review — fix r1 done at 874651236471b8050187e868abdbfda19c0a06a0, 425 tests, local-ci pass; review r2 seat a (delta): thread thread:delegated-task:command%3Amcp%3A4a1587b4-3ba1-4381-8fec-4f2cad586207%3Adelegate-task%3A0032-review-r2-a, claude-opus-5-6, anthropic
