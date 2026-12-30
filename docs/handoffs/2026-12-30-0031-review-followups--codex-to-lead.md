@@ -7,7 +7,7 @@
 - **Branch** `orch/0031-review-followups` · Worktree created by T3
 - **Base** `b25cdd3f57f3f63ce9f00b237607e7ab12948dbb`
 - **Implementation** `bc808f6239be03d0ba6552c045136645badb0ee2`
-- **PR** Draft against `main` from the branch above
+- **PR** [Draft PR #40](https://github.com/pepperhorn/mybuddy/pull/40) against `main`
 - **Outcome** Done
 
 ## Goal and scope
