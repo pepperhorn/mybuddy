@@ -127,6 +127,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-31 0033 — for spec r2: merge alerts also cover threads in ignored projects, so orch-ledger's silence never hides a wait; the ph-orch lead confirmed the kit stays as it is
 2026-12-31 0035 — spec and plan review r1: node:delegated-task:command%3Amcp%3A6036f174-3d5f-4892-b182-9befd6d0f3fc%3Adelegate-task%3A0035-specreview-r1, thread thread:delegated-task:command%3Amcp%3A6036f174-3d5f-4892-b182-9befd6d0f3fc%3Adelegate-task%3A0035-specreview-r1, gpt-6.3-astra, openai, single-seat (no third vendor route set); commit c7154a7, spec blob da9feec, plan blob e184596. Next: the owner's approval
 2026-12-31 0035 —→proposed — cause: the token is read from the environment only (src/telegram/client.ts:42), which the sweep fills through `inf run`; `orch-ledger` calls `./bin/buddy notify` from a plain shell, so every such send fails. Checked: `inf run` with Mybuddy's folder supplies the token in about 3 s. High risk under AGENTS.md (secrets), so the owner decides first
 2026-12-31 0033 — spec review r1: node:delegated-task:command%3Amcp%3A6036f174-3d5f-4892-b182-9befd6d0f3fc%3Adelegate-task%3A0033-specreview-r1, thread thread:delegated-task:command%3Amcp%3A6036f174-3d5f-4892-b182-9befd6d0f3fc%3Adelegate-task%3A0033-specreview-r1, gpt-6.3-astra, openai; commit 92c976c, spec blob e268a89
