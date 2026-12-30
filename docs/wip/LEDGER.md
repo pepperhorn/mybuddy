@@ -15,7 +15,7 @@ Next ID: 0036
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0035 | `buddy notify` loads its own Telegram token when the caller has none | proposed | human: approve spec 0035 (how buddy notify gets its token) | gated | | | | | | [spec](../specs/0035-notify-token.md) | [plan](../plans/0035-notify-token.md) | | 2026-12-31 |
 | 0034 | [quick] `merge: ask` as the default for repos without ph-orch | proposed | deps: 0032 (both touch README.md) | gated | | | | | | | | | 2026-12-31 |
-| 0033 | Merge alerts from the kit's gate records | proposed | review 0033-specreview-r2 | gated | | | | | | [spec](../specs/0033-merge-records.md) | | | 2026-12-31 |
+| 0033 | Merge alerts from the kit's gate records | proposed | review 0033-specreview-r2 | gated | | | | | | [spec](../specs/0033-merge-records.md) | [plan](../plans/0033-merge-records.md) | | 2026-12-31 |
 | 0032 | [quick] README for newcomers; operating detail moves to docs/operations.md | changes-requested | child 0032-fix-r1 | gated | codex / gpt-6.2-sol | orch/0032-readme | https://github.com/pepperhorn/mybuddy/pull/41 | created by T3 | | | | [dispatch](../handoffs/2026-12-31-0032-readme--lead-to-codex.md) | 2026-12-31 |
 
 ## Done / closed
