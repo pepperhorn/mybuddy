@@ -39,3 +39,7 @@ bun run ci
 ## Known gotchas
 - GBrain `gotchas/bun-cli-run-from-another-repo-loads-callers-env`.
 - PATH and LD_PRELOAD stay accepted residuals; say so in the PR.
+
+## Receiver ack
+
+I’ll make the wrapper select the audit home through the current UID’s passwd entry and keep the empty environment for Bun. I’ll run the CLI against temporary passwd and audit fixtures in a private Linux mount namespace. This exercises the shipped wrapper without a production test override. No open questions.
