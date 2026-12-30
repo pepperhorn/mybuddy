@@ -1,12 +1,21 @@
 #!/bin/sh
 set -eu
 
-case "${HOME:-}" in
+uid=$(/usr/bin/id -u) || exit 1
+if ! passwd_entry=$(/usr/bin/getent passwd "$uid"); then
+  echo "buddy-verify: could not resolve home from passwd for UID $uid" >&2
+  exit 1
+fi
+IFS=: read -r name password account_uid account_gid gecos passwd_home shell <<EOF
+$passwd_entry
+EOF
+
+case "$passwd_home" in
   /*) ;;
-  *) echo "buddy-verify: HOME must be an absolute path" >&2; exit 1 ;;
+  *) echo "buddy-verify: passwd home must be an absolute path" >&2; exit 1 ;;
 esac
 
 launcher=$(realpath -- "$0")
 cd "$(dirname -- "$launcher")/.."
 # Drop caller settings such as BUN_OPTIONS, which can preload code.
-exec env -i PATH="$PATH" HOME="$HOME" bun --no-env-file ./bin/buddy verify "$@"
+exec env -i PATH="$PATH" HOME="$passwd_home" bun --no-env-file ./bin/buddy verify "$@"
