@@ -13,7 +13,7 @@ Next ID: 0031
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0028 | [quick] Flag errors from gate/reconcile are `Usage:` errors (S39) | dispatched | child 0028-impl-r1 | codex/gpt-6.2-sol high | orch/0028-usage-errors-normalised | — | created by T3 | 0028-impl-r1 | — | — | docs/handoffs/2026-12-30-0028-usage-errors-normalised--lead-to-codex.md | 2026-12-30 |
 | 0029 | [quick] Green-lights note names typed Telegram replies; fix digest comment (S40, S41) | in-review | review 0029-review-r1 | codex/gpt-6.2-sol high | orch/0029-approvals-note-wording | [#37](https://github.com/pepperhorn/mybuddy/pull/37) | /home/shaun/.t3/worktrees/mybuddy/t3-67b3ee2c-8c472823f0e95416 | 0029-impl-r1, 0029-review-r1 | — | — | docs/handoffs/2026-12-30-0029-approvals-note-wording--lead-to-codex.md | 2026-12-30 |
-| 0030 | [quick] buddy-verify reads home from passwd, not HOME (S37) | dispatched | child 0030-impl-r1 | codex/gpt-6.2-sol high | orch/0030-verify-home-from-passwd | — | created by T3 | 0030-impl-r1 | — | — | docs/handoffs/2026-12-30-0030-verify-home-from-passwd--lead-to-codex.md | 2026-12-30 |
+| 0030 | [quick] buddy-verify reads home from passwd, not HOME (S37) | in-review | review 0030-review-r1 | codex/gpt-6.2-sol high | orch/0030-verify-home-from-passwd | [#38](https://github.com/pepperhorn/mybuddy/pull/38) | /home/shaun/.t3/worktrees/mybuddy/t3-abf85308-1ee64001df5e1568 | 0030-impl-r1, 0030-review-r1 | — | — | docs/handoffs/2026-12-30-0030-verify-home-from-passwd--lead-to-codex.md | 2026-12-30 |
 
 ## Done / closed
 
@@ -109,6 +109,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-30 0030 dispatched→in-review — PR #38 head 99b7a76, local-ci 404 pass; absolute-HOME forgery verified:true on base, false on branch; tests use a user+mount namespace; review r1 claude-opus-5-6 high (0030-review-r1)
 2026-12-30 0029 dispatched→in-review — PR #37 head deb034d, local-ci 400 pass; review r1 claude-opus-5-6 high (0029-review-r1)
 2026-12-30 0028, 0029, 0030 proposed→dispatched — Shaun in this thread: "Go all. 3 ok" (S39, S40, S41; S37 high risk approved); his request counts as approval to merge once green
 2026-12-30 0027 in-review→merged→closed — review r1 approve; squash-merged #36 at a9d09d5 (head 96ea9e8); `bun run ci` on main: 400 pass
