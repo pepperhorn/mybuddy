@@ -6,14 +6,23 @@ type Flags<S extends Spec> = { [K in keyof S]?: S[K] extends "boolean" ? boolean
 /** Strict flag parsing: unknown flags, duplicates and empty values are errors. */
 export function parseFlags<S extends Spec>(args: string[], spec: S, allowEmpty: string[] = []): Flags<S> {
   const options = Object.fromEntries(Object.entries(spec).map(([k, type]) => [k, { type }]));
-  const { values, tokens } = parseArgs({ args, tokens: true, options, allowPositionals: false });
+  let parsed;
+  try {
+    parsed = parseArgs({ args, tokens: true, options, allowPositionals: false });
+  } catch (error) {
+    if (error instanceof Error && "code" in error && typeof error.code === "string" && error.code.startsWith("ERR_PARSE_ARGS_")) {
+      throw new Error(`Usage: ${error.message}`, { cause: error });
+    }
+    throw error;
+  }
+  const { values, tokens } = parsed;
   const seen = new Set<string>();
   for (const token of tokens) {
     if (token.kind !== "option") continue;
-    if (seen.has(token.name)) throw new Error(`Duplicate --${token.name}`);
+    if (seen.has(token.name)) throw new Error(`Usage: Duplicate --${token.name}`);
     seen.add(token.name);
     if (spec[token.name] === "string" && !token.value && !allowEmpty.includes(token.name)) {
-      throw new Error(`Expected a value for --${token.name}`);
+      throw new Error(`Usage: Expected a value for --${token.name}`);
     }
   }
   return values as Flags<S>;
