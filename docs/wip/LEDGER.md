@@ -7,14 +7,15 @@
 > GBrain: the Log line that closes a row ends with `GBrain: <slugs>`, `GBrain: none` (nothing worth keeping) or `GBrain: pending` (unreachable, still to write back).
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0036
+Next ID: 0037
 
 ## Active
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0036 | [quick] MIT license, with a link in the README | proposed | deps: 0032 (its new README gets the link) | gated | | | | | | | | | 2026-12-31 |
 | 0035 | `buddy notify` loads its own Telegram token when the caller has none | proposed | human: approve spec 0035 (how buddy notify gets its token) | gated | | | | | | [spec](../specs/0035-notify-token.md) | [plan](../plans/0035-notify-token.md) | | 2026-12-31 |
-| 0034 | [quick] `merge: ask` as the default for repos without ph-orch | proposed | deps: 0032 (both touch README.md) | gated | | | | | | | | | 2026-12-31 |
+| 0034 | [quick] `merge: ask` as the default for repos without ph-orch | proposed | deps: 0032, 0036 (all touch README.md) | gated | | | | | | | | | 2026-12-31 |
 | 0033 | Merge alerts from the kit's gate records | proposed | human: approve the direction of spec 0033 after 3 review rounds | gated | | | | | | [spec](../specs/0033-merge-records.md) | [plan](../plans/0033-merge-records.md) | | 2026-12-31 |
 | 0032 | [quick] README for newcomers; operating detail moves to docs/operations.md | ready | human: approve merge of https://github.com/pepperhorn/mybuddy/pull/41 | gated | codex / gpt-6.2-sol | orch/0032-readme | https://github.com/pepperhorn/mybuddy/pull/41 | created by T3 | | | | [dispatch](../handoffs/2026-12-31-0032-readme--lead-to-codex.md) | 2026-12-31 |
 
@@ -127,6 +128,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-31 0036 —→proposed — the owner chose MIT for both repos in the ph-orch thread ("yes to all" to a list with "Use the MIT license for both repos?"). LICENSE: "Copyright (c) 2026 PepperHorn", standard MIT text, one README line that links it. Not in PR 41, whose review is for its current head. Can run beside 0035: no shared files
 2026-12-31 0033 — extra review route set to claudeAgent_alibaba / deepseek-v4-pro-0813 (vendor deepseek), on the owner's words in the ph-orch thread: 'Use alibaba cloud for 3rd party review'. The last round of the spec and plan gets it as a second seat. If the account fails, tell the owner and don't switch
 2026-12-31 0033 — spec r3 and plan r1: REVISE at 7c60909, spec blockers S1-S3, plan blockers P1-P3, all accepted, by thread:delegated-task:command%3Amcp%3A4a1587b4-3ba1-4381-8fec-4f2cad586207%3Adelegate-task%3A0033-specreview-r3, gpt-6.3-astra, openai. Fixed at 002463f (spec blob 2b60221, plan blob 32b4544), now 5 tasks. Three rounds without approval, so the owner decides before a last round
 2026-12-31 0032 in-review→ready — gate human at 874651236471b8050187e868abdbfda19c0a06a0, would be human: stage-shadow, deploys-unknown
