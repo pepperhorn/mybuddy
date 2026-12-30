@@ -30,3 +30,7 @@ Three small follow-ups from the reviews:
 ```bash
 bun run ci
 ```
+
+## Receiver ack
+
+I’ll make flag and outcome errors from `buddy log` start with `Usage:` while preserving their detail and the separate audit write error. I’ll update the verifier’s README entry to name the passwd home and test the digest with 20 full-width closure rows and the maximum dry-run lines. I’ll run CI with temporary home and state directories. No open questions.
