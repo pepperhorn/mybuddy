@@ -6,7 +6,7 @@
 - **Branch** — `orch/0029-approvals-note-wording`
 - **Base** — `3a3dbb7`
 - **Outcome** — done
-- **PR** — draft against `main`
+- **PR** — [#37](https://github.com/pepperhorn/mybuddy/pull/37), draft against `main`
 - **Implementation** — `cbed99e`, Codex `gpt-6.2-sol` high
 
 ## Goal and scope
@@ -31,7 +31,7 @@ live state are outside the task scope.
   UTF-16 code units. A separate local fixture with 20 full-width closure
   rows, the longest closure label, and a full-width dry-run decision
   produced 4,031 code units and reported the omitted decision.
-- **CI and scope** — `bun run ci` passed on `cbed99e` with 400 tests and a
+- **CI and scope** — `bun run ci` passed twice on `cbed99e` with 400 tests and a
   clean TypeScript check. Each run used temporary `HOME`,
   `MYBUDDY_STATE_DIR`, and `TMPDIR`. The diff contains only owned files.
 
