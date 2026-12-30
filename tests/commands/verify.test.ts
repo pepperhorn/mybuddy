@@ -29,18 +29,44 @@ async function withTempDir<T>(run: (dir: string) => Promise<T>): Promise<T> {
   }
 }
 
-async function runVerify(cwd: string, env: { HOME: string; [key: string]: string }, ...args: string[]) {
-  const child = Bun.spawn([buddyVerify, ...args], {
-    cwd,
-    env: { PATH: process.env.PATH, ...env },
-    stdout: "pipe",
-    stderr: "pipe",
+async function runWrapper(
+  cwd: string,
+  { passwdHome, env }: { passwdHome: string | null; env?: Record<string, string> },
+  ...args: string[]
+) {
+  return withTempDir(async (dir) => {
+    const passwd = join(dir, "passwd");
+    const nsswitch = join(dir, "nsswitch.conf");
+    await writeFile(passwd, passwdHome === null ? "" : `root:x:0:0:Fixture:${passwdHome}:/bin/sh\n`);
+    await writeFile(nsswitch, "passwd: files\n");
+
+    // Map the fixture user to UID 0 and keep both mounts inside this process tree.
+    const child = Bun.spawn([
+      "unshare", "--user", "--map-root-user", "--mount", "--propagation", "private",
+      "/bin/sh", "-ec", `
+        mount --bind "$1" /etc/passwd
+        mount --bind "$2" /etc/nsswitch.conf
+        shift 2
+        exec "$@"
+      `,
+      "verify-fixture", passwd, nsswitch, buddyVerify, ...args,
+    ], {
+      cwd,
+      env: { PATH: process.env.PATH, HOME: cwd, ...env },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [exit, stdout, stderr] = await Promise.all([
+      child.exited,
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+    ]);
+    return { exit, stdout, stderr };
   });
-  const [exit, stdout, stderr] = await Promise.all([
-    child.exited,
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-  ]);
+}
+
+async function runVerify(...args: Parameters<typeof runWrapper>) {
+  const { exit, stdout, stderr } = await runWrapper(...args);
   expect(stderr).toBe("");
   return { exit, out: JSON.parse(stdout) };
 }
@@ -54,7 +80,7 @@ async function verify(audit: string, ...args: string[]) {
     await mkdir(auditDir, { recursive: true });
     await writeFile(auditPath, audit);
     await writeFile(statePath, state);
-    const result = await runVerify(dir, { HOME: dir }, ...args);
+    const result = await runVerify(dir, { passwdHome: dir }, ...args);
     expect(await readFile(auditPath)).toEqual(Buffer.from(audit));
     expect(await readFile(statePath)).toEqual(state);
     return result;
@@ -121,7 +147,7 @@ test("refuses an unknown ID without matching a prefix", async () => {
 test("ignores the caller's environment file and Bun preload configuration", async () => {
   await withTempDir(async (dir) => {
     const caller = join(dir, "caller");
-    const testHome = join(dir, "home");
+    const testHome = join(dir, "passwd home");
     const otherDir = join(dir, "other-state");
     await mkdir(caller);
     await writeHomeAudit(testHome);
@@ -130,7 +156,7 @@ test("ignores the caller's environment file and Bun preload configuration", asyn
     await writeFile(join(caller, ".env"), `MYBUDDY_STATE_DIR="${otherDir}"\n`);
     await writeFile(join(caller, "bunfig.toml"), 'preload = ["./missing-caller-preload.ts"]\n');
 
-    expect(await runVerify(caller, { HOME: testHome }, "--marker", entry.id, "--thread", entry.threadId)).toEqual({
+    expect(await runVerify(caller, { passwdHome: testHome }, "--marker", entry.id, "--thread", entry.threadId)).toEqual({
       exit: 0,
       out: {
         verified: true, marker: entry.id, threadId: entry.threadId, at: entry.at,
@@ -148,7 +174,7 @@ test("ignores BUN_OPTIONS preloads", async () => {
     await writeHomeAudit(dir);
     await writeFile(preload, `await Bun.write(${JSON.stringify(sentinel)}, "ran");\n`);
 
-    const result = await runVerify(dir, { HOME: dir, BUN_OPTIONS: `--preload ${preload}` },
+    const result = await runVerify(dir, { passwdHome: dir, env: { BUN_OPTIONS: `--preload ${preload}` } },
       "--marker", entry.id, "--thread", entry.threadId);
     expect(result).toMatchObject({ exit: 0, out: { verified: true, decision: entry.decision } });
     await expect(stat(sentinel)).rejects.toHaveProperty("code", "ENOENT");
@@ -164,24 +190,42 @@ test.each(["relative", "absolute"])("ignores %s MYBUDDY_STATE_DIR overrides", as
     await writeFile(join(otherDir, "audit.jsonl"), JSON.stringify({ ...entry, decision: "Forged decision" }) + "\n");
 
     const result = await runVerify(caller, {
-      HOME: join(dir, "home"),
-      MYBUDDY_STATE_DIR: kind === "relative" ? "other-state" : otherDir,
+      passwdHome: join(dir, "home"),
+      env: { MYBUDDY_STATE_DIR: kind === "relative" ? "other-state" : otherDir },
     }, "--marker", entry.id, "--thread", entry.threadId);
     expect(result).toMatchObject({ exit: 0, out: { verified: true, decision: entry.decision } });
   });
 });
 
-test.each([".", "../x"])("refuses relative HOME %j without running the verifier", async (home) => {
+test.each(["absolute", ".", "../x"])("ignores a caller HOME (%s) with its own audit log", async (home) => {
   await withTempDir(async (dir) => {
     const caller = join(dir, "caller");
+    const callerHome = home === "../x" ? join(dir, "x") : caller;
     await mkdir(caller);
-    const result = Bun.spawnSync([buddyVerify, "--marker", entry.id, "--thread", entry.threadId], {
-      cwd: caller,
-      env: { PATH: process.env.PATH, HOME: home },
+    await writeHomeAudit(callerHome);
+
+    expect(await runVerify(caller, {
+      passwdHome: join(dir, "passwd-home"),
+      env: { HOME: home === "absolute" ? callerHome : home },
+    }, "--marker", entry.id, "--thread", entry.threadId)).toMatchObject({
+      exit: 2,
+      out: { verified: false, reason: "Unknown audit ID" },
     });
-    expect(result.exitCode).toBe(1);
-    expect(result.stdout.toString()).toBe("");
-    expect(result.stderr.toString()).toBe("buddy-verify: HOME must be an absolute path\n");
+  });
+});
+
+test.each([
+  [null, "could not resolve home from passwd for UID 0"],
+  ["", "passwd home must be an absolute path"],
+  ["../home", "passwd home must be an absolute path"],
+] as const)("refuses an unusable passwd home (%j)", async (passwdHome, message) => {
+  await withTempDir(async (dir) => {
+    await writeHomeAudit(dir);
+    expect(await runWrapper(dir, { passwdHome }, "--marker", entry.id, "--thread", entry.threadId)).toEqual({
+      exit: 1,
+      stdout: "",
+      stderr: `buddy-verify: ${message}\n`,
+    });
   });
 });
 
@@ -189,7 +233,7 @@ test("does not create a state directory or audit lock if the audit file is absen
   await withTempDir(async (dir) => {
     const stateDir = join(dir, ".local/state/mybuddy");
     async function expectUnknown() {
-      expect(await runVerify(dir, { HOME: dir }, "--marker", entry.id, "--thread", entry.threadId)).toEqual({
+      expect(await runVerify(dir, { passwdHome: dir }, "--marker", entry.id, "--thread", entry.threadId)).toEqual({
         exit: 2,
         out: { verified: false, marker: entry.id, threadId: entry.threadId, at: null, reason: "Unknown audit ID", exit: 2 },
       });
