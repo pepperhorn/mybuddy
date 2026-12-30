@@ -127,6 +127,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-31 0032 — review: round=1 seat=a coverage=full, thread thread:delegated-task:command%3Amcp%3A6036f174-3d5f-4892-b182-9befd6d0f3fc%3Adelegate-task%3A0032-review-r1-a, anthropic, sha=69b3ef882db03ce57fc3a2f1842dd03e0acd811b, https://github.com/pepperhorn/mybuddy/pull/41#pullrequestreview-6567036084
 2026-12-31 0032 dispatched→in-review — impl r1 done: PR 41 at 69b3ef882db03ce57fc3a2f1842dd03e0acd811b, 425 tests, local-ci pass; worktree ~/.t3/worktrees/mybuddy/t3-7464c066-e484ef0f68bc257b, starting branch t3/0032-readme-for-newcomers; size 144, 1 review; tier standard; review r1 seat a: thread thread:delegated-task:command%3Amcp%3A6036f174-3d5f-4892-b182-9befd6d0f3fc%3Adelegate-task%3A0032-review-r1-a, claude-opus-5-6, anthropic
 2026-12-31 0033 — for spec r2: merge alerts also cover threads in ignored projects, so orch-ledger's silence never hides a wait; the ph-orch lead confirmed the kit stays as it is
 2026-12-31 0035 — spec and plan review r1: node:delegated-task:command%3Amcp%3A6036f174-3d5f-4892-b182-9befd6d0f3fc%3Adelegate-task%3A0035-specreview-r1, thread thread:delegated-task:command%3Amcp%3A6036f174-3d5f-4892-b182-9befd6d0f3fc%3Adelegate-task%3A0035-specreview-r1, gpt-6.3-astra, openai, single-seat (no third vendor route set); commit c7154a7, spec blob da9feec, plan blob e184596. Next: the owner's approval
