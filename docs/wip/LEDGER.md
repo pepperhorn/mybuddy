@@ -5,12 +5,15 @@
 > Waiting on: `child <taskId>` · `review <taskId>` · `ci` · `human: <why>` · `lead: <next action>`. Set it on every status change. A row needs the lead when it starts with `lead`, or when it's empty and Status is dispatched, in-review, changes-requested, ready, or merged. The lead's Stop hook won't let the lead end its turn while any row needs it.
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0028
+Next ID: 0031
 
 ## Active
 
 | K | Title | Status | Waiting on | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0028 | [quick] Flag errors from gate/reconcile are `Usage:` errors (S39) | dispatched | child 0028-impl-r1 | codex/gpt-6.2-sol high | orch/0028-usage-errors-normalised | — | created by T3 | 0028-impl-r1 | — | — | docs/handoffs/2026-12-30-0028-usage-errors-normalised--lead-to-codex.md | 2026-12-30 |
+| 0029 | [quick] Green-lights note names typed Telegram replies; fix digest comment (S40, S41) | dispatched | child 0029-impl-r1 | codex/gpt-6.2-sol high | orch/0029-approvals-note-wording | — | created by T3 | 0029-impl-r1 | — | — | docs/handoffs/2026-12-30-0029-approvals-note-wording--lead-to-codex.md | 2026-12-30 |
+| 0030 | [quick] buddy-verify reads home from passwd, not HOME (S37) | dispatched | child 0030-impl-r1 | codex/gpt-6.2-sol high | orch/0030-verify-home-from-passwd | — | created by T3 | 0030-impl-r1 | — | — | docs/handoffs/2026-12-30-0030-verify-home-from-passwd--lead-to-codex.md | 2026-12-30 |
 
 ## Done / closed
 
@@ -61,11 +64,11 @@ Next ID: 0028
 | S | Kind | Suggestion | Evidence | Effort (S/M/L) | Value | Source | Risk | Way | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | S36 | test | Cover request-id dedupe during quiet hours, and add a one-line comment on the request-id match in notify.ts | review of PR #32 (pullrequestreview-6200655229) | S | low | reviewer | low | two-way | new |
-| S37 | improvement | Read the verifier's home folder from passwd (getent) instead of HOME, closing the absolute-HOME residual; make the relative-HOME test plant a forged log | review of PR #33 r2 (pullrequestreview-6200682730) | S | low | reviewer | high | two-way | new |
+| S37 | improvement | Read the verifier's home folder from passwd (getent) instead of HOME, closing the absolute-HOME residual; make the relative-HOME test plant a forged log | review of PR #33 r2 (pullrequestreview-6200682730) | S | low | reviewer | high | two-way | accepted → 0030 |
 | S38 | wording | Start the kit sentence at template/AGENTS.md:104 with "For that merge only, it lifts …" so scope survives reordering | review of ph-orch#14 r2 (pullrequestreview-6201350436) | S | low | reviewer | low | two-way | new |
-| S39 | fix | Raw node:util flag errors from `gate`/`reconcile` can still stop a sweep; route them through the same usage-error handling as PR #35 | review of PR #35 (non-blocking note) | S | low | reviewer | low | two-way | new |
-| S40 | wording | The green-lights note should also say free-text Telegram approvals aren't counted, so a low number doesn't look complete | review of PR #36 (pullrequestreview-6552208384) | S | low | reviewer | low | two-way | new |
-| S41 | cleanup | The digest.ts comment says there is always room for dry-run decisions after 20 closures; that's false at full row width (same on main before #36) | review of PR #36 (pullrequestreview-6552208384); src/commands/digest.ts | S | low | reviewer | low | two-way | new |
+| S39 | fix | Raw node:util flag errors from `gate`/`reconcile` can still stop a sweep; route them through the same usage-error handling as PR #35 | review of PR #35 (non-blocking note) | S | low | reviewer | low | two-way | accepted → 0028 |
+| S40 | wording | The green-lights note should also say free-text Telegram approvals aren't counted, so a low number doesn't look complete | review of PR #36 (pullrequestreview-6552208384) | S | low | reviewer | low | two-way | accepted → 0029 |
+| S41 | cleanup | The digest.ts comment says there is always room for dry-run decisions after 20 closures; that's false at full row width (same on main before #36) | review of PR #36 (pullrequestreview-6552208384); src/commands/digest.ts | S | low | reviewer | low | two-way | accepted → 0029 |
 | S35 | cleanup | The ph-orch human merge path reads the PR twice with no comment saying why; comment or remove the second read | review of PR #31 (pullrequestreview-6200562713, item 2); src/commands/gate.ts | S | low | reviewer | low | two-way | new |
 | S19 | risk | Inbound resolves an alert before the thread send is confirmed, so a failed send cannot be retried with `y` (deny path has the same gap) | PR #10 review r1 (pullrequestreview-6034091749); src/commands/inbound.ts | S | medium | reviewer | high | two-way | needs Shaun |
 | S20 | fix | A button tap that ends with "answer in words" gets the receipt "#id was already handled" although the alert stays open | src/commands/inbound.ts:66-69; review of PR #14 (pullrequestreview-6048190087) | S | low | reviewer | low | two-way | done (PR #21) |
@@ -106,6 +109,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-30 0028, 0029, 0030 proposed→dispatched — Shaun in this thread: "Go all. 3 ok" (S39, S40, S41; S37 high risk approved); his request counts as approval to merge once green
 2026-12-30 0027 in-review→merged→closed — review r1 approve; squash-merged #36 at a9d09d5 (head 96ea9e8); `bun run ci` on main: 400 pass
 2026-12-30 0027 dispatched→in-review — PR #36 head 96ea9e8, +286 −7, local-ci 400 pass; review r1 to claudeAgent claude-opus-5-6 high (0027-review-r1)
 2026-12-30 0027 proposed→dispatched — Shaun's own request (mobile, 2026-12-29T22:06, verified in the sweep thread): count merge green lights per day; counts as approval to merge once green. Quick lane to codex gpt-6.2-sol high, clientRequestId 0027-impl-r1
